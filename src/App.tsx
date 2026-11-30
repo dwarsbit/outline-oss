@@ -1,27 +1,61 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   CalendarClock,
   Crosshair,
   ListChecks,
   PanelLeft,
+  Pencil,
+  Plus,
   Settings,
   Sun,
   type LucideIcon,
 } from "lucide-react";
 import { HomeMark } from "@scholarkit/editor/components/AppShell";
+import { ConfirmDialog } from "@scholarkit/editor/components/ConfirmDialog";
+import { HEADER_BUTTON, PRIMARY_BUTTON } from "@scholarkit/editor/components/Dialog";
+import { Select } from "@scholarkit/editor/components/Select";
 import { cn } from "@scholarkit/editor/lib/cn";
 import { dragWindow } from "@scholarkit/editor/lib/platform";
-import { t } from "@scholarkit/i18n";
+import { t, tn } from "@scholarkit/i18n";
+import { DeadlineDialog } from "@/components/DeadlineDialog";
+import { DeadlinePanel } from "@/components/DeadlinePanel";
+import { DeadlinesView, keyOf, type DeadlineFilter } from "@/components/DeadlinesView";
+import {
+  CourseDialog,
+  YearDialog,
+  YearFields,
+  type PeriodRow,
+} from "@/components/Forms";
 import { Mark } from "@/components/Mark";
 import { SettingsDialog } from "@/components/SettingsDialog";
+import { courseColor, dayRange } from "@/lib/labels";
+import { saveBeforeSwitch } from "@/lib/languages";
+import { whenSaved, type DegreeStore } from "@/lib/store";
 import { theme } from "@/lib/theme";
+import { useDegree, type OpenDegree } from "@/lib/use-degree";
+import {
+  addDays,
+  coursesOf,
+  currentPeriod,
+  currentYear,
+  dayOf,
+  deadlinesOf,
+  periodOn,
+  runsIn,
+  weekOf,
+  weeksIn,
+  type Course,
+  type Day,
+  type Span,
+  type Year,
+} from "@/lib/year";
 
-/** Outline's four views of a term. */
+/** Outline's four views of a year. */
 export type View = "today" | "deadlines" | "tracker" | "audit";
 
 const ICON = "size-3.5";
 
-/** Each view's name, icon and what it shows once the term has courses. */
+/** Each view's name, icon and, for the views still to come, what they will show. */
 function views(): {
   id: View;
   label: string;
@@ -34,7 +68,7 @@ function views(): {
       id: "today",
       label: t("Today"),
       icon: Sun,
-      empty: t("Nothing planned for today"),
+      empty: t("Today comes next"),
       help: t(
         "What is due, what to read and which lectures are on, for today and this week.",
       ),
@@ -43,16 +77,14 @@ function views(): {
       id: "deadlines",
       label: t("Deadlines"),
       icon: CalendarClock,
-      empty: t("No deadlines yet"),
-      help: t(
-        "Exams, hand-ins and presentations of every course, on a strip of the whole term.",
-      ),
+      empty: "",
+      help: "",
     },
     {
       id: "tracker",
       label: t("Tracker"),
       icon: ListChecks,
-      empty: t("Nothing to track yet"),
+      empty: t("The tracker comes next"),
       help: t(
         "Readings, exercises and lectures, week by week, with what you have done.",
       ),
@@ -61,7 +93,7 @@ function views(): {
       id: "audit",
       label: t("Audit"),
       icon: Crosshair,
-      empty: t("No topics yet"),
+      empty: t("The audit comes later"),
       help: t(
         "The topics of each course, with how sure you are of each one, so you know what to review before an exam.",
       ),
@@ -69,21 +101,48 @@ function views(): {
   ];
 }
 
+/** "Saved in your account" and the like, for the foot of the sidebar. */
+function saveLine(place: DegreeStore["place"], save: OpenDegree["save"]) {
+  if (save === "failed")
+    return { text: t("Not saved. Check your connection."), warn: true };
+  if (save === "saving") return { text: t("Saving…") };
+  return {
+    text:
+      place === "account"
+        ? t("Saved in your account")
+        : place === "disk"
+          ? t("Saved on this computer")
+          : t("Kept in this browser"),
+  };
+}
+
+type Dialog =
+  | { kind: "deadline"; course: string; id?: string }
+  | { kind: "course"; path?: string }
+  | { kind: "year"; folder?: string }
+  | { kind: "remove-deadline"; course: string; id: string }
+  | { kind: "remove-course"; path: string }
+  | { kind: "remove-year"; folder: string }
+  | { kind: "settings" };
+
 /**
- * A term in Outline: the sidebar with Today, Deadlines, Tracker and Audit, and the view on the
- * page next to it. This first version has the layout only: every view is empty.
+ * A degree in Outline: the sidebar with the year, its period and week, the
+ * views and the courses, and the view on the page next to it. Deadlines is
+ * the view this version has; the others say what they will show.
  */
 export default function App({
+  store,
   name,
   homeHref,
   onHome,
   homeLabel,
   account,
   accountSettings,
-  status,
+  today: fixedToday,
 }: {
-  /** The term's name; Outline's own name while no term is open. */
-  name?: string;
+  store: DegreeStore;
+  /** The degree's name. */
+  name: string;
   /** Where the app's icon goes: the Scholarkit home in the browser. */
   homeHref?: string;
   onHome?: () => void;
@@ -92,18 +151,200 @@ export default function App({
   account?: ReactNode;
   /** The Account section of the settings. None in the demo. */
   accountSettings?: ReactNode;
-  /** A line at the foot of the sidebar, such as "Saving…". */
-  status?: { text: string; warn?: boolean };
+  /** The day it is; the computer's today by default. */
+  today?: Day;
 }) {
-  const [view, setView] = useState<View>("today");
+  const degree = useDegree(store);
+  const today = fixedToday ?? dayOf(new Date());
+  const [view, setView] = useState<View>("deadlines");
   const [navOpen, setNavOpen] = useState(false);
-  const [settings, setSettings] = useState(false);
-  const all = views();
-  const shown = all.find((entry) => entry.id === view) ?? all[0];
+  const [chosenYear, setChosenYear] = useState<string | null>(null);
+  // The period the strip shows, by name; "" for the whole year; null for today's.
+  const [chosenScope, setChosenScope] = useState<string | null>(null);
+  const [filter, setFilter] = useState<DeadlineFilter>({
+    kind: null,
+    course: null,
+    showDone: false,
+  });
+  const [selected, setSelected] = useState<string | null>(null);
+  const [dialog, setDialog] = useState<Dialog | null>(null);
+
+  const year =
+    degree.years.find((one) => one.folder === chosenYear) ??
+    currentYear(degree.years, today);
+  const courses = useMemo(
+    () => (year && degree.pages ? coursesOf(degree.pages, year.folder) : []),
+    [degree.pages, year],
+  );
+  const all = useMemo(() => deadlinesOf(courses), [courses]);
+  const period = year
+    ? (year.periods.find((one) => one.name === chosenScope) ??
+      (chosenScope === "" ? null : currentPeriod(year, today)))
+    : null;
+  const span: Span | null = period ?? year;
+  const selectedEntry = all.find((entry) => keyOf(entry) === selected) ?? null;
+
+  const allViews = views();
+  const shown = allViews.find((entry) => entry.id === view) ?? allViews[0];
+  const soon = all.filter(
+    (entry) =>
+      entry.deadline.status !== "handed-in" && entry.deadline.due <= addDays(today, 14),
+  ).length;
+
+  // The course a new deadline goes to: the one filtered on, else the first that runs now.
+  const courseForNew = () =>
+    filter.course ??
+    (year &&
+      (courses.find((course) => runsIn(course, year, { starts: today, ends: today }))
+        ?.path ??
+        courses[0]?.path)) ??
+    null;
+  const addDeadline = () => {
+    const course = courseForNew();
+    setDialog(course ? { kind: "deadline", course } : { kind: "course" });
+  };
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "n") return;
+      if (dialog || !year) return;
+      event.preventDefault();
+      setView("deadlines");
+      addDeadline();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  // A new language or version reloads the window: first write what is still on its way.
+  useEffect(
+    () => saveBeforeSwitch(() => whenSaved(store, 5_000).catch(() => {})),
+    [store],
+  );
+
+  const status = saveLine(store.place, degree.save);
+  const switchYear = (folder: string) => {
+    setChosenYear(folder);
+    setChosenScope(null);
+    setSelected(null);
+    setFilter((current) => ({ ...current, course: null }));
+  };
+
+  const body = (() => {
+    if (degree.problem)
+      return (
+        <Empty title={t("This degree couldn't be opened")} help={degree.problem} />
+      );
+    if (!degree.pages) return <Empty title={t("Opening…")} help="" />;
+    if (!year)
+      return <FirstYear onAdd={(added) => switchYear(degree.addYear(added))} />;
+    if (view !== "deadlines")
+      return <Empty icon={shown.icon} title={shown.empty} help={shown.help} />;
+    if (courses.length === 0)
+      return (
+        <Empty
+          icon={CalendarClock}
+          title={t("No courses yet")}
+          help={t("Add the courses of {year} to put their deadlines on the year.", {
+            year: year.name,
+          })}
+        >
+          <button
+            type="button"
+            className={cn(PRIMARY_BUTTON, "mt-3")}
+            onClick={() => setDialog({ kind: "course" })}
+          >
+            {t("Add course")}
+          </button>
+        </Empty>
+      );
+    if (all.length === 0)
+      return (
+        <Empty
+          icon={CalendarClock}
+          title={t("No deadlines yet")}
+          help={t(
+            "Add the exams, hand-ins and presentations of your courses. They show on a strip of the whole period.",
+          )}
+        >
+          <button
+            type="button"
+            className={cn(PRIMARY_BUTTON, "mt-3")}
+            onClick={addDeadline}
+          >
+            {t("Add deadline")}
+          </button>
+        </Empty>
+      );
+    return (
+      <div className={cn("view-with-panel", selectedEntry && "has-panel")}>
+        <DeadlinesView
+          span={span ?? year}
+          scope={
+            year.periods.length > 0 && (
+              <ScopeChips
+                year={year}
+                chosen={period?.name ?? ""}
+                onChoose={(name) => setChosenScope(name)}
+              />
+            )
+          }
+          courses={courses}
+          all={all}
+          today={today}
+          filter={filter}
+          onFilter={setFilter}
+          selected={selected}
+          onSelect={(entry) =>
+            setSelected((current) => (current === keyOf(entry) ? null : keyOf(entry)))
+          }
+        />
+        {selectedEntry && (
+          <DeadlinePanel
+            key={selected}
+            course={selectedEntry.course}
+            deadline={selectedEntry.deadline}
+            today={today}
+            onClose={() => setSelected(null)}
+            onEdit={() =>
+              setDialog({
+                kind: "deadline",
+                course: selectedEntry.course.path,
+                id: selectedEntry.deadline.id,
+              })
+            }
+            onRemove={() =>
+              setDialog({
+                kind: "remove-deadline",
+                course: selectedEntry.course.path,
+                id: selectedEntry.deadline.id,
+              })
+            }
+            onChange={(change) =>
+              degree.changeDeadline(
+                selectedEntry.course.path,
+                selectedEntry.deadline.id,
+                change,
+              )
+            }
+          />
+        )}
+      </div>
+    );
+  })();
+
+  const editingCourse =
+    dialog?.kind === "course" && dialog.path
+      ? courses.find((course) => course.path === dialog.path)
+      : undefined;
+  const editingYear =
+    dialog?.kind === "year" && dialog.folder
+      ? degree.years.find((one) => one.folder === dialog.folder)
+      : undefined;
 
   return (
     <div className={cn("app", navOpen && "nav-open")}>
-      <aside className="sidebar" aria-label={t("Term")}>
+      <aside className="sidebar" aria-label={t("Degree")}>
         <div
           className="sidebar-head flex h-11 flex-none items-center gap-1 px-2 text-sm font-semibold"
           onPointerDown={dragWindow}
@@ -115,18 +356,45 @@ export default function App({
           >
             <Mark className="size-[22px]" />
           </HomeMark>
-          <span className="min-w-0 flex-1 truncate">{name ?? "Outline"}</span>
+          <span className="min-w-0 flex-1 truncate">{name}</span>
         </div>
 
-        <nav
-          aria-label={t("Views")}
-          className="flex min-h-0 flex-1 flex-col gap-px pt-1"
-        >
-          {all.map((entry) => (
+        {year && (
+          <YearCard
+            years={degree.years}
+            year={year}
+            today={today}
+            onSwitch={switchYear}
+            onEdit={() => setDialog({ kind: "year", folder: year.folder })}
+            onAdd={() => setDialog({ kind: "year" })}
+          />
+        )}
+
+        {year && (
+          <button
+            type="button"
+            onClick={() => {
+              setView("deadlines");
+              setNavOpen(false);
+              addDeadline();
+            }}
+            className="mx-0.5 mt-2 flex h-8 flex-none items-center gap-2 rounded-md border bg-card px-2.5 text-xs font-medium shadow-[0_1px_2px_oklch(14.5%_0.008_326/5%)] hover:bg-muted"
+          >
+            <Plus className={ICON} aria-hidden />
+            <span className="flex-1 text-left">{t("Add deadline")}</span>
+            <kbd className="font-sans text-2xs text-muted-foreground">
+              {t("Cmd/Ctrl + N")}
+            </kbd>
+          </button>
+        )}
+
+        <nav aria-label={t("Views")} className="mt-2 flex flex-none flex-col gap-px">
+          {allViews.map((entry) => (
             <NavRow
               key={entry.id}
               icon={<entry.icon className={ICON} aria-hidden />}
               label={entry.label}
+              count={entry.id === "deadlines" && soon > 0 ? soon : undefined}
               active={entry.id === view}
               onClick={() => {
                 setView(entry.id);
@@ -136,24 +404,47 @@ export default function App({
           ))}
         </nav>
 
-        <div className="flex-none border-t pt-1">
-          {status && (
-            <p
-              role="status"
+        {year && (
+          <CourseList
+            year={year}
+            courses={courses}
+            period={period ?? periodOn(year, today)}
+            filtered={filter.course}
+            onFilter={(path) => {
+              setView("deadlines");
+              setNavOpen(false);
+              setFilter((current) => ({
+                ...current,
+                course: current.course === path ? null : path,
+              }));
+            }}
+            onAdd={() => setDialog({ kind: "course" })}
+            onEdit={(path) => setDialog({ kind: "course", path })}
+          />
+        )}
+
+        <div className="mt-auto flex-none border-t pt-1">
+          <p
+            role="status"
+            className={cn(
+              "flex items-center gap-1.5 truncate px-2 py-1 text-2xs",
+              status.warn ? "text-destructive" : "text-muted-foreground",
+            )}
+          >
+            <span
               className={cn(
-                "truncate px-2 py-1 text-2xs",
-                status.warn ? "text-destructive" : "text-muted-foreground",
+                "size-1.5 flex-none rounded-full",
+                status.warn ? "bg-destructive" : "bg-success",
               )}
-            >
-              {status.text}
-            </p>
-          )}
+            />
+            {status.text}
+          </p>
           <NavRow
             icon={<Settings className={ICON} aria-hidden />}
             label={t("Settings")}
             onClick={() => {
               setNavOpen(false);
-              setSettings(true);
+              setDialog({ kind: "settings" });
             }}
           />
         </div>
@@ -173,27 +464,446 @@ export default function App({
           >
             <PanelLeft className="size-4" aria-hidden />
           </button>
-          <h1 className="flex-1 truncate text-sm font-semibold">{shown.label}</h1>
+          <h1 className="truncate text-sm font-semibold">{shown.label}</h1>
+          {view === "deadlines" && year && all.length > 0 && (
+            <span className="truncate text-muted-foreground">
+              {tn(all.length, "{count} this year", "{count} this year")}
+              {", "}
+              {tn(
+                all.filter((entry) => entry.deadline.status === "handed-in").length,
+                "{count} handed in",
+                "{count} handed in",
+              )}
+            </span>
+          )}
+          <span className="flex-1" />
+          {view === "deadlines" && year && courses.length > 0 && (
+            <button
+              type="button"
+              className={cn(HEADER_BUTTON, "header-add")}
+              onClick={addDeadline}
+              title={t("Add deadline (Cmd/Ctrl + N)")}
+            >
+              <Plus className="size-3.5" aria-hidden />
+              {t("Add deadline")}
+            </button>
+          )}
           {account}
         </header>
-        <div className="grid min-h-0 flex-1 place-items-center overflow-y-auto p-6 text-center">
-          <div className="flex max-w-sm flex-col items-center gap-2">
-            <span className="grid size-10 place-items-center rounded-full bg-tint-soft text-tint-foreground">
-              <shown.icon className="size-5" aria-hidden />
-            </span>
-            <p className="mt-1 text-sm font-medium">{shown.empty}</p>
-            <p className="text-[13px] text-muted-foreground">{shown.help}</p>
-          </div>
-        </div>
+        {body}
       </main>
 
-      {settings && (
+      {dialog?.kind === "settings" && (
         <SettingsDialog
           theme={theme}
           accountCard={accountSettings}
-          onClose={() => setSettings(false)}
+          onClose={() => setDialog(null)}
         />
       )}
+      {dialog?.kind === "deadline" && year && (
+        <DeadlineDialog
+          courses={courses}
+          course={dialog.course}
+          deadline={
+            dialog.id
+              ? courses
+                  .find((course) => course.path === dialog.course)
+                  ?.deadlines.find((deadline) => deadline.id === dialog.id)
+              : undefined
+          }
+          today={today}
+          onClose={() => setDialog(null)}
+          onSave={(path, draft) => {
+            const id = degree.saveDeadline(path, draft, dialog.course);
+            if (id) setSelected(`${path}#${id}`);
+            setDialog(null);
+          }}
+        />
+      )}
+      {dialog?.kind === "course" && year && (
+        <CourseDialog
+          title={editingCourse ? t("Edit course") : t("New course")}
+          label={editingCourse ? t("Save") : t("Add course")}
+          initial={
+            editingCourse ?? {
+              title: "",
+              color: nextColor(courses),
+              periods: period ? { from: period.name, to: period.name } : null,
+            }
+          }
+          periods={year.periods.map((one) => one.name)}
+          onClose={() => setDialog(null)}
+          onSave={(title, color, periods) => {
+            if (editingCourse)
+              degree.editCourse(editingCourse.path, title, color, periods);
+            else degree.addCourse(year.folder, title, color, periods);
+            setDialog(null);
+          }}
+          extra={
+            editingCourse && (
+              <button
+                type="button"
+                className="h-8 rounded-md px-2 text-[13px] font-medium text-destructive hover:bg-destructive/10"
+                onClick={() =>
+                  setDialog({ kind: "remove-course", path: editingCourse.path })
+                }
+              >
+                {t("Delete course")}
+              </button>
+            )
+          }
+        />
+      )}
+      {dialog?.kind === "year" && (
+        <YearDialog
+          year={editingYear}
+          onClose={() => setDialog(null)}
+          onSave={(saved, renames) => {
+            if (editingYear) {
+              degree.editYear({ ...saved, folder: editingYear.folder }, renames);
+              setChosenScope(null);
+            } else switchYear(degree.addYear(saved));
+            setDialog(null);
+          }}
+          extra={
+            editingYear &&
+            degree.years.length > 1 && (
+              <button
+                type="button"
+                className="h-8 rounded-md px-2 text-[13px] font-medium text-destructive hover:bg-destructive/10"
+                onClick={() =>
+                  setDialog({ kind: "remove-year", folder: editingYear.folder })
+                }
+              >
+                {t("Delete year")}
+              </button>
+            )
+          }
+        />
+      )}
+      {dialog?.kind === "remove-deadline" && (
+        <ConfirmDialog
+          title={t("Delete {name}?", { name: dialog.id })}
+          body={t("The deadline and its plan are deleted.")}
+          confirmLabel={t("Delete")}
+          onCancel={() => setDialog(null)}
+          onConfirm={() => {
+            degree.removeDeadline(dialog.course, dialog.id);
+            setSelected(null);
+            setDialog(null);
+          }}
+        />
+      )}
+      {dialog?.kind === "remove-course" && (
+        <ConfirmDialog
+          title={t("Delete {name}?", {
+            name: courses.find((course) => course.path === dialog.path)?.title ?? "",
+          })}
+          body={t("The course and its deadlines are deleted.")}
+          confirmLabel={t("Delete")}
+          onCancel={() => setDialog(null)}
+          onConfirm={() => {
+            degree.removeCourse(dialog.path);
+            setSelected(null);
+            setFilter((current) => ({ ...current, course: null }));
+            setDialog(null);
+          }}
+        />
+      )}
+      {dialog?.kind === "remove-year" && (
+        <ConfirmDialog
+          title={t("Delete {name}?", {
+            name: degree.years.find((one) => one.folder === dialog.folder)?.name ?? "",
+          })}
+          body={t("The year, its courses and their deadlines are deleted.")}
+          confirmLabel={t("Delete")}
+          onCancel={() => setDialog(null)}
+          onConfirm={() => {
+            degree.removeYear(dialog.folder);
+            setChosenYear(null);
+            setSelected(null);
+            setDialog(null);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+/** A color no course of the year has yet, if there is one. */
+function nextColor(courses: Course[]) {
+  const used = new Set(courses.map((course) => course.color));
+  return (
+    (["blue", "violet", "pink", "green", "orange", "teal", "red"] as const).find(
+      (color) => !used.has(color),
+    ) ?? "gray"
+  );
+}
+
+/** The year at the top of the sidebar: which one, today's period and week, and the weeks as dots. */
+function YearCard({
+  years,
+  year,
+  today,
+  onSwitch,
+  onEdit,
+  onAdd,
+}: {
+  years: Year[];
+  year: Year;
+  today: Day;
+  onSwitch: (folder: string) => void;
+  onEdit: () => void;
+  onAdd: () => void;
+}) {
+  const ADD = "\nadd";
+  const period = periodOn(year, today);
+  const span: Span = period ?? year;
+  const inside = today >= span.starts && today <= span.ends;
+  const week = weekOf(span, today);
+  const weeks = weeksIn(span);
+  const where = !inside
+    ? today < year.starts
+      ? t("Starts {range}", { range: dayRange(year.starts, year.ends) })
+      : t("Ended")
+    : period
+      ? t("{period}, week {week} of {weeks}", { period: period.name, week, weeks })
+      : t("Week {week} of {weeks}", { week, weeks });
+
+  return (
+    <div className="mx-0.5 flex-none px-1.5 pt-1">
+      <div className="flex items-center gap-1">
+        <Select
+          value={year.folder}
+          onChange={(value) => (value === ADD ? onAdd() : onSwitch(value))}
+          aria-label={t("Year")}
+          className="h-7 min-w-0 flex-1 border-transparent bg-transparent px-1.5 text-[13px] font-medium hover:bg-accent"
+          options={[
+            ...years.map((one) => ({ value: one.folder, label: one.name })),
+            { value: ADD, label: t("Add year…") },
+          ]}
+        />
+        <button
+          type="button"
+          aria-label={t("Edit {year}", { year: year.name })}
+          title={t("Edit year")}
+          onClick={onEdit}
+          className="grid size-7 flex-none place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+        >
+          <Pencil className="size-3.5" aria-hidden />
+        </button>
+      </div>
+      <p className="mt-1 px-1.5 text-xs text-muted-foreground">{where}</p>
+      <p className="px-1.5 text-xs">{dayRange(span.starts, span.ends)}</p>
+      {inside && (
+        <div
+          className="mt-2 flex gap-[3px] px-1.5"
+          role="progressbar"
+          aria-label={t("Weeks")}
+          aria-valuemin={1}
+          aria-valuemax={weeks}
+          aria-valuenow={week}
+        >
+          {Array.from({ length: weeks }, (_, index) => (
+            <span
+              key={index}
+              className={cn(
+                "h-[3px] min-w-0 flex-1 rounded-full bg-border",
+                index + 1 < week && "bg-tint-edge",
+                index + 1 === week && "bg-tint",
+              )}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The periods of the year over the strip, and the whole year. */
+function ScopeChips({
+  year,
+  chosen,
+  onChoose,
+}: {
+  year: Year;
+  /** The period shown, or "" for the whole year. */
+  chosen: string;
+  onChoose: (name: string) => void;
+}) {
+  return (
+    <div
+      role="radiogroup"
+      aria-label={t("Weeks to show")}
+      className="flex flex-wrap gap-1 px-5 pt-3"
+    >
+      {[...year.periods.map((period) => period.name), ""].map((name) => (
+        <button
+          key={name || "year"}
+          type="button"
+          role="radio"
+          aria-checked={chosen === name}
+          onClick={() => onChoose(name)}
+          className={cn(
+            "h-6 rounded-[5px] px-2 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground",
+            chosen === name && "bg-muted text-foreground",
+          )}
+        >
+          {name || t("Whole year")}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** The year's courses: those running in the period first, then the others, quieter. */
+function CourseList({
+  year,
+  courses,
+  period,
+  filtered,
+  onFilter,
+  onAdd,
+  onEdit,
+}: {
+  year: Year;
+  courses: Course[];
+  period: Span | null;
+  filtered: string | null;
+  onFilter: (path: string) => void;
+  onAdd: () => void;
+  onEdit: (path: string) => void;
+}) {
+  const now = (course: Course) => !period || runsIn(course, year, period);
+  const sorted = [...courses.filter(now), ...courses.filter((course) => !now(course))];
+  return (
+    <section className="mt-4 flex min-h-0 flex-1 flex-col" aria-label={t("Courses")}>
+      <div className="flex h-7 flex-none items-center px-2 text-xs text-muted-foreground">
+        <span className="flex-1">{t("Courses")}</span>
+        <button
+          type="button"
+          aria-label={t("Add course")}
+          title={t("Add course")}
+          onClick={onAdd}
+          className="grid size-6 place-items-center rounded-md hover:bg-accent hover:text-foreground"
+        >
+          <Plus className="size-3.5" aria-hidden />
+        </button>
+      </div>
+      <ul className="min-h-0 flex-1 overflow-y-auto">
+        {sorted.map((course) => (
+          <li key={course.path} className="group relative">
+            <button
+              type="button"
+              aria-pressed={filtered === course.path}
+              onClick={() => onFilter(course.path)}
+              className={cn(
+                "row w-full gap-2 px-2 pr-8 text-left",
+                filtered === course.path && "row-active",
+                !now(course) && "text-muted-foreground",
+              )}
+            >
+              <span
+                className={cn(
+                  "size-2 flex-none rounded-full",
+                  !now(course) && "opacity-50",
+                )}
+                style={{ background: courseColor(course.color) }}
+              />
+              <span className="min-w-0 flex-1 truncate">{course.title}</span>
+              {course.periods && (
+                <span className="flex-none truncate text-2xs text-muted-foreground group-hover:invisible">
+                  {course.periods.from === course.periods.to
+                    ? course.periods.from
+                    : t("{from} to {to}", { ...course.periods })}
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
+              aria-label={t("Edit {course}", { course: course.title })}
+              title={t("Edit course")}
+              onClick={() => onEdit(course.path)}
+              className="absolute top-0.5 right-1 grid size-6 place-items-center rounded-md text-muted-foreground opacity-0 group-hover:opacity-100 hover:bg-foreground/10 hover:text-foreground focus-visible:opacity-100"
+            >
+              <Pencil className="size-3" aria-hidden />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** A degree with no year yet: its first one. */
+function FirstYear({ onAdd }: { onAdd: (year: Omit<Year, "folder">) => void }) {
+  const [draft, setDraft] = useState<{
+    name: string;
+    starts: string;
+    ends: string;
+    periods: PeriodRow[];
+  }>({ name: "", starts: "", ends: "", periods: [] });
+  return (
+    <div className="grid min-h-0 flex-1 place-items-center overflow-y-auto p-6">
+      <form
+        className="w-[420px] max-w-full"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (
+            !draft.name.trim() ||
+            !draft.starts ||
+            !draft.ends ||
+            draft.ends < draft.starts
+          )
+            return;
+          onAdd({
+            name: draft.name.trim(),
+            starts: draft.starts,
+            ends: draft.ends,
+            periods: draft.periods.map(({ name, starts, ends }) => ({
+              name,
+              starts,
+              ends,
+            })),
+          });
+        }}
+      >
+        <h2 className="text-sm font-semibold">{t("Add the first year")}</h2>
+        <p className="mt-1 mb-3 text-[13px] text-muted-foreground">
+          {t("A year has its own days, its periods and its courses.")}
+        </p>
+        <YearFields {...draft} onChange={setDraft} />
+        <button type="submit" className={cn(PRIMARY_BUTTON, "mt-4")}>
+          {t("Add year")}
+        </button>
+      </form>
+    </div>
+  );
+}
+
+function Empty({
+  icon: Icon,
+  title,
+  help,
+  children,
+}: {
+  icon?: LucideIcon;
+  title: string;
+  help: string;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="grid min-h-0 flex-1 place-items-center overflow-y-auto p-6 text-center">
+      <div className="flex max-w-sm flex-col items-center gap-2">
+        {Icon && (
+          <span className="grid size-10 place-items-center rounded-full bg-tint-soft text-tint-foreground">
+            <Icon className="size-5" aria-hidden />
+          </span>
+        )}
+        <p className="mt-1 text-sm font-medium">{title}</p>
+        {help && <p className="text-[13px] text-muted-foreground">{help}</p>}
+        {children}
+      </div>
     </div>
   );
 }
@@ -201,11 +911,13 @@ export default function App({
 function NavRow({
   icon,
   label,
+  count,
   active = false,
   onClick,
 }: {
   icon: ReactNode;
   label: string;
+  count?: number;
   active?: boolean;
   onClick: () => void;
 }) {
@@ -220,6 +932,11 @@ function NavRow({
         {icon}
       </span>
       <span className="min-w-0 flex-1 truncate">{label}</span>
+      {count !== undefined && (
+        <span className="rounded-full bg-foreground/[0.06] px-1.5 text-2xs font-medium tabular-nums">
+          {count}
+        </span>
+      )}
     </button>
   );
 }

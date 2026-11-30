@@ -1,0 +1,742 @@
+import { readPage, writePage } from "@scholarkit/editor/lib/page-file";
+
+/**
+ * A degree as files, as docs/format.md specifies: `degree.md`, and a folder
+ * a year with `year.md` (its days and periods) and one Markdown file a
+ * course with its deadlines. Reading keeps what Outline doesn't know, so
+ * writing it back changes only what was changed.
+ */
+
+/** The version of the format this Outline writes. */
+export const FORMAT = 1;
+export const DEGREE_FILE = "degree.md";
+export const YEAR_FILE = "year.md";
+
+/** A day, as `YYYY-MM-DD`. */
+export type Day = string;
+
+/** Days from one to another, both included. */
+export interface Span {
+  starts: Day;
+  ends: Day;
+}
+
+/** A semester, trimester, block or quarter of the year. */
+export interface Period extends Span {
+  name: string;
+}
+
+export interface Year extends Span {
+  /** Its folder: the year's courses are in it. */
+  folder: string;
+  /** Such as "Year 1": the title in `year.md`, or the folder's name. */
+  name: string;
+  /** In order; none for a year that isn't split up. */
+  periods: Period[];
+}
+
+// ---------- Days ----------
+
+const DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
+const TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
+
+/** Whether a string is a day that exists, as `YYYY-MM-DD`. */
+export function isDay(value: string): boolean {
+  const match = DAY.exec(value);
+  if (!match) return false;
+  const date = new Date(Date.UTC(+match[1], +match[2] - 1, +match[3]));
+  return date.toISOString().slice(0, 10) === value;
+}
+
+/** The day of a date, in the computer's time zone. */
+export function dayOf(date: Date): Day {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/** Noon on a day, in the computer's time zone: safe from summer time. */
+export function dateOf(day: Day): Date {
+  const [y, m, d] = day.split("-").map(Number);
+  return new Date(y, m - 1, d, 12);
+}
+
+/** Days from one day to another: negative when `to` comes first. */
+export function daysBetween(from: Day, to: Day): number {
+  const [a, b] = [from, to].map((day) => {
+    const [y, m, d] = day.split("-").map(Number);
+    return Date.UTC(y, m - 1, d);
+  });
+  return Math.round((b - a) / 86_400_000);
+}
+
+export function addDays(day: Day, days: number): Day {
+  const date = dateOf(day);
+  date.setDate(date.getDate() + days);
+  return dayOf(date);
+}
+
+/** The Monday of a day's week. */
+export function mondayOf(day: Day): Day {
+  const weekday = (dateOf(day).getDay() + 6) % 7;
+  return addDays(day, -weekday);
+}
+
+/** The week of a span a day falls in: 1 for the first, 0 or less before it. */
+export function weekOf(span: Span, day: Day): number {
+  return Math.floor(daysBetween(mondayOf(span.starts), mondayOf(day)) / 7) + 1;
+}
+
+/** How many weeks a span has. */
+export function weeksIn(span: Span): number {
+  return Math.max(1, weekOf(span, span.ends));
+}
+
+/** The Monday of a week of a span. */
+export const mondayOfWeek = (span: Span, week: number): Day =>
+  addDays(mondayOf(span.starts), (week - 1) * 7);
+
+// ---------- year.md ----------
+
+const FRONT_MATTER = /^---[ \t]*\r?\n([\s\S]*?)\r?\n?---[ \t]*(?:\r?\n|$)/;
+const PERIOD =
+  /^[-*][ \t]+(.+?)[ \t]+·[ \t]+(\d{4}-\d{2}-\d{2})[ \t]+to[ \t]+(\d{4}-\d{2}-\d{2})[ \t]*$/;
+const PERIODS_HEADING = /^##[ \t]+periods[ \t]*$/i;
+
+/** `degree.md` for a new degree: it says the project is one, and in which version of the format. */
+export const newDegreeFile = () => `---\noutline: ${FORMAT}\n---\n`;
+
+/** The year in a folder, from its `year.md`, or null when it has no days Outline can read. */
+export function readYear(folder: string, source: string | undefined): Year | null {
+  if (source === undefined) return null;
+  const match = FRONT_MATTER.exec(source);
+  if (!match) return null;
+  const value = (key: string) =>
+    new RegExp(`^${key}:[ \\t]*["']?([^"'\\s]*)["']?[ \\t]*$`, "m").exec(match[1])?.[1];
+  const title = readPage(source).title.trim();
+  const starts = value("starts");
+  const ends = value("ends");
+  if (!starts || !ends || !isDay(starts) || !isDay(ends) || ends < starts) return null;
+
+  const periods: Period[] = [];
+  let inPeriods = false;
+  for (const line of source.slice(match[0].length).split(/\r?\n/)) {
+    if (/^#{1,2}[ \t]/.test(line)) inPeriods = PERIODS_HEADING.test(line);
+    else if (inPeriods) {
+      const found = PERIOD.exec(line);
+      if (found && isDay(found[2]) && isDay(found[3]) && found[2] <= found[3])
+        periods.push({ name: found[1].trim(), starts: found[2], ends: found[3] });
+    }
+  }
+  periods.sort((a, b) => a.starts.localeCompare(b.starts));
+  return { folder, name: title || folder, starts, ends, periods };
+}
+
+/** `year.md` with this year, keeping its other lines and sections. */
+export function writeYear(source: string | undefined, year: Year): string {
+  const match = source === undefined ? null : FRONT_MATTER.exec(source);
+  const known = /^(outline|title|starts|ends):/;
+  const others = match
+    ? match[1].split(/\r?\n/).filter((line) => line.trim() && !known.test(line))
+    : [];
+  const body = match ? source!.slice(match[0].length) : (source ?? "");
+  // The body without its periods section, which is written anew.
+  const kept: string[] = [];
+  let inPeriods = false;
+  for (const line of body.split(/\r?\n/)) {
+    if (/^#{1,2}[ \t]/.test(line)) inPeriods = PERIODS_HEADING.test(line);
+    if (!inPeriods) kept.push(line);
+  }
+  const rest = kept.join("\n").trim();
+  const title = writePage({ title: year.name.trim(), properties: "", markdown: "" })
+    .split("\n")
+    .find((line) => line.startsWith("title:"));
+  const lines = [
+    ...(title ? [title] : []),
+    `starts: ${year.starts}`,
+    `ends: ${year.ends}`,
+    ...others,
+  ];
+  const sections = [
+    ...(year.periods.length > 0
+      ? [
+          [
+            "## Periods",
+            "",
+            ...year.periods.map(
+              (period) =>
+                `- ${period.name.trim()} · ${period.starts} to ${period.ends}`,
+            ),
+          ].join("\n"),
+        ]
+      : []),
+    ...(rest ? [rest] : []),
+  ];
+  return `---\n${lines.join("\n")}\n---\n${sections.length ? `\n${sections.join("\n\n")}\n` : ""}`;
+}
+
+/** The period a day falls in, or null: between periods, or in a year without them. */
+export function periodOn(year: Year, day: Day): Period | null {
+  return (
+    year.periods.find((period) => period.starts <= day && day <= period.ends) ?? null
+  );
+}
+
+/** The period to show on a day: the one it falls in, else the next, else the last. */
+export function currentPeriod(year: Year, day: Day): Period | null {
+  return (
+    periodOn(year, day) ??
+    year.periods.find((period) => period.starts > day) ??
+    year.periods[year.periods.length - 1] ??
+    null
+  );
+}
+
+export type Split = "none" | "semesters" | "trimesters" | "blocks";
+
+const SPLITS: Record<Exclude<Split, "none">, { count: number; name: string }> = {
+  semesters: { count: 2, name: "Semester" },
+  trimesters: { count: 3, name: "Trimester" },
+  blocks: { count: 4, name: "Block" },
+};
+
+/**
+ * A year's days split into periods of whole weeks, as near equal as they come:
+ * a start to change by hand where the real calendar differs. `names` gives the
+ * word for a period in the reader's language, such as "Semester".
+ */
+export function splitYear(
+  span: Span,
+  split: Split,
+  names: Record<Exclude<Split, "none">, string> = {
+    semesters: SPLITS.semesters.name,
+    trimesters: SPLITS.trimesters.name,
+    blocks: SPLITS.blocks.name,
+  },
+): Period[] {
+  if (split === "none") return [];
+  const { count } = SPLITS[split];
+  const weeks = weeksIn(span);
+  const periods: Period[] = [];
+  let week = 1;
+  for (let n = 1; n <= count; n++) {
+    const length = Math.round((weeks - week + 1) / (count - n + 1));
+    const starts = n === 1 ? span.starts : mondayOfWeek(span, week);
+    week += Math.max(1, length);
+    const ends = n === count ? span.ends : addDays(mondayOfWeek(span, week), -1);
+    if (starts > span.ends) break;
+    periods.push({
+      name: `${names[split]} ${n}`,
+      starts,
+      ends: ends < starts ? starts : ends,
+    });
+  }
+  return periods;
+}
+
+// ---------- Courses ----------
+
+export const COLORS = [
+  "blue",
+  "violet",
+  "pink",
+  "green",
+  "orange",
+  "teal",
+  "red",
+  "gray",
+] as const;
+export type CourseColor = (typeof COLORS)[number];
+
+export type DeadlineKind = "exam" | "hand-in" | "presentation";
+export const KINDS: DeadlineKind[] = ["exam", "hand-in", "presentation"];
+
+export type DeadlineStatus = "not-started" | "in-progress" | "ready" | "handed-in";
+export const STATUSES: DeadlineStatus[] = [
+  "not-started",
+  "in-progress",
+  "ready",
+  "handed-in",
+];
+
+export interface Step {
+  text: string;
+  /** The day it should be done by. */
+  by: Day | null;
+  done: boolean;
+}
+
+export interface Deadline {
+  /** Unique in its course: the name, with a number after it when two share one. */
+  id: string;
+  title: string;
+  kind: DeadlineKind;
+  due: Day;
+  /** `HH:MM`, or null for the whole day. */
+  time: string | null;
+  /** As written: "25%", "pass or fail". */
+  weight: string;
+  status: DeadlineStatus;
+  length: string;
+  handIn: string;
+  /** The paragraphs after the list, as Markdown. */
+  notes: string;
+  steps: Step[];
+  /** Lines of the list Outline doesn't know, kept as written. */
+  otherLines: string[];
+  /** Lines of the plan that aren't steps, kept as written. */
+  otherPlanLines: string[];
+}
+
+/** The periods a course runs in: from one to another, both included. One period has both the same. */
+export interface CoursePeriods {
+  from: string;
+  to: string;
+}
+
+export interface Course {
+  path: string;
+  title: string;
+  color: CourseColor;
+  /** By the periods' names; null when it runs all year. */
+  periods: CoursePeriods | null;
+  deadlines: Deadline[];
+  /** Front matter lines Outline doesn't know. */
+  properties: string;
+  /** What comes before `## Deadlines`. */
+  intro: string;
+  /** The sections after the deadlines, as written. */
+  after: string;
+  /** Headings under `## Deadlines` that aren't deadlines Outline can read, kept as written. */
+  otherDeadlines: string;
+}
+
+/** Whether a file is a course of the year in `folder`. */
+export const isCoursePath = (path: string, folder: string) =>
+  path.startsWith(`${folder}/`) &&
+  path.toLowerCase().endsWith(".md") &&
+  !path.slice(folder.length + 1).includes("/") &&
+  path.slice(folder.length + 1).toLowerCase() !== YEAR_FILE;
+
+const fileTitle = (path: string) =>
+  path.slice(path.lastIndexOf("/") + 1).replace(/\.md$/i, "");
+
+const KEYS: Record<string, keyof Deadline> = {
+  kind: "kind",
+  due: "due",
+  weight: "weight",
+  status: "status",
+  length: "length",
+  "hand in": "handIn",
+};
+
+const KIND_OF: Record<string, DeadlineKind> = {
+  exam: "exam",
+  "hand-in": "hand-in",
+  handin: "hand-in",
+  "hand in": "hand-in",
+  presentation: "presentation",
+};
+
+const STATUS_OF: Record<string, DeadlineStatus> = {
+  "not started": "not-started",
+  "in progress": "in-progress",
+  ready: "ready",
+  "handed in": "handed-in",
+};
+const STATUS_TEXT: Record<DeadlineStatus, string> = {
+  "not-started": "not started",
+  "in-progress": "in progress",
+  ready: "ready",
+  "handed-in": "handed in",
+};
+
+const STEP = /^[-*][ \t]+\[([ xX])\][ \t]+(.*)$/;
+const STEP_BY = /^(.*?)[ \t]+·[ \t]+(\d{4}-\d{2}-\d{2})[ \t]*$/;
+const PROPERTY = /^[-*][ \t]+([A-Za-z][A-Za-z ]*?):[ \t]*(.*)$/;
+
+/** One deadline from its `###` heading and the lines under it; null when it has no day. */
+function readDeadline(title: string, lines: string[]): Omit<Deadline, "id"> | null {
+  const deadline: Omit<Deadline, "id"> = {
+    title,
+    kind: "hand-in",
+    due: "",
+    time: null,
+    weight: "",
+    status: "not-started",
+    length: "",
+    handIn: "",
+    notes: "",
+    steps: [],
+    otherLines: [],
+    otherPlanLines: [],
+  };
+  let part: "list" | "notes" | "plan" = "list";
+  const notes: string[] = [];
+  for (const line of lines) {
+    if (/^####[ \t]+plan[ \t]*$/i.test(line)) {
+      part = "plan";
+      continue;
+    }
+    if (part === "plan") {
+      const step = STEP.exec(line);
+      if (step) {
+        const by = STEP_BY.exec(step[2]);
+        deadline.steps.push({
+          text: (by ? by[1] : step[2]).trim(),
+          by: by && isDay(by[2]) ? by[2] : null,
+          done: step[1] !== " ",
+        });
+      } else if (line.trim()) deadline.otherPlanLines.push(line);
+      continue;
+    }
+    if (part === "list") {
+      const property = PROPERTY.exec(line);
+      if (property) {
+        const key = KEYS[property[1].trim().toLowerCase()];
+        const value = property[2].trim();
+        if (key === "kind") deadline.kind = KIND_OF[value.toLowerCase()] ?? "hand-in";
+        else if (key === "status")
+          deadline.status = STATUS_OF[value.toLowerCase()] ?? "not-started";
+        else if (key === "due") {
+          const [day = "", time = ""] = value.split(/[ \tT]+/);
+          deadline.due = isDay(day) ? day : "";
+          deadline.time = TIME.test(time) ? time : null;
+        } else if (key === "weight" || key === "length" || key === "handIn")
+          deadline[key] = value;
+        else deadline.otherLines.push(line);
+        continue;
+      }
+      if (!line.trim()) continue;
+      part = "notes";
+    }
+    notes.push(line);
+  }
+  deadline.notes = notes.join("\n").trim();
+  return deadline.due ? deadline : null;
+}
+
+/** Ids for deadlines: their names, with " 2", " 3" for a name that comes again. */
+function withIds(deadlines: Array<Omit<Deadline, "id">>): Deadline[] {
+  const seen = new Map<string, number>();
+  return deadlines.map((deadline) => {
+    const key = deadline.title.trim().toLowerCase();
+    const count = (seen.get(key) ?? 0) + 1;
+    seen.set(key, count);
+    return {
+      ...deadline,
+      id: count === 1 ? deadline.title : `${deadline.title} ${count}`,
+    };
+  });
+}
+
+/** A course from its file. */
+export function readCourse(path: string, source: string): Course {
+  const page = readPage(source);
+  let color: CourseColor = "gray";
+  let periods: CoursePeriods | null = null;
+  const properties: string[] = [];
+  for (const line of page.properties.split("\n")) {
+    const found = /^color:[ \t]*["']?([a-z]+)["']?[ \t]*$/i.exec(line);
+    const span = /^periods:[ \t]*["']?(.*?)["']?[ \t]*$/i.exec(line);
+    if (found) {
+      if ((COLORS as readonly string[]).includes(found[1].toLowerCase()))
+        color = found[1].toLowerCase() as CourseColor;
+    } else if (span) {
+      const [from = "", to = from] = span[1]
+        .split(/[ \t]+to[ \t]+/i)
+        .map((name) => name.trim());
+      if (from && !/^all year$/i.test(from)) periods = { from, to };
+    } else if (line.trim()) properties.push(line);
+  }
+
+  const lines = page.markdown.split(/\r?\n/);
+  const start = lines.findIndex((line) => /^##[ \t]+deadlines[ \t]*$/i.test(line));
+  const intro = (start < 0 ? lines : lines.slice(0, start)).join("\n").trim();
+  let end = lines.length;
+  if (start >= 0) {
+    const next = lines.findIndex((line, i) => i > start && /^##[ \t]/.test(line));
+    if (next >= 0) end = next;
+  }
+  const after = start < 0 ? "" : lines.slice(end).join("\n").trim();
+
+  const read: Array<Omit<Deadline, "id">> = [];
+  const others: string[] = [];
+  if (start >= 0) {
+    let heading: string | null = null;
+    let body: string[] = [];
+    const flush = () => {
+      if (heading === null) {
+        if (body.some((line) => line.trim())) others.push(body.join("\n").trim());
+        return;
+      }
+      const deadline = readDeadline(heading, body);
+      if (deadline) read.push(deadline);
+      else others.push([`### ${heading}`, ...body].join("\n").trim());
+    };
+    for (const line of lines.slice(start + 1, end)) {
+      const found = /^###[ \t]+(.*?)[ \t]*$/.exec(line);
+      if (found) {
+        flush();
+        heading = found[1];
+        body = [];
+      } else body.push(line);
+    }
+    flush();
+  }
+
+  return {
+    path,
+    title: page.title.trim() || fileTitle(path),
+    color,
+    periods,
+    deadlines: withIds(read),
+    properties: properties.join("\n"),
+    intro,
+    after,
+    otherDeadlines: others.join("\n\n"),
+  };
+}
+
+function writeDeadline(deadline: Deadline): string {
+  const due = deadline.time ? `${deadline.due} ${deadline.time}` : deadline.due;
+  const list = [
+    `- Kind: ${deadline.kind}`,
+    `- Due: ${due}`,
+    ...(deadline.weight.trim() ? [`- Weight: ${deadline.weight.trim()}`] : []),
+    `- Status: ${STATUS_TEXT[deadline.status]}`,
+    ...(deadline.length.trim() ? [`- Length: ${deadline.length.trim()}`] : []),
+    ...(deadline.handIn.trim() ? [`- Hand in: ${deadline.handIn.trim()}`] : []),
+    ...deadline.otherLines,
+  ];
+  const parts = [`### ${deadline.title.trim()}`, list.join("\n")];
+  if (deadline.notes.trim()) parts.push(deadline.notes.trim());
+  if (deadline.steps.length > 0 || deadline.otherPlanLines.length > 0) {
+    const steps = deadline.steps.map(
+      (step) =>
+        `- [${step.done ? "x" : " "}] ${step.text.trim()}${step.by ? ` · ${step.by}` : ""}`,
+    );
+    parts.push(["#### Plan", "", ...steps, ...deadline.otherPlanLines].join("\n"));
+  }
+  return parts.join("\n\n");
+}
+
+/** A course's file. */
+export function writeCourse(course: Course): string {
+  const periods = course.periods
+    ? [
+        `periods: ${course.periods.from === course.periods.to ? course.periods.from : `${course.periods.from} to ${course.periods.to}`}`,
+      ]
+    : [];
+  const properties = [
+    `color: ${course.color}`,
+    ...periods,
+    ...(course.properties ? [course.properties] : []),
+  ];
+  const sections: string[] = [];
+  if (course.intro) sections.push(course.intro);
+  const deadlines = [
+    "## Deadlines",
+    ...course.deadlines.map(writeDeadline),
+    ...(course.otherDeadlines ? [course.otherDeadlines] : []),
+  ];
+  sections.push(deadlines.join("\n\n"));
+  if (course.after) sections.push(course.after);
+  return `${writePage({
+    title: course.title.trim(),
+    properties: properties.join("\n"),
+    markdown: sections.join("\n\n"),
+  }).trimEnd()}\n`;
+}
+
+/** A new course, with no deadlines yet. */
+export function newCourse(
+  path: string,
+  title: string,
+  color: CourseColor,
+  periods: CoursePeriods | null = null,
+): Course {
+  return {
+    path,
+    title,
+    color,
+    periods,
+    deadlines: [],
+    properties: "",
+    intro: "",
+    after: "",
+    otherDeadlines: "",
+  };
+}
+
+/** A name as a file name: without what a file name can't hold. */
+function fileNameOf(name: string, fallback: string): string {
+  return (
+    name
+      .replace(/[\\/:*?"<>|#^[\]\p{Cc}]+/gu, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .replace(/^\.+/, "")
+      .slice(0, 80)
+      .trim() || fallback
+  );
+}
+
+/** The first path `make(n)` gives that no file of `taken` has, ignoring case. */
+function freePath(taken: Iterable<string>, make: (suffix: string) => string): string {
+  const used = new Set([...taken].map((path) => path.toLowerCase()));
+  for (let n = 1; ; n++) {
+    const path = make(n === 1 ? "" : ` ${n}`);
+    if (
+      ![...used].some(
+        (one) => one === path.toLowerCase() || one.startsWith(`${path.toLowerCase()}/`),
+      )
+    )
+      return path;
+  }
+}
+
+/** A file for a new course of the year in `folder`, named after the course. */
+export function coursePathFor(
+  folder: string,
+  title: string,
+  taken: Iterable<string>,
+): string {
+  const base = fileNameOf(title, "Course");
+  return freePath(taken, (suffix) => `${folder}/${base}${suffix}.md`);
+}
+
+/** A folder for a new year, named after it. */
+export function yearFolderFor(name: string, taken: Iterable<string>): string {
+  const base = fileNameOf(name, "Year");
+  return freePath(taken, (suffix) => `${base}${suffix}`);
+}
+
+/** The degree's years, first first: every folder with a `year.md` Outline can read. */
+export function yearsOf(pages: Record<string, string>): Year[] {
+  return Object.keys(pages)
+    .filter((path) => {
+      const slash = path.indexOf("/");
+      return slash > 0 && path.slice(slash + 1).toLowerCase() === YEAR_FILE;
+    })
+    .flatMap((path) => {
+      const folder = path.slice(0, path.indexOf("/"));
+      const year = readYear(folder, pages[path]);
+      return year ? [year] : [];
+    })
+    .sort((a, b) => a.starts.localeCompare(b.starts) || a.name.localeCompare(b.name));
+}
+
+/** The year to show on a day: the one it falls in, else the next, else the last. */
+export function currentYear(years: Year[], day: Day): Year | null {
+  return (
+    years.find((year) => year.starts <= day && day <= year.ends) ??
+    years.find((year) => year.starts > day) ??
+    years[years.length - 1] ??
+    null
+  );
+}
+
+/** The courses of the year in `folder`, by name. */
+export function coursesOf(pages: Record<string, string>, folder: string): Course[] {
+  return Object.entries(pages)
+    .filter(([path]) => isCoursePath(path, folder))
+    .map(([path, source]) => readCourse(path, source))
+    .sort((a, b) => a.title.localeCompare(b.title));
+}
+
+// ---------- What Outline works out ----------
+
+/**
+ * The days a course runs: from the start of its first period to the end of its
+ * last, or the whole year when it has none, or names a period the year hasn't.
+ */
+export function courseSpan(course: Course, year: Year): Span {
+  if (!course.periods) return year;
+  const from = year.periods.find((period) => period.name === course.periods!.from);
+  const to = year.periods.find((period) => period.name === course.periods!.to);
+  if (!from || !to || to.ends < from.starts) return year;
+  return { starts: from.starts, ends: to.ends };
+}
+
+/** Whether a course runs in a span, such as a period. */
+export const runsIn = (course: Course, year: Year, span: Span) => {
+  const own = courseSpan(course, year);
+  return own.starts <= span.ends && span.starts <= own.ends;
+};
+
+/** Whether a deadline counts towards the grade: its weight holds a percentage above zero. */
+export function isGraded(deadline: Deadline): boolean {
+  const found = /(\d+(?:[.,]\d+)?)\s*%/.exec(deadline.weight);
+  return !!found && Number(found[1].replace(",", ".")) > 0;
+}
+
+/** A step of the plan not done whose day has passed. */
+export function isBehind(deadline: Deadline, today: Day): boolean {
+  return (
+    deadline.status !== "handed-in" &&
+    deadline.status !== "ready" &&
+    deadline.steps.some((step) => !step.done && step.by !== null && step.by < today)
+  );
+}
+
+export interface DatedDeadline {
+  course: Course;
+  deadline: Deadline;
+}
+
+/** Every deadline of the year, soonest first. */
+export function deadlinesOf(courses: Course[]): DatedDeadline[] {
+  return courses
+    .flatMap((course) => course.deadlines.map((deadline) => ({ course, deadline })))
+    .sort(
+      (a, b) =>
+        a.deadline.due.localeCompare(b.deadline.due) ||
+        (a.deadline.time ?? "24:00").localeCompare(b.deadline.time ?? "24:00") ||
+        a.deadline.title.localeCompare(b.deadline.title),
+    );
+}
+
+export type Group = "overdue" | "this-week" | "next-two-weeks" | "later" | "done";
+
+/** Where a deadline goes in the list, seen from today. */
+export function groupOf(deadline: Deadline, today: Day): Group {
+  if (deadline.status === "handed-in") return "done";
+  if (deadline.due < today) return "overdue";
+  const sunday = addDays(mondayOf(today), 6);
+  if (deadline.due <= sunday) return "this-week";
+  if (deadline.due <= addDays(sunday, 14)) return "next-two-weeks";
+  return "later";
+}
+
+/**
+ * Busy weeks of a span: two weeks in a row that hold three graded deadlines
+ * or more, or one week with two. Handed-in deadlines don't count.
+ */
+export function busyWeeks(
+  span: Span,
+  all: DatedDeadline[],
+): Array<{ weeks: number[]; deadlines: DatedDeadline[] }> {
+  const byWeek = new Map<number, DatedDeadline[]>();
+  for (const entry of all) {
+    if (!isGraded(entry.deadline) || entry.deadline.status === "handed-in") continue;
+    if (entry.deadline.due < span.starts || entry.deadline.due > span.ends) continue;
+    const week = weekOf(span, entry.deadline.due);
+    byWeek.set(week, [...(byWeek.get(week) ?? []), entry]);
+  }
+  const found: Array<{ weeks: number[]; deadlines: DatedDeadline[] }> = [];
+  const taken = new Set<number>();
+  const last = weeksIn(span);
+  for (let week = 1; week <= last; week++) {
+    if (taken.has(week)) continue;
+    const here = byWeek.get(week) ?? [];
+    const next = taken.has(week + 1) ? [] : (byWeek.get(week + 1) ?? []);
+    if (here.length > 0 && next.length > 0 && here.length + next.length >= 3) {
+      found.push({ weeks: [week, week + 1], deadlines: [...here, ...next] });
+      taken.add(week).add(week + 1);
+    } else if (here.length >= 2) {
+      found.push({ weeks: [week], deadlines: here });
+      taken.add(week);
+    }
+  }
+  return found;
+}

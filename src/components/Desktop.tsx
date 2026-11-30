@@ -1,9 +1,18 @@
 import { invoke } from "@tauri-apps/api/core";
-import { useEffect, useState } from "react";
+import { FolderOpen } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import App from "@/App";
 import { AccountDialog } from "@/components/AccountDialog";
 import { AccountMenu } from "@/components/AccountMenu";
-import { hasWindowButtons } from "@scholarkit/editor/lib/platform";
+import { START_LINK, StartSection } from "@scholarkit/editor/components/StartPage";
+import {
+  dragWindow,
+  formatOpened,
+  hasWindowButtons,
+} from "@scholarkit/editor/lib/platform";
+import { t } from "@scholarkit/i18n";
+import { NewDegree } from "@/components/NewDegree";
+import { desktopStore } from "@/lib/store";
 import { OutlineServer, desktopTransport, type Account } from "@/lib/server";
 
 const server = new OutlineServer(desktopTransport);
@@ -51,12 +60,169 @@ function useWindowButtons() {
   }, []);
 }
 
+interface Recent {
+  name: string;
+  path: string;
+  openedAt: number;
+}
+
+/** The degree opened last, to open again when the app starts. */
+const LAST = "outline.last-degree";
+
+const remember = (dir: string | null) => {
+  try {
+    if (dir) localStorage.setItem(LAST, dir);
+    else localStorage.removeItem(LAST);
+  } catch {
+    // Without storage the app starts on the list.
+  }
+};
+
+/** One degree, open: its folder on this computer. */
+function OpenDegree({
+  dir,
+  name,
+  onHome,
+  account,
+  accountSettings,
+}: {
+  dir: string;
+  name: string;
+  onHome: () => void;
+  account?: React.ReactNode;
+  accountSettings?: React.ReactNode;
+}) {
+  const store = useMemo(() => desktopStore(dir), [dir]);
+  return (
+    <App
+      store={store}
+      name={name}
+      onHome={onHome}
+      homeLabel={t("Your degrees")}
+      account={account}
+      accountSettings={accountSettings}
+    />
+  );
+}
+
+/** With no degree open: a new one, Open folder… and the degrees opened lately. */
+function DegreePicker({
+  onOpen,
+  account,
+}: {
+  onOpen: (recent: Recent) => void;
+  account?: React.ReactNode;
+}) {
+  const [recent, setRecent] = useState<Recent[] | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  useEffect(() => {
+    invoke<{ recent: Recent[] }>("degrees_list").then(
+      (list) => setRecent(list.recent),
+      () => setRecent([]),
+    );
+  }, []);
+
+  const open = async (dir: string) => {
+    setProblem(null);
+    try {
+      onOpen(await invoke<Recent>("degrees_opened", { dir }));
+    } catch (error) {
+      setProblem(typeof error === "string" ? error : String(error));
+    }
+  };
+
+  return (
+    <NewDegree
+      account={account}
+      onDrag={dragWindow}
+      onCreate={async (name, files) => {
+        const dir = await invoke<string>("degrees_create", {
+          name,
+          unique: false,
+        }).catch(fail);
+        const store = desktopStore(dir);
+        for (const [path, source] of Object.entries(files))
+          await store.writePage(path, source);
+        await open(dir);
+      }}
+      links={
+        <button
+          type="button"
+          className={START_LINK}
+          onClick={() =>
+            void invoke<Recent | null>("degrees_pick").then(
+              (picked) => picked && onOpen(picked),
+              (error: unknown) => setProblem(String(error)),
+            )
+          }
+        >
+          <FolderOpen aria-hidden />
+          {t("Open folder…")}
+        </button>
+      }
+    >
+      {problem && (
+        <p className="mt-3 text-xs text-destructive" role="alert">
+          {problem}
+        </p>
+      )}
+      {recent !== null && recent.length > 0 && (
+        <StartSection title={t("Recent")}>
+          <ul className="-mx-1 space-y-0.5">
+            {recent.map((degree) => (
+              <li key={degree.path}>
+                <button
+                  type="button"
+                  title={degree.path}
+                  onClick={() => void open(degree.path)}
+                  className="flex w-full min-w-0 items-baseline gap-3 rounded-md px-2.5 py-1.5 text-left hover:bg-muted"
+                >
+                  <span className="min-w-0 flex-1 truncate text-sm">{degree.name}</span>
+                  <span className="flex-none text-2xs text-muted-foreground">
+                    {formatOpened(degree.openedAt)}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </StartSection>
+      )}
+    </NewDegree>
+  );
+}
+
 /**
- * Outline on the desktop: the layout of a term, and the Scholarkit account, which signs in
- * through the browser.
+ * Outline on the desktop: degrees as folders on this computer, which need no
+ * account, and the Scholarkit account, which signs in through the browser.
  */
 export function Desktop() {
   useWindowButtons();
+  const [degree, setDegree] = useState<Recent | null>(null);
+  const [last] = useState(() => {
+    try {
+      return localStorage.getItem(LAST);
+    } catch {
+      // No storage: start on the list.
+      return null;
+    }
+  });
+  // Whether the degree opened last was looked for yet.
+  const [started, setStarted] = useState(last === null);
+
+  useEffect(() => {
+    if (!last) return;
+    invoke<Recent>("degrees_opened", { dir: last }).then(
+      (found) => {
+        setDegree(found);
+        setStarted(true);
+      },
+      () => {
+        remember(null);
+        setStarted(true);
+      },
+    );
+  }, [last]);
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [account, setAccount] = useState<Account | null>(null);
   const [signingIn, setSigningIn] = useState(false);
@@ -105,12 +271,30 @@ export function Desktop() {
     />
   );
 
+  const header = signedIn === null ? undefined : accountMenu("header");
   return (
     <>
-      <App
-        account={signedIn === null ? undefined : accountMenu("header")}
-        accountSettings={signedIn === null ? undefined : accountMenu("settings")}
-      />
+      {!started ? null : degree ? (
+        <OpenDegree
+          key={degree.path}
+          dir={degree.path}
+          name={degree.name}
+          onHome={() => {
+            remember(null);
+            setDegree(null);
+          }}
+          account={header}
+          accountSettings={signedIn === null ? undefined : accountMenu("settings")}
+        />
+      ) : (
+        <DegreePicker
+          account={header}
+          onOpen={(opened) => {
+            remember(opened.path);
+            setDegree(opened);
+          }}
+        />
+      )}
       {signingIn && (
         <AccountDialog
           onSignIn={async (create) => {

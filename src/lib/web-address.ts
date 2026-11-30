@@ -1,15 +1,15 @@
 /**
- * Outline's addresses in the browser, under where the app is served ("/outline/"): a new term at
- * /outline/projects and one term at /outline/projects/<id>.
+ * Outline's addresses in the browser, under where the app is served ("/outline/"): a new degree at
+ * /outline/projects and one degree at /outline/projects/<id>.
  */
 export function webAddresses(base: string) {
-  /** A new term. */
+  /** A new degree, with the account's degrees. */
   const list = `${base}projects`;
 
-  /** One term. */
+  /** One degree. */
   const of = (id: string) => `${list}/${encodeURIComponent(id)}`;
 
-  /** The term in an address, or null: on the list and anywhere else. */
+  /** The degree in an address, or null: on the list and anywhere else. */
   function idIn(path: string): string | null {
     if (!path.startsWith(`${list}/`)) return null;
     try {

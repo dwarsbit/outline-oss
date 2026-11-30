@@ -54,6 +54,9 @@ async function start() {
     updates,
     { NewVersionCard },
     { watchNewVersion },
+    { browserStore },
+    { sampleDegree, SAMPLE_NAME },
+    { dayOf },
   ] = await Promise.all([
     import("./App"),
     import("./components/Desktop"),
@@ -62,6 +65,9 @@ async function start() {
     import("./lib/updates"),
     import("@scholarkit/updates/web/NewVersionCard"),
     import("@scholarkit/updates/web/new-version"),
+    import("./lib/store"),
+    import("./lib/sample"),
+    import("./lib/year"),
   ]);
   const { DOWNLOAD_URL, updater } = updates;
   // The browser build says when a newer one is served (development builds have no name).
@@ -70,8 +76,9 @@ async function start() {
       ? watchNewVersion(import.meta.env.BASE_URL)
       : null;
 
-  // The desktop app signs in to the account in the browser. The web build (`pnpm build:web`)
-  // runs on the Scholarkit server. Any other browser build is the demo: the layout on its own.
+  // The desktop app keeps degrees in folders, and signs in to the account in the browser. The
+  // web build (`pnpm build:web`) runs on the Scholarkit server. Any other browser build is the
+  // demo: a sample degree, kept in this browser.
   const app = isDesktop ? (
     <>
       <Desktop />
@@ -90,7 +97,7 @@ async function start() {
       {newVersion && <NewVersionCard watcher={newVersion} save={saveBeforeReload} />}
     </>
   ) : (
-    <App />
+    <App store={browserStore(sampleDegree(dayOf(new Date())))} name={SAMPLE_NAME} />
   );
 
   // The desktop app checks for a new version soon after it starts, and once a day after that.

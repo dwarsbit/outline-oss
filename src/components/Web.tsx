@@ -1,7 +1,8 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import App from "@/App";
 import { BUTTON, messageOf } from "@scholarkit/editor/components/Dialog";
-import { StartPage } from "@scholarkit/editor/components/StartPage";
+import { StartSection } from "@scholarkit/editor/components/StartPage";
+import { connectToServer } from "@scholarkit/editor/lib/sync";
 import { AppLoading, HomeMark } from "@scholarkit/editor/components/AppShell";
 import {
   OutlineServer,
@@ -9,10 +10,12 @@ import {
   type Account,
   type ServerProject,
 } from "@/lib/server";
+import { serverStore, whenSaved } from "@/lib/store";
 import { webAddresses } from "@/lib/web-address";
 import { t } from "@scholarkit/i18n";
 import { AccountMenu } from "./AccountMenu";
 import { Mark } from "./Mark";
+import { NewDegree } from "./NewDegree";
 
 const server = new OutlineServer(browserTransport);
 
@@ -22,7 +25,7 @@ const APP_NAME = "Outline";
 /** The account's usage for the account menu. */
 const loadUsage = () => server.usage();
 
-/** The app's addresses: a new term at /outline/projects, one term at /outline/projects/<id>. */
+/** The app's addresses: a new degree at /outline/projects, one degree at /outline/projects/<id>. */
 const ADDRESS = webAddresses(import.meta.env.BASE_URL);
 
 /** The avatar at the end of the header, as in the desktop app. */
@@ -47,44 +50,98 @@ const subscribeToAddress = (listener: () => void) => {
   return () => window.removeEventListener("popstate", listener);
 };
 
-/** Where a new term will be made. Terms come in the next version: until then, the page says so. */
-function NewTerm({ account }: { account: Account }) {
+function go(path: string) {
+  window.history.pushState(null, "", path);
+  window.dispatchEvent(new PopStateEvent("popstate"));
+}
+
+/** Writes a new degree's first files and waits until the server has them. */
+async function fill(id: string, files: Record<string, string>) {
+  const store = serverStore(id, connectToServer);
+  try {
+    await store.load();
+    for (const [path, source] of Object.entries(files))
+      await store.writePage(path, source);
+    await whenSaved(store);
+  } finally {
+    store.close();
+  }
+}
+
+/** A new degree, made in the account, with the account's other degrees under it. */
+function NewDegreePage({ account }: { account: Account }) {
+  const [degrees, setDegrees] = useState<ServerProject[] | null>(null);
+
   useEffect(() => {
-    document.title = APP_NAME;
+    document.title = t("New degree · Outline");
+    server.projects().then(setDegrees, () => setDegrees([]));
   }, []);
+
   return (
-    <StartPage
-      mark={<Mark className="size-11" />}
-      title={APP_NAME}
+    <NewDegree
       corner={
         <HomeMark href="/" label={t("Scholarkit home")}>
           <Mark className="size-[22px]" />
         </HomeMark>
       }
       account={accountMenu(account)}
+      onCreate={async (name, files) => {
+        const degree = await server.createProject(name, "online");
+        await fill(degree.id, files);
+        go(ADDRESS.of(degree.id));
+      }}
     >
-      <p className="text-sm font-medium">{t("Outline isn't ready yet")}</p>
-      <p className="mt-1 text-[13px] text-muted-foreground">
-        {t(
-          "Outline will plan your courses: deadlines, readings, exercises and lectures, and what to review before an exam. Making a term comes next.",
-        )}
-      </p>
-    </StartPage>
+      {degrees !== null && degrees.length > 0 && (
+        <StartSection title={t("Your degrees")}>
+          <ul className="-mx-1 space-y-0.5">
+            {degrees.map((degree) => (
+              <li key={degree.id}>
+                <a
+                  href={ADDRESS.of(degree.id)}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    go(ADDRESS.of(degree.id));
+                  }}
+                  className="flex items-baseline gap-3 rounded-md px-2.5 py-1.5 hover:bg-muted"
+                >
+                  <span className="min-w-0 flex-1 truncate text-sm">{degree.name}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </StartSection>
+      )}
+    </NewDegree>
   );
 }
 
-/** One term of the account, open. */
-function OpenTerm({ id, account }: { id: string; account: Account }) {
+// A store closes a moment after its screen goes, so a screen that
+// comes straight back (as React does in development) keeps it.
+const closing = new WeakMap<object, ReturnType<typeof setTimeout>>();
+
+/** One degree of the account, open. */
+function OpenDegreePage({ id, account }: { id: string; account: Account }) {
+  const store = useMemo(() => serverStore(id, connectToServer), [id]);
   const [info, setInfo] = useState<ServerProject | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
 
   useEffect(() => {
+    clearTimeout(closing.get(store));
+    return () => {
+      closing.set(
+        store,
+        setTimeout(() => store.close(), 1_000),
+      );
+    };
+  }, [store]);
+
+  useEffect(() => {
     let current = true;
     server.project(id).then(
-      (term) => {
+      (degree) => {
         if (!current) return;
-        setInfo(term);
-        document.title = `${term.name} · ${APP_NAME}`;
+        setInfo(degree);
+        document.title = `${degree.name} · ${APP_NAME}`;
       },
       (error: unknown) => current && setProblem(messageOf(error)),
     );
@@ -98,11 +155,11 @@ function OpenTerm({ id, account }: { id: string; account: Account }) {
       <AppLoading
         mark={<Mark className="size-[22px]" />}
         failed={Boolean(problem)}
-        status={problem ?? t("Opening your term…")}
+        status={problem ?? t("Opening your degree…")}
       >
         {problem && (
-          <a href="/" className={BUTTON}>
-            {t("Go to the Scholarkit home")}
+          <a href={ADDRESS.list} className={BUTTON}>
+            {t("Go to your degrees")}
           </a>
         )}
       </AppLoading>
@@ -110,6 +167,7 @@ function OpenTerm({ id, account }: { id: string; account: Account }) {
   }
   return (
     <App
+      store={store}
       name={info.name}
       homeHref="/"
       account={accountMenu(account)}
@@ -119,7 +177,7 @@ function OpenTerm({ id, account }: { id: string; account: Account }) {
 }
 
 /**
- * Outline in the browser, on the Scholarkit server: a new term at /outline/projects, one term at
+ * Outline in the browser, on the Scholarkit server: a new degree at /outline/projects, one degree at
  * /outline/projects/<id>. Signed out, it goes to the server's sign-in page and comes back.
  */
 export function Web() {
@@ -170,8 +228,8 @@ export function Web() {
 
   const id = ADDRESS.idIn(path);
   return id ? (
-    <OpenTerm key={id} id={id} account={account} />
+    <OpenDegreePage key={id} id={id} account={account} />
   ) : (
-    <NewTerm account={account} />
+    <NewDegreePage account={account} />
   );
 }

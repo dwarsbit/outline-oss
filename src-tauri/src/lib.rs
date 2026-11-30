@@ -1,5 +1,7 @@
 mod account;
 mod crash;
+mod degree;
+mod degrees;
 mod links;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -16,6 +18,15 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             crash::take_last_crash,
+            degree::degree_load,
+            degree::degree_write_page,
+            degree::degree_remove,
+            degrees::degrees_list,
+            degrees::degrees_create,
+            degrees::degrees_opened,
+            degrees::degrees_pick,
+            degrees::degrees_rename,
+            degrees::degrees_trash,
             account::account_signed_in,
             account::account_server,
             account::account_sign_in,

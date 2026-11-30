@@ -4,7 +4,7 @@ import { webAddresses } from "./web-address";
 const address = webAddresses("/outline/");
 
 describe("webAddresses", () => {
-  it("puts a term at /outline/projects/<id>", () => {
+  it("puts a degree at /outline/projects/<id>", () => {
     expect(address.list).toBe("/outline/projects");
     expect(address.of("a/b")).toBe("/outline/projects/a%2Fb");
     expect(address.idIn("/outline/projects/AbC123_x")).toBe("AbC123_x");

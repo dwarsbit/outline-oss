@@ -37,7 +37,7 @@ export const desktopTransport: Transport = async (method, path, body) => {
 };
 
 /**
- * The Scholarkit server: the account and its terms (projects of the app
+ * The Scholarkit server: the account and its degrees (projects of the app
  * "outline"), in the browser and in the desktop app.
  */
 export class OutlineServer extends AccountServer {

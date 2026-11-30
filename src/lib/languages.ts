@@ -27,7 +27,7 @@ let save: (() => Promise<void>) | null = null;
 
 /**
  * What to write before the window reloads, in another language or to load a new version: the
- * open term's changes.
+ * open degree's changes.
  */
 export function saveBeforeSwitch(next: () => Promise<void>): () => void {
   save = next;
@@ -38,7 +38,7 @@ export function saveBeforeSwitch(next: () => Promise<void>): () => void {
 
 /**
  * Switches the interface language. Every message is translated as the app
- * loads, so the window reloads, once the open term is written.
+ * loads, so the window reloads, once the open degree is written.
  */
 export async function switchLanguage(code: string): Promise<void> {
   await save?.();
@@ -46,7 +46,7 @@ export async function switchLanguage(code: string): Promise<void> {
   window.location.reload();
 }
 
-/** Writes the open term's changes, before the page reloads to load a new version. */
+/** Writes the open degree's changes, before the page reloads to load a new version. */
 export async function saveBeforeReload(): Promise<void> {
   await save?.();
 }

@@ -1,0 +1,153 @@
+import { useRef, useState, type ReactNode } from "react";
+import { PRIMARY_BUTTON, messageOf } from "@scholarkit/editor/components/Dialog";
+import {
+  START_INPUT,
+  StartFooter,
+  StartPage,
+} from "@scholarkit/editor/components/StartPage";
+import { t } from "@scholarkit/i18n";
+import {
+  DEGREE_FILE,
+  newDegreeFile,
+  splitYear,
+  writeYear,
+  YEAR_FILE,
+  yearFolderFor,
+  type Year,
+} from "@/lib/year";
+import { periodNames, spanProblem, YearFields, type PeriodRow } from "./Forms";
+import { Mark } from "./Mark";
+
+/** What to start a degree with: the files of its first year, by path. */
+export function firstFiles(year: Omit<Year, "folder">): Record<string, string> {
+  const folder = yearFolderFor(year.name, []);
+  return {
+    [DEGREE_FILE]: newDegreeFile(),
+    [`${folder}/${YEAR_FILE}`]: writeYear(undefined, { ...year, folder }),
+  };
+}
+
+/**
+ * The page with no degree open: "New degree", with the degree's name and its
+ * first year, the same in the browser and the desktop app. The desktop app
+ * adds Open folder… and its recent degrees.
+ */
+export function NewDegree({
+  corner,
+  account,
+  onDrag,
+  onCreate,
+  links,
+  below,
+  children,
+}: {
+  corner?: ReactNode;
+  account?: ReactNode;
+  onDrag?: (event: React.PointerEvent) => void;
+  /** Makes the degree with these files, and opens it. */
+  onCreate: (name: string, files: Record<string, string>) => Promise<void>;
+  /** At the foot of the card, left of Create: Open folder… */
+  links?: ReactNode;
+  below?: ReactNode;
+  /** Under the form, in the card: the recent degrees. */
+  children?: ReactNode;
+}) {
+  const thisYear = new Date().getFullYear();
+  const [name, setName] = useState("");
+  const [year, setYear] = useState(() => {
+    const starts = `${thisYear}-09-01`;
+    const ends = `${thisYear + 1}-07-04`;
+    return {
+      name: t("Year 1"),
+      starts,
+      ends,
+      periods: splitPeriods(starts, ends),
+    };
+  });
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const nameInput = useRef<HTMLInputElement>(null);
+
+  return (
+    <StartPage
+      mark={<Mark className="size-11" />}
+      title={t("New degree")}
+      corner={corner}
+      account={account}
+      onDrag={onDrag}
+      below={below}
+    >
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          // An empty name has nothing to create: point at the field.
+          if (name.trim() === "") return nameInput.current?.focus();
+          const wrong =
+            (year.name.trim() ? null : t("Give the year a name.")) ??
+            spanProblem(year.starts, year.ends);
+          if (wrong) return setProblem(wrong);
+          setBusy(true);
+          setProblem(null);
+          onCreate(
+            name.trim(),
+            firstFiles({
+              name: year.name.trim(),
+              starts: year.starts,
+              ends: year.ends,
+              periods: year.periods
+                .filter(
+                  (period) =>
+                    period.name.trim() && !spanProblem(period.starts, period.ends),
+                )
+                .map(({ name: periodName, starts, ends }) => ({
+                  name: periodName.trim(),
+                  starts,
+                  ends,
+                })),
+            }),
+          ).catch((error: unknown) => {
+            setProblem(messageOf(error));
+            setBusy(false);
+          });
+        }}
+      >
+        <input
+          ref={nameInput}
+          autoFocus
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          placeholder={t("Name, such as Physics bachelor")}
+          aria-label={t("Degree name")}
+          maxLength={120}
+          className={START_INPUT}
+        />
+        <p className="mt-4 mb-2 text-xs font-medium text-muted-foreground">
+          {t("Its first year in Outline")}
+        </p>
+        <YearFields {...year} split="semesters" autoFocus={false} onChange={setYear} />
+        {problem && (
+          <p className="mt-2 text-xs text-destructive" role="alert">
+            {problem}
+          </p>
+        )}
+        <StartFooter
+          create={
+            <button type="submit" disabled={busy} className={PRIMARY_BUTTON}>
+              {t("Create")}
+            </button>
+          }
+        >
+          {links}
+        </StartFooter>
+      </form>
+      {children}
+    </StartPage>
+  );
+}
+
+/** Two semesters, as most years have. */
+const splitPeriods = (starts: string, ends: string): PeriodRow[] =>
+  splitYear({ starts, ends }, "semesters", periodNames()).map((period) => ({
+    ...period,
+    was: null,
+  }));

@@ -1,0 +1,390 @@
+import { describe, expect, it } from "vitest";
+import {
+  busyWeeks,
+  coursePathFor,
+  coursesOf,
+  deadlinesOf,
+  groupOf,
+  isBehind,
+  isDay,
+  isGraded,
+  readCourse,
+  courseSpan,
+  currentPeriod,
+  currentYear,
+  yearFolderFor,
+  yearsOf,
+  periodOn,
+  readYear,
+  runsIn,
+  splitYear,
+  weekOf,
+  weeksIn,
+  writeCourse,
+  writeYear,
+  type Deadline,
+  type Year,
+} from "./year";
+
+const COURSE = `---
+title: Cognitive neuroscience
+color: violet
+periods: Semester 2
+teacher: Dr. Vos
+---
+
+Room C1.12, Tuesdays.
+
+## Deadlines
+
+### Literature review
+
+- Kind: hand-in
+- Due: 2027-03-26 17:00
+- Weight: 25%
+- Status: in progress
+- Length: 2,500 to 3,000 words, APA 7
+- Hand in: PDF via the course page
+- Group: alone
+
+Ask about the word limit.
+
+#### Plan
+
+- [x] Pick 10 to 15 sources · 2027-03-05
+- [ ] Draft sections 1 and 2 · 2027-03-16
+- [ ] Revise
+Some note in the plan
+
+### Quiz 2
+
+- kind: EXAM
+- due: 2027-04-27
+- weight: 10%
+
+### Someday
+
+- Kind: exam
+
+## Lectures
+
+Kept as written.
+`;
+
+const YEAR = `---
+title: Year 1
+starts: 2026-09-01
+ends: 2027-07-04
+mine: yes
+---
+
+## Periods
+
+- Semester 2 · 2027-02-01 to 2027-07-04
+- Semester 1 · 2026-09-01 to 2027-01-31
+- Broken · 2027-03-01 to 2027-02-01
+
+## Notes
+
+My notes.
+`;
+
+describe("year.md", () => {
+  it("reads the days and the periods, in order", () => {
+    expect(readYear("2026-2027", YEAR)).toEqual({
+      folder: "2026-2027",
+      name: "Year 1",
+      starts: "2026-09-01",
+      ends: "2027-07-04",
+      periods: [
+        { name: "Semester 1", starts: "2026-09-01", ends: "2027-01-31" },
+        { name: "Semester 2", starts: "2027-02-01", ends: "2027-07-04" },
+      ],
+    });
+  });
+
+  it("has no days without front matter, with a wrong day or ending before it starts", () => {
+    expect(readYear("Y", undefined)).toBeNull();
+    expect(readYear("Y", "Just text")).toBeNull();
+    expect(
+      readYear("Y", "---\nstarts: 2027-02-30\nends: 2027-06-20\n---\n"),
+    ).toBeNull();
+    expect(
+      readYear("Y", "---\nstarts: 2027-06-01\nends: 2027-02-01\n---\n"),
+    ).toBeNull();
+    expect(
+      readYear("Y", "---\nstarts: 2027-02-01\nends: 2027-06-20\n---\n")?.name,
+    ).toBe("Y");
+  });
+
+  it("writes the year and keeps the rest", () => {
+    const year: Year = {
+      folder: "2026-2027",
+      name: "First year",
+      starts: "2026-09-01",
+      ends: "2027-07-04",
+      periods: [{ name: "Block 1", starts: "2026-09-01", ends: "2026-11-08" }],
+    };
+    const written = writeYear(YEAR, year);
+    expect(written).toBe(
+      "---\ntitle: First year\nstarts: 2026-09-01\nends: 2027-07-04\nmine: yes\n---\n\n## Periods\n\n- Block 1 · 2026-09-01 to 2026-11-08\n\n## Notes\n\nMy notes.\n",
+    );
+    expect(readYear("2026-2027", written)).toEqual(year);
+    expect(writeYear(undefined, { ...year, periods: [] })).toBe(
+      "---\ntitle: First year\nstarts: 2026-09-01\nends: 2027-07-04\n---\n",
+    );
+  });
+
+  it("finds the period of a day", () => {
+    const year = readYear("Y", YEAR)!;
+    expect(periodOn(year, "2027-03-16")?.name).toBe("Semester 2");
+    expect(periodOn(year, "2027-08-01")).toBeNull();
+    expect(currentPeriod(year, "2026-08-01")?.name).toBe("Semester 1");
+    expect(currentPeriod(year, "2027-08-01")?.name).toBe("Semester 2");
+    expect(currentPeriod({ ...year, periods: [] }, "2027-03-16")).toBeNull();
+  });
+
+  it("splits a year into periods of whole weeks", () => {
+    const span = { starts: "2026-09-01", ends: "2027-07-04" };
+    expect(splitYear(span, "none")).toEqual([]);
+    expect(splitYear(span, "semesters")).toEqual([
+      { name: "Semester 1", starts: "2026-09-01", ends: "2027-01-31" },
+      { name: "Semester 2", starts: "2027-02-01", ends: "2027-07-04" },
+    ]);
+    const blocks = splitYear(span, "blocks", {
+      semesters: "Semester",
+      trimesters: "Trimester",
+      blocks: "Blok",
+    });
+    expect(blocks.map((block) => block.name)).toEqual([
+      "Blok 1",
+      "Blok 2",
+      "Blok 3",
+      "Blok 4",
+    ]);
+    expect(blocks[0].starts).toBe(span.starts);
+    expect(blocks[3].ends).toBe(span.ends);
+    // Each one starts the day after the one before ends.
+    for (let i = 1; i < blocks.length; i++)
+      expect(blocks[i].starts > blocks[i - 1].ends).toBe(true);
+  });
+});
+
+describe("weeks", () => {
+  const period = { starts: "2027-02-01", ends: "2027-06-20" };
+
+  it("counts from the week of the first day, Monday to Sunday", () => {
+    expect(weekOf(period, "2027-02-01")).toBe(1);
+    expect(weekOf(period, "2027-02-07")).toBe(1);
+    expect(weekOf(period, "2027-02-08")).toBe(2);
+    expect(weekOf(period, "2027-03-16")).toBe(7);
+    expect(weekOf(period, "2027-01-31")).toBe(0);
+    expect(weeksIn(period)).toBe(20);
+  });
+
+  it("starts week 1 on the Monday before a period that starts midweek", () => {
+    const midweek = { starts: "2027-02-03", ends: "2027-02-15" };
+    expect(weekOf(midweek, "2027-02-01")).toBe(1);
+    expect(weeksIn(midweek)).toBe(3);
+  });
+
+  it("knows which days exist", () => {
+    expect(isDay("2028-02-29")).toBe(true);
+    expect(isDay("2027-02-29")).toBe(false);
+    expect(isDay("2027-2-1")).toBe(false);
+  });
+});
+
+describe("a course", () => {
+  it("reads its deadlines, plan and properties", () => {
+    const course = readCourse("courses/Cognitive neuroscience.md", COURSE);
+    expect(course.title).toBe("Cognitive neuroscience");
+    expect(course.color).toBe("violet");
+    expect(course.periods).toEqual({ from: "Semester 2", to: "Semester 2" });
+    expect(course.properties).toBe("teacher: Dr. Vos");
+    expect(course.intro).toBe("Room C1.12, Tuesdays.");
+    expect(course.after).toBe("## Lectures\n\nKept as written.");
+    expect(course.deadlines.map((deadline) => deadline.title)).toEqual([
+      "Literature review",
+      "Quiz 2",
+    ]);
+    const [review, quiz] = course.deadlines;
+    expect(review).toMatchObject({
+      id: "Literature review",
+      kind: "hand-in",
+      due: "2027-03-26",
+      time: "17:00",
+      weight: "25%",
+      status: "in-progress",
+      length: "2,500 to 3,000 words, APA 7",
+      handIn: "PDF via the course page",
+      notes: "Ask about the word limit.",
+      otherLines: ["- Group: alone"],
+      otherPlanLines: ["Some note in the plan"],
+    });
+    expect(review.steps).toEqual([
+      { text: "Pick 10 to 15 sources", by: "2027-03-05", done: true },
+      { text: "Draft sections 1 and 2", by: "2027-03-16", done: false },
+      { text: "Revise", by: null, done: false },
+    ]);
+    expect(quiz).toMatchObject({ kind: "exam", due: "2027-04-27", time: null });
+    // A deadline without a day is kept as written.
+    expect(course.otherDeadlines).toBe("### Someday\n\n- Kind: exam");
+  });
+
+  it("writes what it read, in the format's order", () => {
+    const course = readCourse("courses/Cognitive neuroscience.md", COURSE);
+    const written = writeCourse(course);
+    expect(readCourse(course.path, written)).toEqual(course);
+    expect(written).toContain(
+      "### Quiz 2\n\n- Kind: exam\n- Due: 2027-04-27\n- Weight: 10%\n- Status: not started\n\n### Someday",
+    );
+    expect(written).toContain("teacher: Dr. Vos");
+    expect(written.endsWith("## Lectures\n\nKept as written.\n")).toBe(true);
+  });
+
+  it("takes its name from the file and is gray without a known color", () => {
+    const course = readCourse("courses/Ethics.md", "---\ncolor: purple\n---\n");
+    expect(course).toMatchObject({
+      title: "Ethics",
+      color: "gray",
+      periods: null,
+      deadlines: [],
+    });
+  });
+
+  it("runs over its periods, or all year", () => {
+    const year = readYear("Y", YEAR)!;
+    const read = (periods: string) =>
+      readCourse("courses/A.md", `---\nperiods: ${periods}\n---\n`);
+    const both = read("Semester 1 to Semester 2");
+    expect(both.periods).toEqual({ from: "Semester 1", to: "Semester 2" });
+    expect(courseSpan(both, year)).toEqual({
+      starts: "2026-09-01",
+      ends: "2027-07-04",
+    });
+    const second = read("Semester 2");
+    expect(courseSpan(second, year)).toEqual({
+      starts: "2027-02-01",
+      ends: "2027-07-04",
+    });
+    expect(runsIn(second, year, year.periods[0])).toBe(false);
+    expect(runsIn(second, year, year.periods[1])).toBe(true);
+    expect(read("all year").periods).toBeNull();
+    // A period the year doesn't have: all year.
+    expect(courseSpan(read("Block 9"), year)).toEqual(year);
+    expect(writeCourse(both)).toContain("periods: Semester 1 to Semester 2");
+    expect(writeCourse(second)).toContain("periods: Semester 2\n");
+  });
+
+  it("gives deadlines with the same name ids of their own", () => {
+    const source =
+      "## Deadlines\n\n### Quiz\n\n- Due: 2027-03-01\n\n### Quiz\n\n- Due: 2027-04-01\n";
+    expect(readCourse("courses/A.md", source).deadlines.map((d) => d.id)).toEqual([
+      "Quiz",
+      "Quiz 2",
+    ]);
+  });
+
+  it("finds a free file name", () => {
+    expect(coursePathFor("Y1", "Stats: part 1/2", [])).toBe("Y1/Stats part 1 2.md");
+    expect(coursePathFor("Y1", "Ethics", ["Y1/ethics.md"])).toBe("Y1/Ethics 2.md");
+    expect(coursePathFor("Y1", "   ", [])).toBe("Y1/Course.md");
+    expect(yearFolderFor("Year 1", ["year 1/year.md"])).toBe("Year 1 2");
+    expect(yearFolderFor("2026/2027", [])).toBe("2026 2027");
+  });
+});
+
+const deadline = (changes: Partial<Deadline>): Deadline => ({
+  id: "x",
+  title: "x",
+  kind: "hand-in",
+  due: "2027-03-18",
+  time: null,
+  weight: "",
+  status: "not-started",
+  length: "",
+  handIn: "",
+  notes: "",
+  steps: [],
+  otherLines: [],
+  otherPlanLines: [],
+  ...changes,
+});
+
+describe("what Outline works out", () => {
+  it("groups deadlines from today", () => {
+    const today = "2027-03-16"; // A Tuesday.
+    expect(groupOf(deadline({ due: "2027-03-15" }), today)).toBe("overdue");
+    expect(groupOf(deadline({ due: "2027-03-16" }), today)).toBe("this-week");
+    expect(groupOf(deadline({ due: "2027-03-21" }), today)).toBe("this-week");
+    expect(groupOf(deadline({ due: "2027-04-04" }), today)).toBe("next-two-weeks");
+    expect(groupOf(deadline({ due: "2027-04-05" }), today)).toBe("later");
+    expect(groupOf(deadline({ due: "2027-03-15", status: "handed-in" }), today)).toBe(
+      "done",
+    );
+  });
+
+  it("knows graded deadlines and plans that fell behind", () => {
+    expect(isGraded(deadline({ weight: "25%" }))).toBe(true);
+    expect(isGraded(deadline({ weight: "7,5 %" }))).toBe(true);
+    expect(isGraded(deadline({ weight: "pass or fail" }))).toBe(false);
+    expect(isGraded(deadline({ weight: "0%" }))).toBe(false);
+    const late = deadline({
+      steps: [{ text: "Draft", by: "2027-03-15", done: false }],
+    });
+    expect(isBehind(late, "2027-03-16")).toBe(true);
+    expect(isBehind(late, "2027-03-15")).toBe(false);
+    expect(isBehind({ ...late, status: "ready" }, "2027-03-16")).toBe(false);
+  });
+
+  it("finds busy weeks", () => {
+    const period = { starts: "2027-02-01", ends: "2027-06-20" };
+    const course = readCourse("courses/A.md", "");
+    const entries = [
+      deadline({ title: "a", due: "2027-03-26", weight: "25%" }), // Week 8.
+      deadline({ title: "b", due: "2027-03-29", weight: "30%" }), // Week 9.
+      deadline({ title: "c", due: "2027-04-01", weight: "40%" }), // Week 9.
+      deadline({ title: "d", due: "2027-04-02", weight: "pass or fail" }),
+      deadline({ title: "e", due: "2027-05-03", weight: "10%" }), // Week 14.
+      deadline({ title: "f", due: "2027-05-05", weight: "10%" }), // Week 14.
+      deadline({ title: "g", due: "2027-05-20", weight: "10%", status: "handed-in" }),
+      deadline({ title: "h", due: "2027-05-21", weight: "10%" }), // Week 16.
+    ].map((d) => ({ course, deadline: d }));
+    const busy = busyWeeks(period, entries);
+    expect(busy.map((found) => found.weeks)).toEqual([[8, 9], [14]]);
+    expect(busy[0].deadlines.map((entry) => entry.deadline.title)).toEqual([
+      "a",
+      "b",
+      "c",
+    ]);
+  });
+
+  it("finds the years and lists every deadline of a year, soonest first", () => {
+    const pages = {
+      "degree.md": "---\noutline: 1\n---\n",
+      "Year 2/year.md": "---\nstarts: 2027-09-01\nends: 2028-07-01\n---\n",
+      "Year 1/year.md": "---\nstarts: 2026-09-01\nends: 2027-07-01\n---\n",
+      "Broken/year.md": "---\nstarts: never\n---\n",
+      "Year 1/B.md": "## Deadlines\n\n### Late\n\n- Due: 2027-05-01\n",
+      "Year 2/C.md": "## Deadlines\n\n### Other year\n\n- Due: 2028-05-01\n",
+      "Year 1/A.md":
+        "## Deadlines\n\n### Noon\n\n- Due: 2027-04-01 12:00\n\n### Day\n\n- Due: 2027-04-01\n\n### Morning\n\n- Due: 2027-04-01 09:00\n",
+      "Year 1/notes/Not a course.md": "## Deadlines\n\n### X\n\n- Due: 2027-01-01\n",
+    };
+    const years = yearsOf(pages);
+    expect(years.map((year) => year.name)).toEqual(["Year 1", "Year 2"]);
+    expect(currentYear(years, "2027-03-16")?.name).toBe("Year 1");
+    expect(currentYear(years, "2027-08-01")?.name).toBe("Year 2");
+    expect(currentYear(years, "2030-01-01")?.name).toBe("Year 2");
+    expect(currentYear([], "2030-01-01")).toBeNull();
+    const courses = coursesOf(pages, "Year 1");
+    expect(courses.map((course) => course.title)).toEqual(["A", "B"]);
+    expect(deadlinesOf(courses).map((entry) => entry.deadline.title)).toEqual([
+      "Morning",
+      "Noon",
+      "Day",
+      "Late",
+    ]);
+  });
+});

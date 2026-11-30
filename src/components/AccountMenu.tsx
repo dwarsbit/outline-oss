@@ -63,7 +63,7 @@ function SignInCard({ onSignIn }: { onSignIn?: () => void }) {
     <div className="pt-2.5 pb-3">
       <p className="text-xs text-muted-foreground">
         {t(
-          "Sign in to keep your terms in your Scholarkit account and open them on any computer or in your browser.",
+          "Sign in to use what your Scholarkit plan adds. The degrees on this computer stay yours, with no limits.",
         )}
       </p>
       {onSignIn && (

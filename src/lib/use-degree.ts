@@ -1,0 +1,200 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { messageOf } from "@scholarkit/editor/components/Dialog";
+import type { DegreeStore } from "./store";
+import {
+  coursePathFor,
+  newCourse,
+  readCourse,
+  writeCourse,
+  writeYear,
+  YEAR_FILE,
+  yearFolderFor,
+  yearsOf,
+  type Course,
+  type CourseColor,
+  type CoursePeriods,
+  type Deadline,
+  type Year,
+} from "./year";
+
+export type SaveState = "saved" | "saving" | "failed";
+
+/** A deadline as the dialog hands it over: no id yet for a new one. */
+export type DeadlineDraft = Omit<Deadline, "id"> & { id?: string };
+
+/**
+ * An open degree: its files as the store has them, its years, and the
+ * changes the app makes to them. A change shows at once and is written to
+ * the store after.
+ */
+export function useDegree(store: DegreeStore) {
+  const [pages, setPages] = useState<Record<string, string> | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [save, setSave] = useState<SaveState>("saved");
+  const latest = useRef<Record<string, string>>({});
+
+  useEffect(() => {
+    let current = true;
+    store.load().then(
+      (loaded) => {
+        if (!current) return;
+        latest.current = loaded;
+        setPages(loaded);
+      },
+      (error: unknown) => current && setProblem(messageOf(error)),
+    );
+    const stopChanges = store.subscribe((next) => {
+      latest.current = next;
+      setPages(next);
+    });
+    const stopSaved = store.onSaved(() => setSave(store.saved() ? "saved" : "saving"));
+    return () => {
+      current = false;
+      stopChanges();
+      stopSaved();
+    };
+  }, [store]);
+
+  const write = useCallback(
+    (path: string, source: string | null) => {
+      const next = { ...latest.current };
+      if (source === null) delete next[path];
+      else next[path] = source;
+      latest.current = next;
+      setPages(next);
+      setSave("saving");
+      void (source === null ? store.remove(path) : store.writePage(path, source)).then(
+        () => setSave(store.saved() ? "saved" : "saving"),
+        () => setSave("failed"),
+      );
+    },
+    [store],
+  );
+
+  const years = useMemo(() => (pages ? yearsOf(pages) : []), [pages]);
+
+  const courseAt = (path: string): Course | null => {
+    const source = latest.current[path];
+    return source === undefined ? null : readCourse(path, source);
+  };
+  const writeCourseFile = (course: Course) => write(course.path, writeCourse(course));
+  const changeCourse = (path: string, change: (course: Course) => Course) => {
+    const course = courseAt(path);
+    if (course) writeCourseFile(change(course));
+  };
+
+  const actions = {
+    /** A new year of the degree; its folder. */
+    addYear: (year: Omit<Year, "folder">): string => {
+      const folder = yearFolderFor(year.name, Object.keys(latest.current));
+      write(`${folder}/${YEAR_FILE}`, writeYear(undefined, { ...year, folder }));
+      return folder;
+    },
+
+    /**
+     * Changes a year's name, days and periods. `renames` maps a period's old name to its new
+     * one, so the courses that name it follow.
+     */
+    editYear: (year: Year, renames: Record<string, string> = {}) => {
+      const path = `${year.folder}/${YEAR_FILE}`;
+      write(path, writeYear(latest.current[path], year));
+      const known = new Set(year.periods.map((period) => period.name));
+      for (const file of Object.keys(latest.current)) {
+        if (!file.startsWith(`${year.folder}/`) || file === path) continue;
+        const course = courseAt(file);
+        if (!course?.periods) continue;
+        const from = renames[course.periods.from] ?? course.periods.from;
+        const to = renames[course.periods.to] ?? course.periods.to;
+        if (from === course.periods.from && to === course.periods.to) continue;
+        writeCourseFile({
+          ...course,
+          periods: known.has(from) && known.has(to) ? { from, to } : null,
+        });
+      }
+    },
+
+    /** Deletes a year with its courses. */
+    removeYear: (folder: string) => {
+      for (const path of Object.keys(latest.current))
+        if (path.startsWith(`${folder}/`)) write(path, null);
+    },
+
+    /** A new course of a year; its path. */
+    addCourse: (
+      folder: string,
+      title: string,
+      color: CourseColor,
+      periods: CoursePeriods | null,
+    ): string => {
+      const path = coursePathFor(folder, title, Object.keys(latest.current));
+      writeCourseFile(newCourse(path, title.trim(), color, periods));
+      return path;
+    },
+
+    editCourse: (
+      path: string,
+      title: string,
+      color: CourseColor,
+      periods: CoursePeriods | null,
+    ) =>
+      changeCourse(path, (course) => ({
+        ...course,
+        title: title.trim(),
+        color,
+        periods,
+      })),
+
+    removeCourse: (path: string) => write(path, null),
+
+    /**
+     * Saves a deadline in a course: a new one when the draft has no id, or the one with that id,
+     * moved here from `from` when it was in another course. Returns its id.
+     */
+    saveDeadline: (path: string, draft: DeadlineDraft, from = path): string | null => {
+      if (from !== path && draft.id !== undefined)
+        changeCourse(from, (old) => ({
+          ...old,
+          deadlines: old.deadlines.filter((deadline) => deadline.id !== draft.id),
+        }));
+      const course = courseAt(path);
+      if (!course) return null;
+      const added = from !== path || draft.id === undefined;
+      const saved: Deadline = { ...draft, id: draft.id ?? draft.title };
+      const deadlines = added
+        ? [...course.deadlines, saved]
+        : course.deadlines.map((deadline) =>
+            deadline.id === draft.id ? saved : deadline,
+          );
+      writeCourseFile({ ...course, deadlines });
+      // Read back, for the id the file gives it.
+      const written = courseAt(path)?.deadlines ?? [];
+      const index = added
+        ? written.length - 1
+        : course.deadlines.findIndex((deadline) => deadline.id === draft.id);
+      return written[index]?.id ?? null;
+    },
+
+    removeDeadline: (path: string, id: string) =>
+      changeCourse(path, (course) => ({
+        ...course,
+        deadlines: course.deadlines.filter((deadline) => deadline.id !== id),
+      })),
+
+    /** Changes one deadline in place, as ticking a step of its plan does. */
+    changeDeadline: (
+      path: string,
+      id: string,
+      change: (deadline: Deadline) => Deadline,
+    ) =>
+      changeCourse(path, (course) => ({
+        ...course,
+        deadlines: course.deadlines.map((deadline) =>
+          deadline.id === id ? change(deadline) : deadline,
+        ),
+      })),
+  };
+
+  return { pages, problem, save, years, ...actions };
+}
+
+export type OpenDegree = ReturnType<typeof useDegree>;

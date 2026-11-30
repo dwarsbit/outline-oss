@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>Plan your courses</strong><br>
-  Deadlines, readings and what to review, for a whole term.
+  Deadlines, readings and what to review, for your whole degree.
 </p>
 
 <p align="center">
@@ -27,9 +27,11 @@
   <img src="assets/readme/today.png" alt="Outline's Today view, with Today, Deadlines, Tracker and Audit in the sidebar" width="800">
 </p>
 
-Outline plans a term of courses in one place. **Today** shows what is due,
+Outline plans your degree in one place, year by year and course by course,
+whether a year has semesters, trimesters or blocks. **Today** shows what is due,
 what to read and which lectures are on. **Deadlines** puts the exams,
-hand-ins and presentations of every course on one strip of the term.
+hand-ins and presentations of every course on one strip of weeks, and
+warns you about busy weeks.
 **Tracker** keeps the readings, exercises and lectures of each week, and
 **Audit** shows the topics of each course with how sure you are of each
 one, so you know what to review before an exam.
@@ -41,16 +43,19 @@ Scholarkit account. It is open source and part of the Polemic kit, with
 [Cursive](https://github.com/dwarsbit/cursive-oss) for notes, presentations
 and tutorials.
 
-Outline is in early development. This first build has the layout,
-**Settings** and the Scholarkit account. Making a term, with its courses and
-deadlines, comes next.
+On the desktop, a degree is a folder of Markdown files on your computer
+([the format](docs/format.md)), free and without limits. In the browser, it
+is kept in your Scholarkit account.
+
+Outline is in early development. This build has degrees, their years and
+courses, and **Deadlines**. **Today**, **Tracker** and **Audit** come next.
 
 ## Develop
 
 Outline is a Tauri app: a React front end in `src/` and a Rust back end in
 `src-tauri/`. It uses the shell, dialogs and account of `@scholarkit/editor`
 in `packages/editor`, which it shares with Cursive and Binder. The same
-front end runs in a browser, with its terms on the Scholarkit server.
+front end runs in a browser, with its degrees on the Scholarkit server.
 
 This repository mirrors Outline's folder in the Scholarkit monorepo, where
 it is developed, and is updated with every change there. Pull requests are
@@ -94,11 +99,15 @@ pnpm build:web    # the browser app, into dist-web
 
 ### More
 
-- `src/App.tsx`: a term, with its sidebar and views
-- `src/components/Web.tsx`: Outline in the browser, with its terms in the
+- `src/App.tsx`: a degree, with its sidebar and views
+- `src/lib/year.ts`: the degree format, read and written, and what Outline
+  works out from it (weeks, groups, busy weeks)
+- `src/lib/store.ts`: where a degree is kept: a folder, the account or the
+  demo's browser storage
+- `src/components/Web.tsx`: Outline in the browser, with its degrees in the
   Scholarkit account
-- `src/components/Desktop.tsx`: the desktop app, which signs in to the
-  Scholarkit account
+- `src/components/Desktop.tsx`: the desktop app, with its degrees in folders
+  (`src-tauri/src/degree.rs`), which signs in to the Scholarkit account
 - `docker/web`: the image of the browser build, which Scholarkit's
   **Outline web image** workflow pushes to
   `ghcr.io/dwarsbit/scholarkit-outline-web`
