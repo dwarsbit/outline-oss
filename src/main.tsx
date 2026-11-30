@@ -1,0 +1,103 @@
+import React from "react";
+import ReactDOM from "react-dom/client";
+import { startLanguage } from "@scholarkit/i18n";
+import { isDesktop } from "@scholarkit/editor/lib/platform";
+import { invoke } from "@tauri-apps/api/core";
+import { catalogs, saveBeforeReload } from "./lib/languages";
+import { startMonitoring } from "./lib/monitoring";
+import "./index.css";
+// Light, Dark or the system's, from Settings, before the first paint.
+import "./lib/theme";
+
+// After a deploy, an open page can ask for a code file that only the other version has. Reload
+// once to get the version now served, instead of leaving part of the page blank. Not again
+// within 10 s, so a file that is really missing can't make the page reload over and over.
+window.addEventListener("vite:preloadError", (event) => {
+  const key = "reloaded-for-new-version";
+  try {
+    const last = Number(sessionStorage.getItem(key)) || 0;
+    if (Date.now() - last < 10_000) return;
+    sessionStorage.setItem(key, String(Date.now()));
+  } catch {
+    return;
+  }
+  event.preventDefault();
+  location.reload();
+});
+
+// The desktop app has its own menus: the webview's (Reload, Inspect
+// Element) shows only in fields, for spelling and copy and paste, and
+// in development.
+if (isDesktop && import.meta.env.PROD) {
+  window.addEventListener("contextmenu", (event) => {
+    const target = event.target as Element | null;
+    if (!target?.closest?.("input, textarea, [contenteditable='true']")) {
+      event.preventDefault();
+    }
+  });
+}
+
+void start();
+
+/**
+ * The language comes first: the app's modules translate their text as they
+ * load, so they load once it is set.
+ */
+async function start() {
+  void startMonitoring();
+  await startLanguage({ loaders: catalogs, dev: import.meta.env.DEV });
+  const [
+    { default: App },
+    { Desktop },
+    { Web },
+    { UpdateCard },
+    updates,
+    { NewVersionCard },
+    { watchNewVersion },
+  ] = await Promise.all([
+    import("./App"),
+    import("./components/Desktop"),
+    import("./components/Web"),
+    import("@scholarkit/updates/components/UpdateCard"),
+    import("./lib/updates"),
+    import("@scholarkit/updates/web/NewVersionCard"),
+    import("@scholarkit/updates/web/new-version"),
+  ]);
+  const { DOWNLOAD_URL, updater } = updates;
+  // The browser build says when a newer one is served (development builds have no name).
+  const newVersion =
+    !isDesktop && import.meta.env.MODE === "web"
+      ? watchNewVersion(import.meta.env.BASE_URL)
+      : null;
+
+  // The desktop app signs in to the account in the browser. The web build (`pnpm build:web`)
+  // runs on the Scholarkit server. Any other browser build is the demo: the layout on its own.
+  const app = isDesktop ? (
+    <>
+      <Desktop />
+      {updater && (
+        <UpdateCard
+          updater={updater}
+          app="Outline"
+          downloadUrl={DOWNLOAD_URL}
+          openUrl={(url) => void invoke("open_in_browser", { url }).catch(() => {})}
+        />
+      )}
+    </>
+  ) : import.meta.env.MODE === "web" ? (
+    <>
+      <Web />
+      {newVersion && <NewVersionCard watcher={newVersion} save={saveBeforeReload} />}
+    </>
+  ) : (
+    <App />
+  );
+
+  // The desktop app checks for a new version soon after it starts, and once a day after that.
+  // Development builds only check from Settings.
+  if (import.meta.env.PROD) updater?.start();
+
+  ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
+    <React.StrictMode>{app}</React.StrictMode>,
+  );
+}

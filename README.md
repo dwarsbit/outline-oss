@@ -1,0 +1,117 @@
+<p align="center">
+  <img src="assets/app-icon.svg" alt="Outline app icon" height="80">
+</p>
+
+<h1 align="center">Outline</h1>
+
+<p align="center">
+  <strong>Plan your courses</strong><br>
+  Deadlines, readings and what to review, for a whole term.
+</p>
+
+<p align="center">
+  <a href="https://github.com/dwarsbit/outline-oss/actions/workflows/ci.yml"><img src="https://github.com/dwarsbit/outline-oss/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/dwarsbit/outline-oss?color=93680F" alt="License"></a>
+  <a href="https://github.com/dwarsbit/outline-oss/releases"><img src="https://img.shields.io/badge/platforms-macOS%20%7C%20Windows%20%7C%20Linux%20%7C%20browser-93680F" alt="Platforms: macOS, Windows, Linux and the browser"></a>
+</p>
+
+<p align="center">
+  <a href="CHANGELOG.md">Changelog</a> ·
+  <a href="https://github.com/dwarsbit/outline-oss/releases">Releases</a> ·
+  <a href="https://github.com/dwarsbit/binder-oss">Binder</a> ·
+  <a href="https://github.com/dwarsbit/polemic-oss">Polemic</a> ·
+  <a href="https://github.com/dwarsbit/cursive-oss">Cursive</a>
+</p>
+
+<p align="center">
+  <img src="assets/readme/today.png" alt="Outline's Today view, with Today, Deadlines, Tracker and Audit in the sidebar" width="800">
+</p>
+
+Outline plans a term of courses in one place. **Today** shows what is due,
+what to read and which lectures are on. **Deadlines** puts the exams,
+hand-ins and presentations of every course on one strip of the term.
+**Tracker** keeps the readings, exercises and lectures of each week, and
+**Audit** shows the topics of each course with how sure you are of each
+one, so you know what to review before an exam.
+
+Outline is for macOS, Windows and Linux, and for the browser with a free
+Scholarkit account. It is open source and part of the Polemic kit, with
+[Binder](https://github.com/dwarsbit/binder-oss) for your sources,
+[Polemic](https://github.com/dwarsbit/polemic-oss) for writing in LaTeX and
+[Cursive](https://github.com/dwarsbit/cursive-oss) for notes, presentations
+and tutorials.
+
+Outline is in early development. This first build has the layout,
+**Settings** and the Scholarkit account. Making a term, with its courses and
+deadlines, comes next.
+
+## Develop
+
+Outline is a Tauri app: a React front end in `src/` and a Rust back end in
+`src-tauri/`. It uses the shell, dialogs and account of `@scholarkit/editor`
+in `packages/editor`, which it shares with Cursive and Binder. The same
+front end runs in a browser, with its terms on the Scholarkit server.
+
+This repository mirrors Outline's folder in the Scholarkit monorepo, where
+it is developed, and is updated with every change there. Pull requests are
+welcome here: an accepted one is applied in Scholarkit and comes back with
+the next update.
+
+### Requirements
+
+- Node.js 26 or later and pnpm
+- Rust (stable) with cargo and the
+  [Tauri prerequisites](https://tauri.app/start/prerequisites/)
+
+### Run
+
+```bash
+pnpm install
+pnpm tauri dev    # the desktop app
+pnpm dev          # a demo in the browser, at http://localhost:1450
+pnpm dev:web      # the browser app as the server serves it, at /outline/
+```
+
+`pnpm dev:web` needs the Scholarkit API on this computer (`pnpm dev` in
+`apps/api`, or set `OUTLINE_SERVER`), and you sign in on it first.
+
+### Check
+
+```bash
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build
+cd src-tauri && cargo test
+```
+
+### Build
+
+```bash
+pnpm tauri build  # the desktop app
+pnpm build:web    # the browser app, into dist-web
+```
+
+### More
+
+- `src/App.tsx`: a term, with its sidebar and views
+- `src/components/Web.tsx`: Outline in the browser, with its terms in the
+  Scholarkit account
+- `src/components/Desktop.tsx`: the desktop app, which signs in to the
+  Scholarkit account
+- `docker/web`: the image of the browser build, which Scholarkit's
+  **Outline web image** workflow pushes to
+  `ghcr.io/dwarsbit/scholarkit-outline-web`
+- `src-tauri`: the desktop app, which signs in to the Scholarkit account
+  (`account.rs`, with the token in the system's credential store).
+  `OUTLINE_SERVER` sets another server, such as `http://localhost:3000` for
+  a server on this computer.
+- [Releasing](docs/releasing.md): how a version is built and published
+- [Content style](CONTENT.md): the rules for all public text, from the
+  Polemic design system. Change them there first.
+- [Interface languages](packages/i18n/README.md): every message goes
+  through `t()`; `pnpm i18n` updates the catalogs in `src/locales`
+
+## License
+
+[GPL-3.0](LICENSE)

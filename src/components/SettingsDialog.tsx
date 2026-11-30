@@ -1,0 +1,157 @@
+import { Palette, RefreshCw, SlidersHorizontal, UserRound } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { t } from "@scholarkit/i18n";
+import { isDesktop } from "@scholarkit/editor/lib/platform";
+import {
+  Settings,
+  SettingsModal,
+  ThemeTiles,
+  useTheme,
+  type SectionDef,
+  type Theme,
+} from "@scholarkit/settings";
+import { UpdatesSettings } from "@scholarkit/updates/components/UpdatesSettings";
+import { languageCodes } from "@/lib/languages";
+import { reportsBuiltIn } from "@/lib/monitoring";
+import { updater } from "@/lib/updates";
+import { ErrorReportSettings } from "./ErrorReportSettings";
+import { LanguageSettings } from "./LanguageSettings";
+import { Mark } from "./Mark";
+
+/** The app's settings: one dialog with a list of sections, as in Polemic, Cursive and Binder. */
+export function SettingsDialog({
+  onClose,
+  theme,
+  accountCard,
+}: {
+  onClose: () => void;
+  /** Light, dark or the system's, kept on this device. */
+  theme: Theme;
+  /** The Account section's content: the account's card, or signing in. None in the demo. */
+  accountCard?: ReactNode;
+}) {
+  const [section, setSection] = useState("general");
+  const mode = useTheme(theme);
+  const sections: SectionDef[] = [
+    {
+      id: "general",
+      label: t("General"),
+      icon: <SlidersHorizontal />,
+      intro: t("The language of the interface, and what Outline sends when it fails."),
+      cards: [
+        {
+          title: t("Language"),
+          hidden: languageCodes.length < 2,
+          rows: [
+            {
+              id: "language",
+              label: t("Interface language"),
+              keywords: t("language translation locale menus"),
+              control: null,
+            },
+          ],
+          content: <LanguageSettings />,
+        },
+        {
+          title: t("Error reports"),
+          hidden: !(isDesktop && reportsBuiltIn),
+          rows: [
+            {
+              id: "error-reports",
+              label: t("Send error reports"),
+              keywords: t("crash error report sentry privacy"),
+              control: null,
+            },
+          ],
+          content: <ErrorReportSettings />,
+        },
+      ],
+    },
+    {
+      id: "appearance",
+      label: t("Appearance"),
+      icon: <Palette />,
+      intro: t("How Outline looks on this device."),
+      cards: [
+        {
+          title: t("Theme"),
+          rows: [
+            {
+              id: "theme",
+              label: t("Mode"),
+              description: t("Light, dark, or the same as your system."),
+              keywords: t("theme light dark system night colors appearance"),
+              control: null,
+              after: <ThemeTiles value={mode} onChange={theme.set} />,
+            },
+          ],
+        },
+      ],
+    },
+    {
+      id: "account",
+      hidden: !accountCard,
+      label: t("Account"),
+      icon: <UserRound />,
+      intro: t("Your Scholarkit account: your plan and how much of it you've used."),
+      cards: [
+        {
+          title: t("Scholarkit account"),
+          rows: [
+            {
+              id: "account",
+              label: t("Scholarkit account"),
+              keywords: t(
+                "sign in sign out login logout account avatar plan free plus pro usage storage upgrade manage",
+              ),
+              control: null,
+            },
+          ],
+          content: accountCard,
+        },
+      ],
+    },
+    {
+      id: "updates",
+      hidden: !updater,
+      label: t("Updates"),
+      icon: <RefreshCw />,
+      intro: t("New versions of Outline, and when it looks for them."),
+      cards: [
+        {
+          title: t("Updates"),
+          rows: [
+            {
+              id: "updates-auto",
+              label: t("Check for updates automatically"),
+              keywords: t(
+                "update upgrade new version release download install restart",
+              ),
+              control: null,
+            },
+            {
+              id: "updates-version",
+              label: t("Version"),
+              keywords: t("version about check now latest"),
+              control: null,
+            },
+          ],
+          content: updater ? <UpdatesSettings updater={updater} app="Outline" /> : null,
+          bare: true,
+        },
+      ],
+    },
+  ];
+  return (
+    <SettingsModal label={t("Settings")} onClose={onClose}>
+      <Settings
+        sections={sections}
+        section={section}
+        onSectionChange={setSection}
+        app={{ name: "Outline", icon: <Mark /> }}
+        footer={`Outline ${__APP_VERSION__}`}
+        onClose={onClose}
+      />
+    </SettingsModal>
+  );
+}
