@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   CalendarClock,
   Crosshair,
+  FileUp,
   ListChecks,
   PanelLeft,
   Pencil,
@@ -33,6 +34,7 @@ import {
   YearFields,
   type PeriodRow,
 } from "@/components/Forms";
+import { ImportDialog, type Importer } from "@/components/ImportDialog";
 import { ItemDialog } from "@/components/ItemDialog";
 import { itemKey, SlippedBanner } from "@/components/ItemParts";
 import { Mark } from "@/components/Mark";
@@ -119,6 +121,7 @@ type Dialog =
   | { kind: "remove-deadline"; course: string; id: string }
   | { kind: "remove-course"; path: string }
   | { kind: "remove-year"; folder: string }
+  | { kind: "import" }
   | { kind: "settings" };
 
 /**
@@ -135,6 +138,7 @@ export default function App({
   account,
   accountSettings,
   ask,
+  read,
   today: fixedToday,
 }: {
   store: DegreeStore;
@@ -150,6 +154,8 @@ export default function App({
   accountSettings?: ReactNode;
   /** Our model, for Quiz me. None in the demo. */
   ask?: SendTurn;
+  /** Our server, for reading a syllabus. None in the demo, which imports calendars only. */
+  read?: Importer;
   /** The day it is; the computer's today by default. */
   today?: Day;
 }) {
@@ -714,6 +720,16 @@ export default function App({
             />
             {status.text}
           </p>
+          {year && (
+            <NavRow
+              icon={<FileUp className={ICON} aria-hidden />}
+              label={t("Import a syllabus…")}
+              onClick={() => {
+                setNavOpen(false);
+                setDialog({ kind: "import" });
+              }}
+            />
+          )}
           <NavRow
             icon={<Settings className={ICON} aria-hidden />}
             label={t("Settings")}
@@ -929,6 +945,44 @@ export default function App({
             degree.removeTopic(dialog.course, dialog.id);
             setTopicId(null);
             setDialog(null);
+          }}
+        />
+      )}
+      {dialog?.kind === "import" && year && (
+        <ImportDialog
+          year={year}
+          courses={courses}
+          course={filter.course}
+          today={today}
+          read={read}
+          onClose={() => setDialog(null)}
+          onAdd={(target, rows) => {
+            const path =
+              target.kind === "course"
+                ? target.path
+                : degree.addCourse(
+                    year.folder,
+                    target.title,
+                    nextColor(courses),
+                    target.periods,
+                  );
+            degree.importInto(path, rows);
+            setDialog(null);
+            // Show what was added: its deadlines, else its tracker, else its topics.
+            const added = new Set(
+              rows.filter((row) => row.include).map((row) => row.tab),
+            );
+            setFilter((current) => ({ ...current, course: path }));
+            setSelected(null);
+            setAuditCourse(path);
+            setTopicId(null);
+            setView(
+              added.has("deadlines")
+                ? "deadlines"
+                : added.has("readings") || added.has("lectures")
+                  ? "tracker"
+                  : "audit",
+            );
           }}
         />
       )}

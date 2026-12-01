@@ -58,6 +58,7 @@ async function start() {
     { sampleDegree, SAMPLE_NAME },
     { dayOf },
     { quizTurn },
+    { OutlineServer, browserTransport },
   ] = await Promise.all([
     import("./App"),
     import("./components/Desktop"),
@@ -70,6 +71,7 @@ async function start() {
     import("./lib/sample"),
     import("./lib/year"),
     import("./lib/quiz"),
+    import("./lib/server"),
   ]);
   const { DOWNLOAD_URL, updater } = updates;
   // The browser build says when a newer one is served (development builds have no name).
@@ -102,8 +104,14 @@ async function start() {
     <App
       store={browserStore(sampleDegree(dayOf(new Date())))}
       name={SAMPLE_NAME}
-      // The demo has no account: Quiz me asks only on a development server, to try it out.
+      // The demo has no account: Quiz me and reading a syllabus ask only on a development
+      // server, to try them out.
       ask={import.meta.env.DEV ? quizTurn() : undefined}
+      read={
+        import.meta.env.DEV
+          ? (request) => new OutlineServer(browserTransport).importSyllabus(request)
+          : undefined
+      }
     />
   );
 

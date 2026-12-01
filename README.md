@@ -38,6 +38,11 @@ one, from your scores and how you rate yourself, so you know what to
 review before an exam. With Plus or Pro, **Quiz me** has the assistant
 write a few questions on a topic.
 
+**Import a syllabus** fills a course from its guide: a calendar file (.ics)
+from your learning platform on every plan, or with Plus or Pro a PDF or a
+link to the course page, which the assistant reads. You tick what to add
+before anything is added.
+
 Outline is for macOS, Windows and Linux, and for the browser with a free
 Scholarkit account. It is open source and part of the Polemic kit, with
 [Binder](https://github.com/dwarsbit/binder-oss) for your sources,
@@ -50,8 +55,8 @@ On the desktop, a degree is a folder of Markdown files on your computer
 is kept in your Scholarkit account.
 
 Outline is in early development. This build has degrees, their years and
-courses, **Today**, **Deadlines**, **Tracker** and **Audit**. Importing a
-syllabus comes next.
+courses, **Today**, **Deadlines**, **Tracker**, **Audit** and syllabus
+import. A calendar feed and readings in Binder come next.
 
 ## Develop
 

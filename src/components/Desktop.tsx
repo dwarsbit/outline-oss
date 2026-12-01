@@ -105,6 +105,7 @@ function OpenDegree({
       account={account}
       accountSettings={accountSettings}
       ask={ask}
+      read={(request) => server.importSyllabus(request)}
     />
   );
 }

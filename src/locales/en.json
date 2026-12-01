@@ -26,6 +26,7 @@
   "Scholarkit home": "Scholarkit home",
   "Cmd/Ctrl + N": "Cmd/Ctrl + N",
   "Views": "Views",
+  "Import a syllabus…": "Import a syllabus…",
   "Settings": "Settings",
   "Show the sidebar": "Show the sidebar",
   "{count} this year": {
@@ -196,6 +197,49 @@
   "Remove {name}": "Remove {name}",
   "Remove period": "Remove period",
   "New year": "New year",
+  "Readings": "Readings",
+  "Lectures": "Lectures",
+  "{date}, {time}": "{date}, {time}",
+  "Sign in to your Scholarkit account to read a PDF or a link. Calendar files (.ics) work without one.": "Sign in to your Scholarkit account to read a PDF or a link. Calendar files (.ics) work without one.",
+  "read in {count} seconds": {
+    "one": "read in {count} second",
+    "other": "read in {count} seconds"
+  },
+  "{pages} · {took}": "{pages} · {took}",
+  "{count} pages": {
+    "one": "{count} page",
+    "other": "{count} pages"
+  },
+  "The calendar has nothing between {from} and {to}.": "The calendar has nothing between {from} and {to}.",
+  "Calendar, {count} events": {
+    "one": "Calendar, {count} event",
+    "other": "Calendar, {count} events"
+  },
+  "Outline reads PDFs and calendar files (.ics).": "Outline reads PDFs and calendar files (.ics).",
+  "This PDF is larger than 20 MB. Try a link to the course page.": "This PDF is larger than 20 MB. Try a link to the course page.",
+  "That doesn't look like a link.": "That doesn't look like a link.",
+  "Import a syllabus": "Import a syllabus",
+  "Reading {name}…": "Reading {name}…",
+  "The assistant reads the whole guide. This takes up to a minute or two.": "The assistant reads the whole guide. This takes up to a minute or two.",
+  "Drop a course guide here, or choose a file": "Drop a course guide here, or choose a file",
+  "A PDF, or a calendar file (.ics) from your learning platform": "A PDF, or a calendar file (.ics) from your learning platform",
+  "Link to the course page": "Link to the course page",
+  "Or paste a link to the course page": "Or paste a link to the course page",
+  "Read": "Read",
+  "Reading PDFs and links comes with Plus and Pro. Calendar files (.ics) are free.": "Reading PDFs and links comes with Plus and Pro. Calendar files (.ics) are free.",
+  "Runs in": "Runs in",
+  "Course code in the guide: {code}": "Course code in the guide: {code}",
+  "None found.": "None found.",
+  "Read from the calendar. Nothing is added until you confirm.": "Read from the calendar. Nothing is added until you confirm.",
+  "The assistant read the guide. Nothing is added until you confirm.": "The assistant read the guide. Nothing is added until you confirm.",
+  "Add {count} items": {
+    "one": "Add {count} item",
+    "other": "Add {count} items"
+  },
+  "No day given": "No day given",
+  "Already in the course": "Already in the course",
+  "Day of {title}": "Day of {title}",
+  "Check date": "Check date",
   "Edit item": "Edit item",
   "Give it a name.": "Give it a name.",
   "Fill in the day it is on.": "Fill in the day it is on.",
@@ -392,9 +436,7 @@
   "Ready to hand in": "Ready to hand in",
   "Reading": "Reading",
   "Exercise": "Exercise",
-  "Readings": "Readings",
   "Exercises": "Exercises",
-  "Lectures": "Lectures",
   "{done} of {count} questions": {
     "one": "{done} of {count} question",
     "other": "{done} of {count} questions"
@@ -414,7 +456,6 @@
   "Teal": "Teal",
   "Red": "Red",
   "Gray": "Gray",
-  "{date}, {time}": "{date}, {time}",
   "Solid": "Solid",
   "Fairly sure": "Fairly sure",
   "Getting there": "Getting there",
@@ -434,6 +475,7 @@
   "The degree was closed.": "The degree was closed.",
   "The degree couldn't be saved. Try again.": "The degree couldn't be saved. Try again.",
   "This browser's storage is full or turned off.": "This browser's storage is full or turned off.",
+  "The day is a guess: {when}.": "The day is a guess: {when}.",
   "Type @ to cite a work from the binders in your Scholarkit account, and those shared with you. The page keeps its own copy of each work and says when it changed in Binder.": "Type @ to cite a work from the binders in your Scholarkit account, and those shared with you. The page keeps its own copy of each work and says when it changed in Binder.",
   "Sign in to your Scholarkit account to cite from your binders.": "Sign in to your Scholarkit account to cite from your binders.",
   "Binders in your account": "Binders in your account",

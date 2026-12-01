@@ -7,6 +7,10 @@ import {
 } from "@scholarkit/editor/lib/account";
 import { toBase64 } from "@scholarkit/editor/lib/project-doc";
 import { t } from "@scholarkit/i18n";
+import type {
+  OutlineImportRequest,
+  OutlineImportResponse,
+} from "@scholarkit/contracts";
 
 export {
   browserTransport,
@@ -43,5 +47,13 @@ export const desktopTransport: Transport = async (method, path, body) => {
 export class OutlineServer extends AccountServer {
   constructor(send: Transport) {
     super(send, "outline", t("Sign in to your Scholarkit account first."));
+  }
+
+  /**
+   * Reads a course guide, a PDF or a link, with our model (Plus and Pro), or fetches a
+   * calendar a link points to. It may take a minute or two.
+   */
+  importSyllabus(request: OutlineImportRequest): Promise<OutlineImportResponse> {
+    return this.call("POST", "/api/outline/import", { json: request });
   }
 }

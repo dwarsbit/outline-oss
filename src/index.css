@@ -255,6 +255,46 @@
   width: min(32rem, calc(100vw - 2rem));
 }
 
+/* Import a syllabus: where it comes from and the course on the left, what was found beside it. */
+.confirm:has(.import) {
+  width: min(58rem, calc(100vw - 2rem));
+}
+.confirm:has(.import-start) {
+  width: min(30rem, calc(100vw - 2rem));
+}
+.import-review {
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  gap: 1.25rem;
+}
+.import-rows {
+  height: min(26rem, 52vh);
+  overflow-y: auto;
+}
+.import-row {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) minmax(0, 8rem) 7.5rem;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.5rem;
+  border-bottom: 1px solid var(--border);
+}
+@media (max-width: 720px) {
+  .import-review {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+  .import-rows {
+    height: min(22rem, 45vh);
+  }
+  .import-row {
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+  }
+  .import-detail {
+    display: none;
+  }
+}
+
 /* Today: the days on the left, what is coming up beside them. */
 .today {
   display: grid;

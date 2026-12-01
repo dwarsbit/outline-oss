@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { messageOf } from "@scholarkit/editor/components/Dialog";
 import type { DegreeStore } from "./store";
+import { addRows, type ImportRow } from "./syllabus";
 import {
   coursePathFor,
   newCourse,
@@ -154,6 +155,10 @@ export function useDegree(store: DegreeStore) {
       })),
 
     removeCourse: (path: string) => write(path, null),
+
+    /** Adds the ticked rows of an import to a course. */
+    importInto: (path: string, rows: ImportRow[]) =>
+      changeCourse(path, (course) => addRows(course, rows)),
 
     /**
      * Saves a deadline in a course: a new one when the draft has no id, or the one with that id,

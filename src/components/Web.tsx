@@ -176,6 +176,7 @@ function OpenDegreePage({ id, account }: { id: string; account: Account }) {
       account={accountMenu(account)}
       accountSettings={accountMenu(account, "settings")}
       ask={ask}
+      read={(request) => server.importSyllabus(request)}
     />
   );
 }

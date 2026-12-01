@@ -31,6 +31,8 @@ pub const DEFAULT_SERVER: &str = "https://app.scholarkit.app";
 /// Long enough to create an account and confirm the email address on the way.
 const SIGN_IN_TIMEOUT: Duration = Duration::from_secs(15 * 60);
 const HTTP_TIMEOUT: Duration = Duration::from_secs(30);
+/// Reading a syllabus with the model takes a minute or two; the server gives up at three.
+const IMPORT_TIMEOUT: Duration = Duration::from_secs(200);
 const CALLBACK_PATH: &str = "/callback";
 
 /// The signed-in user (`GET /api/me`).
@@ -476,6 +478,9 @@ pub async fn request_with(
     let mut request = client()?
         .request(method, format!("{server}{path}"))
         .bearer_auth(&token);
+    if path == "/api/outline/import" {
+        request = request.timeout(IMPORT_TIMEOUT);
+    }
     if let Some(json) = json {
         request = request
             .header("content-type", "application/json")
