@@ -23,6 +23,7 @@ COPY packages/settings/package.json packages/settings/
 COPY packages/account-menu/package.json packages/account-menu/
 COPY packages/monitoring/package.json packages/monitoring/
 COPY packages/collab/package.json packages/collab/
+COPY packages/assistant/package.json packages/assistant/
 COPY apps/outline/package.json apps/outline/
 RUN pnpm install --frozen-lockfile --ignore-scripts --filter @scholarkit/outline...
 COPY packages/contracts packages/contracts
@@ -33,6 +34,7 @@ COPY packages/settings packages/settings
 COPY packages/account-menu packages/account-menu
 COPY packages/monitoring packages/monitoring
 COPY packages/collab packages/collab
+COPY packages/assistant packages/assistant
 COPY apps/outline apps/outline
 # Error reports (src/lib/monitoring.ts); without it the build sends none.
 ARG VITE_SENTRY_DSN=""
