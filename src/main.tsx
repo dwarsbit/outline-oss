@@ -57,6 +57,7 @@ async function start() {
     { browserStore },
     { sampleDegree, SAMPLE_NAME },
     { dayOf },
+    { quizTurn },
   ] = await Promise.all([
     import("./App"),
     import("./components/Desktop"),
@@ -68,6 +69,7 @@ async function start() {
     import("./lib/store"),
     import("./lib/sample"),
     import("./lib/year"),
+    import("./lib/quiz"),
   ]);
   const { DOWNLOAD_URL, updater } = updates;
   // The browser build says when a newer one is served (development builds have no name).
@@ -97,7 +99,12 @@ async function start() {
       {newVersion && <NewVersionCard watcher={newVersion} save={saveBeforeReload} />}
     </>
   ) : (
-    <App store={browserStore(sampleDegree(dayOf(new Date())))} name={SAMPLE_NAME} />
+    <App
+      store={browserStore(sampleDegree(dayOf(new Date())))}
+      name={SAMPLE_NAME}
+      // The demo has no account: Quiz me asks only on a development server, to try it out.
+      ask={import.meta.env.DEV ? quizTurn() : undefined}
+    />
   );
 
   // The desktop app checks for a new version soon after it starts, and once a day after that.

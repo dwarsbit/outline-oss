@@ -7,6 +7,7 @@ import {
   type DeadlineKind,
   type DeadlineStatus,
   type ItemKind,
+  type Rating,
 } from "./year";
 
 const KIND_LABELS: Record<DeadlineKind, string> = {
@@ -115,4 +116,37 @@ export function fromToday(day: Day, today: Day): string {
   if (Math.abs(days) >= 21)
     return formatRelative(Math.round(days / 7), "week", { numeric: "always" });
   return formatRelative(days, "day", { numeric: "auto" });
+}
+
+const RATING_LABELS: Record<Rating, string> = {
+  solid: msg("Solid"),
+  "fairly-sure": msg("Fairly sure"),
+  "getting-there": msg("Getting there"),
+  shaky: msg("Shaky"),
+};
+/** "Fairly sure", or "Not checked" for a topic without a check. */
+export const ratingLabel = (rating: Rating | null) =>
+  rating ? t(RATING_LABELS[rating]) : t("Not checked");
+
+/** The token a rating is shown in: green when sure, amber getting there, red shaky. */
+export const ratingTone = (rating: Rating | null) =>
+  rating === "solid" || rating === "fairly-sure"
+    ? "success"
+    : rating === "getting-there"
+      ? "warning"
+      : rating === "shaky"
+        ? "destructive"
+        : "muted";
+
+/** "Lecture 5" for a number, else as written: "Week 3". */
+export const lectureLabel = (lecture: string) =>
+  /^\d+$/.test(lecture.trim())
+    ? t("Lecture {number}", { number: lecture.trim() })
+    : lecture.trim();
+
+/** "Today", "Yesterday", "4 days ago", "3 weeks ago": when something was, for a cell. */
+export function ago(day: Day, today: Day): string {
+  if (day >= today) return t("Today");
+  const said = fromToday(day, today);
+  return said.charAt(0).toLocaleUpperCase() + said.slice(1);
 }

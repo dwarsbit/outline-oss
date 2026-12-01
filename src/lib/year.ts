@@ -312,11 +312,52 @@ export interface Course {
   otherDeadlines: string;
   /** Headings under `## Tracker` that aren't items Outline can read, kept as written. */
   otherItems: string;
+  /** What its exams ask about, with how each went when it was checked. */
+  topics: Topic[];
+  /** What comes under `## Topics` before its first topic, kept as written. */
+  otherTopics: string;
+}
+
+/** How sure someone is of a topic, from sure to not. */
+export type Rating = "solid" | "fairly-sure" | "getting-there" | "shaky";
+export const RATINGS: Rating[] = ["solid", "fairly-sure", "getting-there", "shaky"];
+
+/** One time a topic was checked: a score from a source, or a self-rating. */
+export interface Check {
+  on: Day;
+  /** Where it came from, as written: "Problem set 3", "Quiz me", "Self". */
+  source: string;
+  /** A score, such as 2 of 5; null for a self-rating. */
+  score: Progress | null;
+  /** How sure someone said they were; null for a score. */
+  rating: Rating | null;
+  /** What went wrong, or anything else about it. */
+  note: string;
+}
+
+/** What an exam asks about, with how each check of it went. */
+export interface Topic {
+  id: string;
+  title: string;
+  /** The lecture or week it was taught in, as written: "5", "Week 3". */
+  lecture: string;
+  /** The exam that covers it, by name; empty when every exam of the course does. */
+  for: string;
+  /** What it takes in, as written. */
+  covers: string;
+  notes: string;
+  /** Oldest first. */
+  checks: Check[];
+  otherLines: string[];
+  otherCheckLines: string[];
 }
 
 /** A `##` section of a course: Deadlines, Tracker, or one Outline doesn't know. */
 export type CourseSection =
-  { kind: "deadlines" } | { kind: "tracker" } | { kind: "other"; text: string };
+  | { kind: "deadlines" }
+  | { kind: "tracker" }
+  | { kind: "topics" }
+  | { kind: "other"; text: string };
 
 export type ItemKind = "reading" | "exercise" | "lecture";
 export const ITEM_KINDS: ItemKind[] = ["reading", "exercise", "lecture"];
@@ -578,6 +619,117 @@ function writeItem(item: TrackerItem): string {
   return parts.join("\n\n");
 }
 
+const RATING_OF: Record<string, Rating> = {
+  solid: "solid",
+  "fairly sure": "fairly-sure",
+  "getting there": "getting-there",
+  shaky: "shaky",
+};
+const RATING_TEXT: Record<Rating, string> = {
+  solid: "solid",
+  "fairly-sure": "fairly sure",
+  "getting-there": "getting there",
+  shaky: "shaky",
+};
+const CHECK = /^[-*][ \t]+(\d{4}-\d{2}-\d{2})[ \t]+·[ \t]+(.*)$/;
+
+/** A check from its line: "- 2027-03-12 · Problem set 3 · 2 of 5 · Mixed up two terms". */
+export function readCheck(line: string): Check | null {
+  const found = CHECK.exec(line.trim());
+  if (!found || !isDay(found[1])) return null;
+  const [source = "", result = "", ...rest] = found[2].split(/[ \t]+·[ \t]+/);
+  const rating = RATING_OF[result.trim().toLowerCase().replace(/\s+/g, " ")] ?? null;
+  const counted = /^\d+[ \t]+of[ \t]+\d+$/i.test(result.trim())
+    ? readProgress(result)
+    : null;
+  if (!source.trim() || (!rating && !counted)) return null;
+  return {
+    on: found[1],
+    source: source.trim(),
+    score: rating ? null : counted,
+    rating,
+    note: rest.join(" · ").trim(),
+  };
+}
+
+export function writeCheck(check: Check): string {
+  const result = check.rating
+    ? RATING_TEXT[check.rating]
+    : `${check.score?.done ?? 0} of ${check.score?.total ?? 0}`;
+  const note = check.note.trim().replace(/\s+/g, " ");
+  return `- ${check.on} · ${check.source.trim()} · ${result}${note ? ` · ${note}` : ""}`;
+}
+
+const TOPIC_KEYS: Record<string, "lecture" | "for" | "covers"> = {
+  lecture: "lecture",
+  for: "for",
+  covers: "covers",
+};
+
+/** One topic from its `###` heading and the lines under it. */
+function readTopic(title: string, lines: string[]): Omit<Topic, "id"> {
+  const topic: Omit<Topic, "id"> = {
+    title,
+    lecture: "",
+    for: "",
+    covers: "",
+    notes: "",
+    checks: [],
+    otherLines: [],
+    otherCheckLines: [],
+  };
+  let part: "list" | "notes" | "checks" = "list";
+  const notes: string[] = [];
+  for (const line of lines) {
+    if (/^####[ \t]+checks[ \t]*$/i.test(line)) {
+      part = "checks";
+      continue;
+    }
+    if (part === "checks") {
+      const check = readCheck(line);
+      if (check) topic.checks.push(check);
+      else if (line.trim()) topic.otherCheckLines.push(line);
+      continue;
+    }
+    if (part === "list") {
+      const property = PROPERTY.exec(line);
+      if (property) {
+        const key = TOPIC_KEYS[property[1].trim().toLowerCase()];
+        if (key) topic[key] = property[2].trim();
+        else topic.otherLines.push(line);
+        continue;
+      }
+      if (!line.trim()) continue;
+      part = "notes";
+    }
+    notes.push(line);
+  }
+  topic.notes = notes.join("\n").trim();
+  topic.checks.sort((a, b) => a.on.localeCompare(b.on));
+  return topic;
+}
+
+function writeTopic(topic: Topic): string {
+  const list = [
+    ...(topic.lecture.trim() ? [`- Lecture: ${topic.lecture.trim()}`] : []),
+    ...(topic.for.trim() ? [`- For: ${topic.for.trim()}`] : []),
+    ...(topic.covers.trim() ? [`- Covers: ${topic.covers.trim()}`] : []),
+    ...topic.otherLines,
+  ];
+  const parts = [`### ${topic.title.trim()}`];
+  if (list.length > 0) parts.push(list.join("\n"));
+  if (topic.notes.trim()) parts.push(topic.notes.trim());
+  if (topic.checks.length > 0 || topic.otherCheckLines.length > 0) {
+    const checks = [...topic.checks].sort((a, b) => a.on.localeCompare(b.on));
+    parts.push(
+      ["#### Checks", "", ...checks.map(writeCheck), ...topic.otherCheckLines].join(
+        "\n",
+      ),
+    );
+  }
+  return parts.join("\n\n");
+}
+
 /**
  * The `###` entries of a section, read with `read`; what it can't read is kept
  * as written, in `others`.
@@ -639,6 +791,8 @@ export function readCourse(path: string, source: string): Course {
   let items: Array<Omit<TrackerItem, "id">> = [];
   let otherDeadlines: string[] = [];
   let otherItems: string[] = [];
+  let topics: Array<Omit<Topic, "id">> = [];
+  let otherTopics: string[] = [];
   const sections: CourseSection[] = [];
   if (first >= 0) {
     const starts = lines.flatMap((line, i) =>
@@ -659,6 +813,9 @@ export function readCourse(path: string, source: string): Course {
       ) {
         ({ read: items, others: otherItems } = readEntries(body, readItem));
         sections.push({ kind: "tracker" });
+      } else if (name === "topics" && !sections.some((one) => one.kind === "topics")) {
+        ({ read: topics, others: otherTopics } = readEntries(body, readTopic));
+        sections.push({ kind: "topics" });
       } else {
         sections.push({ kind: "other", text: [lines[at], ...body].join("\n").trim() });
       }
@@ -677,6 +834,8 @@ export function readCourse(path: string, source: string): Course {
     sections,
     otherDeadlines: otherDeadlines.join("\n\n"),
     otherItems: otherItems.join("\n\n"),
+    topics: withIds(topics),
+    otherTopics: otherTopics.join("\n\n"),
   };
 }
 
@@ -726,6 +885,16 @@ export function writeCourse(course: Course): string {
     order.splice(order.findIndex((one) => one.kind === "deadlines") + 1, 0, {
       kind: "tracker",
     });
+  // Topics once it has one, after Tracker, or after Deadlines without one.
+  if (
+    (course.topics.length > 0 || course.otherTopics) &&
+    !order.some((one) => one.kind === "topics")
+  ) {
+    const tracker = order.findIndex((one) => one.kind === "tracker");
+    const after =
+      tracker >= 0 ? tracker : order.findIndex((one) => one.kind === "deadlines");
+    order.splice(after + 1, 0, { kind: "topics" });
+  }
   const parts: string[] = [];
   if (course.intro) parts.push(course.intro);
   for (const section of order) {
@@ -736,6 +905,14 @@ export function writeCourse(course: Course): string {
           "## Deadlines",
           ...course.deadlines.map(writeDeadline),
           ...(course.otherDeadlines ? [course.otherDeadlines] : []),
+        ].join("\n\n"),
+      );
+    else if (section.kind === "topics")
+      parts.push(
+        [
+          "## Topics",
+          ...(course.otherTopics ? [course.otherTopics] : []),
+          ...course.topics.map(writeTopic),
         ].join("\n\n"),
       );
     else
@@ -773,6 +950,8 @@ export function newCourse(
     sections: [],
     otherDeadlines: "",
     otherItems: "",
+    topics: [],
+    otherTopics: "",
   };
 }
 

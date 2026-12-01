@@ -7,16 +7,23 @@ import {
   Pencil,
   Plus,
   Settings,
+  Sparkles,
   Sun,
   type LucideIcon,
 } from "lucide-react";
+import type { SendTurn } from "@scholarkit/assistant";
 import { HomeMark } from "@scholarkit/editor/components/AppShell";
 import { ConfirmDialog } from "@scholarkit/editor/components/ConfirmDialog";
-import { HEADER_BUTTON, PRIMARY_BUTTON } from "@scholarkit/editor/components/Dialog";
+import {
+  BUTTON,
+  HEADER_BUTTON,
+  PRIMARY_BUTTON,
+} from "@scholarkit/editor/components/Dialog";
 import { Select } from "@scholarkit/editor/components/Select";
 import { cn } from "@scholarkit/editor/lib/cn";
 import { dragWindow } from "@scholarkit/editor/lib/platform";
 import { t, tn } from "@scholarkit/i18n";
+import { AuditView } from "@/components/AuditView";
 import { DeadlineDialog } from "@/components/DeadlineDialog";
 import { DeadlinePanel } from "@/components/DeadlinePanel";
 import { DeadlinesView, keyOf, type DeadlineFilter } from "@/components/DeadlinesView";
@@ -29,9 +36,13 @@ import {
 import { ItemDialog } from "@/components/ItemDialog";
 import { itemKey, SlippedBanner } from "@/components/ItemParts";
 import { Mark } from "@/components/Mark";
+import { QuizDialog } from "@/components/QuizDialog";
+import { ScoreDialog, TopicDialog } from "@/components/TopicDialog";
+import { gapText, TopicPanel } from "@/components/TopicPanel";
 import { TodayView } from "@/components/TodayView";
 import { TrackerView, type Grouping } from "@/components/TrackerView";
 import { SettingsDialog } from "@/components/SettingsDialog";
+import { confidenceOf, gapSteps, nextExam, roomyDays, weakSpots } from "@/lib/audit";
 import { courseColor, dayRange, longDay } from "@/lib/labels";
 import { saveBeforeSwitch } from "@/lib/languages";
 import { whenSaved, type DegreeStore } from "@/lib/store";
@@ -57,6 +68,7 @@ import {
   runsIn,
   weekOf,
   weeksIn,
+  type Check,
   type Course,
   type Day,
   type ItemKind,
@@ -69,45 +81,13 @@ export type View = "today" | "deadlines" | "tracker" | "audit";
 
 const ICON = "size-3.5";
 
-/** Each view's name, icon and, for the views still to come, what they will show. */
-function views(): {
-  id: View;
-  label: string;
-  icon: LucideIcon;
-  empty: string;
-  help: string;
-}[] {
+/** Each view's name and icon. */
+function views(): { id: View; label: string; icon: LucideIcon }[] {
   return [
-    {
-      id: "today",
-      label: t("Today"),
-      icon: Sun,
-      empty: "",
-      help: "",
-    },
-    {
-      id: "deadlines",
-      label: t("Deadlines"),
-      icon: CalendarClock,
-      empty: "",
-      help: "",
-    },
-    {
-      id: "tracker",
-      label: t("Tracker"),
-      icon: ListChecks,
-      empty: "",
-      help: "",
-    },
-    {
-      id: "audit",
-      label: t("Audit"),
-      icon: Crosshair,
-      empty: t("The audit comes later"),
-      help: t(
-        "The topics of each course, with how sure you are of each one, so you know what to review before an exam.",
-      ),
-    },
+    { id: "today", label: t("Today"), icon: Sun },
+    { id: "deadlines", label: t("Deadlines"), icon: CalendarClock },
+    { id: "tracker", label: t("Tracker"), icon: ListChecks },
+    { id: "audit", label: t("Audit"), icon: Crosshair },
   ];
 }
 
@@ -130,6 +110,10 @@ type Dialog =
   | { kind: "deadline"; course: string; id?: string }
   | { kind: "item"; course: string; id?: string; day: Day; itemKind?: ItemKind }
   | { kind: "remove-item"; course: string; id: string }
+  | { kind: "topic"; course: string; id?: string }
+  | { kind: "remove-topic"; course: string; id: string }
+  | { kind: "score"; course: string; id: string }
+  | { kind: "quiz"; course: string; id: string }
   | { kind: "course"; path?: string }
   | { kind: "year"; folder?: string }
   | { kind: "remove-deadline"; course: string; id: string }
@@ -140,7 +124,7 @@ type Dialog =
 /**
  * A degree in Outline: the sidebar with the year, its period and week, the
  * views and the courses, and the view on the page next to it: Today,
- * Deadlines and Tracker. Audit says what it will show.
+ * Deadlines, Tracker and Audit.
  */
 export default function App({
   store,
@@ -150,6 +134,7 @@ export default function App({
   homeLabel,
   account,
   accountSettings,
+  ask,
   today: fixedToday,
 }: {
   store: DegreeStore;
@@ -163,6 +148,8 @@ export default function App({
   account?: ReactNode;
   /** The Account section of the settings. None in the demo. */
   accountSettings?: ReactNode;
+  /** Our model, for Quiz me. None in the demo. */
+  ask?: SendTurn;
   /** The day it is; the computer's today by default. */
   today?: Day;
 }) {
@@ -183,6 +170,9 @@ export default function App({
     showDone: false,
   });
   const [selected, setSelected] = useState<string | null>(null);
+  // The course the audit shows, by path; null for the one the sidebar filters on, or the first.
+  const [auditCourse, setAuditCourse] = useState<string | null>(null);
+  const [topicId, setTopicId] = useState<string | null>(null);
   const [dialog, setDialog] = useState<Dialog | null>(null);
 
   const year =
@@ -237,9 +227,49 @@ export default function App({
         : today;
     setDialog(course ? { kind: "item", course, day } : { kind: "course" });
   };
+  const spots = weakSpots(
+    filter.course === null
+      ? courses
+      : courses.filter((course) => course.path === filter.course),
+    today,
+  );
+  // The audit opens on the course chosen, else the one filtered on, the one with the weakest
+  // spot, the first with topics, or the one a new deadline would go to.
+  const audited =
+    courses.find((course) => course.path === auditCourse) ??
+    courses.find((course) => course.path === filter.course) ??
+    spots[0]?.course ??
+    courses.find((course) => course.topics.length > 0) ??
+    courses.find((course) => course.path === courseForNew()) ??
+    null;
+  const exam = audited ? nextExam(audited, today) : null;
+  const topic = audited?.topics.find((one) => one.id === topicId) ?? null;
+  const addTopic = () =>
+    setDialog(audited ? { kind: "topic", course: audited.path } : { kind: "course" });
+  /** Quiz me on the open topic, or else the weakest the next exam covers. */
+  const quizTopic =
+    topic ??
+    (audited
+      ? ([...audited.topics]
+          .filter((one) => !exam || !one.for.trim() || one.for === exam.title)
+          .sort((a, b) => {
+            const sure = (one: typeof a) => {
+              const confidence = confidenceOf(one);
+              return confidence.rating === null ? 0.71 : confidence.value;
+            };
+            return sure(a) - sure(b);
+          })[0] ?? null)
+      : null);
+
   /** What Add (Cmd/Ctrl + N) adds in this view. */
-  const add = view === "deadlines" ? addDeadline : addItem;
-  const addLabel = view === "deadlines" ? t("Add deadline") : t("Add to tracker");
+  const add =
+    view === "deadlines" ? addDeadline : view === "audit" ? addTopic : addItem;
+  const addLabel =
+    view === "deadlines"
+      ? t("Add deadline")
+      : view === "audit"
+        ? t("Add topic")
+        : t("Add to tracker");
 
   const toggleItem = (entry: DatedItem) =>
     degree.changeItem(entry.course.path, entry.item.id, (item) =>
@@ -276,7 +306,6 @@ export default function App({
       if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "n") return;
       if (dialog || !year) return;
       event.preventDefault();
-      if (view === "audit") setView("today");
       add();
     };
     window.addEventListener("keydown", onKey);
@@ -306,8 +335,6 @@ export default function App({
     if (!degree.pages) return <Empty title={t("Opening…")} help="" />;
     if (!year)
       return <FirstYear onAdd={(added) => switchYear(degree.addYear(added))} />;
-    if (view === "audit")
-      return <Empty icon={shown.icon} title={shown.empty} help={shown.help} />;
     if (courses.length === 0)
       return (
         <Empty
@@ -342,8 +369,119 @@ export default function App({
             setSelected(keyOf(entry));
           }}
           onAllDeadlines={() => setView("deadlines")}
+          spots={spots}
+          onSpot={(spot) => {
+            setView("audit");
+            setAuditCourse(spot.course.path);
+            setTopicId(spot.topic.id);
+          }}
+          onAudit={() => setView("audit")}
         />
       );
+    if (view === "audit" && audited) {
+      if (audited.topics.length === 0)
+        return (
+          <Empty
+            icon={Crosshair}
+            title={t("No topics yet")}
+            help={t(
+              "Add the topics the exams of {course} ask about, then rate yourself or add scores to see where you stand.",
+              { course: audited.title },
+            )}
+          >
+            <button
+              type="button"
+              className={cn(PRIMARY_BUTTON, "mt-3")}
+              onClick={addTopic}
+            >
+              {t("Add topic")}
+            </button>
+          </Empty>
+        );
+      const steps = topic ? gapSteps(audited, topic) : [];
+      const planned =
+        steps.length > 0 &&
+        steps.every((step) =>
+          audited.items.some(
+            (item) => item.title === gapText(step) && item.done === null,
+          ),
+        );
+      return (
+        <div className={cn("view-with-panel", topic && "has-panel")}>
+          <AuditView
+            course={audited}
+            exam={exam}
+            today={today}
+            selected={topic?.id ?? null}
+            onSelect={(one) =>
+              setTopicId((current) => (current === one.id ? null : one.id))
+            }
+          />
+          {topic && (
+            <TopicPanel
+              key={topic.id}
+              topic={topic}
+              exam={
+                exam && (!topic.for.trim() || topic.for === exam.title) ? exam : null
+              }
+              today={today}
+              steps={steps}
+              planned={planned}
+              canPlan={exam !== null && exam.due > today}
+              onClose={() => setTopicId(null)}
+              onEdit={() =>
+                setDialog({ kind: "topic", course: audited.path, id: topic.id })
+              }
+              onRemove={() =>
+                setDialog({ kind: "remove-topic", course: audited.path, id: topic.id })
+              }
+              onRate={(rating) =>
+                degree.changeTopic(audited.path, topic.id, (current) => ({
+                  ...current,
+                  // One self-rating a day: a new one replaces today's.
+                  checks: [
+                    ...current.checks.filter(
+                      (check) => !(check.on === today && check.rating !== null),
+                    ),
+                    { on: today, source: "Self", score: null, rating, note: "" },
+                  ],
+                }))
+              }
+              onScore={() =>
+                setDialog({ kind: "score", course: audited.path, id: topic.id })
+              }
+              onQuiz={() =>
+                setDialog({ kind: "quiz", course: audited.path, id: topic.id })
+              }
+              onPlan={() => {
+                if (!exam) return;
+                const days = roomyDays(items, today, exam.due, steps.length);
+                degree.saveItems(
+                  audited.path,
+                  steps.map((step, n) => ({
+                    title: gapText(step),
+                    kind: step.kind,
+                    on: days[n],
+                    time: null,
+                    progress:
+                      step.item?.item.progress && step.kind === "reading"
+                        ? { done: 0, total: step.item.item.progress.total }
+                        : null,
+                    takes: step.takes,
+                    where: "",
+                    recording: step.item?.item.recording ?? "",
+                    for: exam.title,
+                    done: null,
+                    notes: step.check?.note ?? "",
+                    otherLines: [],
+                  })),
+                );
+              }}
+            />
+          )}
+        </div>
+      );
+    }
     if (view === "tracker") {
       const period = periodOn(year, addDays(shownMonday, 3));
       const week = weekOf(period ?? year, shownMonday);
@@ -498,7 +636,6 @@ export default function App({
           <button
             type="button"
             onClick={() => {
-              if (view === "audit") setView("today");
               setNavOpen(false);
               add();
             }}
@@ -523,7 +660,9 @@ export default function App({
                   ? soon
                   : entry.id === "tracker" && openThisWeek > 0
                     ? openThisWeek
-                    : undefined
+                    : entry.id === "audit" && spots.length > 0
+                      ? spots.length
+                      : undefined
               }
               active={entry.id === view}
               onClick={() => {
@@ -539,8 +678,14 @@ export default function App({
             year={year}
             courses={courses}
             period={period ?? periodOn(year, today)}
-            filtered={filter.course}
+            filtered={view === "audit" ? (audited?.path ?? null) : filter.course}
             onFilter={(path) => {
+              if (view === "audit") {
+                setNavOpen(false);
+                setAuditCourse(path);
+                setTopicId(null);
+                return;
+              }
               if (view !== "tracker") setView("deadlines");
               setNavOpen(false);
               setFilter((current) => ({
@@ -609,8 +754,42 @@ export default function App({
               )}
             </span>
           )}
+          {view === "audit" && audited && (
+            <Select
+              value={audited.path}
+              onChange={(path) => {
+                setAuditCourse(path);
+                setTopicId(null);
+              }}
+              aria-label={t("Course")}
+              className="h-7 max-w-56 min-w-0"
+              options={courses.map((course) => ({
+                value: course.path,
+                label: course.title,
+                icon: (
+                  <span
+                    className="size-2 rounded-full"
+                    style={{ background: courseColor(course.color) }}
+                  />
+                ),
+              }))}
+            />
+          )}
           <span className="flex-1" />
-          {view !== "audit" && year && courses.length > 0 && (
+          {view === "audit" && audited && quizTopic && (
+            <button
+              type="button"
+              className={cn(BUTTON, "inline-flex h-7 items-center gap-1.5")}
+              onClick={() =>
+                setDialog({ kind: "quiz", course: audited.path, id: quizTopic.id })
+              }
+              title={t("Quiz me on {topic}", { topic: quizTopic.title })}
+            >
+              <Sparkles className="size-3.5" aria-hidden />
+              {t("Quiz me")}
+            </button>
+          )}
+          {year && courses.length > 0 && (
             <button
               type="button"
               className={cn(HEADER_BUTTON, "header-add")}
@@ -702,6 +881,88 @@ export default function App({
           }}
         />
       )}
+      {dialog?.kind === "topic" && courses.some((c) => c.path === dialog.course) && (
+        <TopicDialog
+          course={courses.find((course) => course.path === dialog.course)!}
+          topic={
+            dialog.id
+              ? courses
+                  .find((course) => course.path === dialog.course)
+                  ?.topics.find((one) => one.id === dialog.id)
+              : undefined
+          }
+          onClose={() => setDialog(null)}
+          onSave={(draft) => {
+            const id = degree.saveTopic(dialog.course, draft);
+            if (id) {
+              setAuditCourse(dialog.course);
+              setTopicId(id);
+            }
+            setDialog(null);
+          }}
+          extra={
+            dialog.id && (
+              <button
+                type="button"
+                className="h-8 rounded-md px-2 text-[13px] font-medium text-destructive hover:bg-destructive/10"
+                onClick={() =>
+                  setDialog({
+                    kind: "remove-topic",
+                    course: dialog.course,
+                    id: dialog.id!,
+                  })
+                }
+              >
+                {t("Delete")}
+              </button>
+            )
+          }
+        />
+      )}
+      {dialog?.kind === "remove-topic" && (
+        <ConfirmDialog
+          title={t("Delete {name}?", { name: dialog.id })}
+          body={t("The topic and its checks are deleted.")}
+          confirmLabel={t("Delete")}
+          onCancel={() => setDialog(null)}
+          onConfirm={() => {
+            degree.removeTopic(dialog.course, dialog.id);
+            setTopicId(null);
+            setDialog(null);
+          }}
+        />
+      )}
+      {(dialog?.kind === "score" || dialog?.kind === "quiz") &&
+        (() => {
+          const course = courses.find((one) => one.path === dialog.course);
+          const found = course?.topics.find((one) => one.id === dialog.id);
+          if (!course || !found) return null;
+          const addCheck = (check: Check) =>
+            degree.changeTopic(course.path, found.id, (current) => ({
+              ...current,
+              checks: [...current.checks, check],
+            }));
+          return dialog.kind === "score" ? (
+            <ScoreDialog
+              topic={found}
+              today={today}
+              onClose={() => setDialog(null)}
+              onSave={(check) => {
+                addCheck(check);
+                setDialog(null);
+              }}
+            />
+          ) : (
+            <QuizDialog
+              course={course}
+              topic={found}
+              today={today}
+              send={ask}
+              onClose={() => setDialog(null)}
+              onSave={addCheck}
+            />
+          );
+        })()}
       {dialog?.kind === "course" && year && (
         <CourseDialog
           title={editingCourse ? t("Edit course") : t("New course")}

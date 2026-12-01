@@ -16,8 +16,11 @@ import { t } from "@scholarkit/i18n";
 import { AccountMenu } from "./AccountMenu";
 import { Mark } from "./Mark";
 import { NewDegree } from "./NewDegree";
+import { quizTurn } from "@/lib/quiz";
 
 const server = new OutlineServer(browserTransport);
+/** Our model, for Quiz me. */
+const ask = quizTurn();
 
 /** The app's name, which no language translates. */
 const APP_NAME = "Outline";
@@ -172,6 +175,7 @@ function OpenDegreePage({ id, account }: { id: string; account: Account }) {
       homeHref="/"
       account={accountMenu(account)}
       accountSettings={accountMenu(account, "settings")}
+      ask={ask}
     />
   );
 }

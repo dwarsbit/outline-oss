@@ -2,7 +2,7 @@ import { addDays, mondayOf, newDegreeFile, writeYear, type Day } from "./year";
 
 /**
  * The demo's degree, in week 7 of the second semester of its second year on
- * the day it is first opened: five courses with their deadlines and tracker,
+ * the day it is first opened: five courses with their deadlines, tracker and topics,
  * as a student would have them in March, and a first year behind them. The days are worked
  * out from `today`, so the demo always looks the same.
  */
@@ -193,6 +193,61 @@ Covers lectures 1 to 6.
 - Takes: 1 h 30 min
 - Where: Room A0.21
 - Recording: yes
+
+## Topics
+
+### Probability and distributions
+
+- Lecture: 1
+
+#### Checks
+
+- ${d(-30)} · Self · fairly sure
+- ${d(-15)} · Quiz me · 5 of 5
+
+### t-tests
+
+- Lecture: 2
+
+#### Checks
+
+- ${d(-24)} · Problem set 1 · 6 of 6
+
+### One-way ANOVA
+
+- Lecture: 3
+
+#### Checks
+
+- ${d(-16)} · Problem set 2 · 4 of 5 · Forgot the post-hoc correction
+
+### Interactions in ANOVA
+
+- Lecture: 4
+
+#### Checks
+
+- ${d(-20)} · Self · fairly sure
+- ${d(-10)} · Self · getting there · Reading the interaction plot
+
+### Power analysis
+
+- Lecture: 5
+
+### Regression assumptions
+
+- Lecture: 6
+- Covers: Linearity, independence, equal variance, normal residuals
+
+#### Checks
+
+- ${d(-8)} · Self · getting there · QQ plot: what counts as bad?
+- ${d(-4)} · Problem set 3 · 2 of 5 · Mixed up equal variance and normal residuals
+
+### Mixed models
+
+- Lecture: 7
+- For: Final exam
 `,
     "Year 2/Cognitive neuroscience.md": `---
 title: Cognitive neuroscience
@@ -270,6 +325,26 @@ periods: Semester 2
 - Pages: 12 of 24
 - Takes: 40 min
 - For: Literature review
+
+## Topics
+
+### Attention
+
+- Lecture: 6
+- For: Quiz 2
+
+#### Checks
+
+- ${d(-6)} · Self · fairly sure
+
+### Predictive coding
+
+- Lecture: 7
+- For: Quiz 2
+
+#### Checks
+
+- ${d(-1)} · Quiz: predictive coding · 5 of 5
 `,
     "Year 2/Philosophy of mind.md": `---
 title: Philosophy of mind

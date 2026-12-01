@@ -7,3 +7,5 @@
 - **Deadlines** lists the exams, hand-ins and presentations of every course by when they are due, on a strip of the weeks that warns you about busy ones. Each deadline has its weight, status and a work-back plan of steps.
 - **Tracker** keeps the readings, exercises and lectures of each week, by kind, course or day, with the pages read and questions done. A lecture can repeat every week, and what slipped from earlier days moves to the day with the most room.
 - **Today** shows what to do today and in the days after it, about how long it takes, and the deadlines coming up. Outline now opens on **Today**.
+- **Audit** lists the topics of each course with how sure you are of each one, from your problem sets, quizzes and how you rate yourself, and what that rests on. Before an exam, it says what the exam covers and which topics are weak, and **Today** shows those weak spots too. A topic shows its checks over time, where it went wrong and what closes the gap, which you can add to the tracker before the exam.
+- **Quiz me** (Plus and Pro): the assistant writes five questions on a topic, and your score is saved as a check of it.

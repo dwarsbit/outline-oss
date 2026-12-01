@@ -15,6 +15,7 @@ import {
   type CoursePeriods,
   type Day,
   type Deadline,
+  type Topic,
   type TrackerItem,
   type Year,
 } from "./year";
@@ -26,6 +27,9 @@ export type DeadlineDraft = Omit<Deadline, "id"> & { id?: string };
 
 /** A tracker item as the dialog hands it over: no id yet for a new one. */
 export type ItemDraft = Omit<TrackerItem, "id"> & { id?: string };
+
+/** A topic as the dialog hands it over: no id yet for a new one. */
+export type TopicDraft = Omit<Topic, "id"> & { id?: string };
 
 /**
  * An open degree: its files as the store has them, its years, and the
@@ -258,6 +262,39 @@ export function useDegree(store: DegreeStore) {
           ),
         }));
     },
+
+    /** Saves a topic in a course: a new one when the draft has no id. Returns its id. */
+    saveTopic: (path: string, draft: TopicDraft): string | null => {
+      const course = courseAt(path);
+      if (!course) return null;
+      const saved: Topic = { ...draft, id: draft.id ?? draft.title };
+      const added = draft.id === undefined;
+      writeCourseFile({
+        ...course,
+        topics: added
+          ? [...course.topics, saved]
+          : course.topics.map((topic) => (topic.id === draft.id ? saved : topic)),
+      });
+      // Read back, for the id the file gives it.
+      const written = courseAt(path)?.topics ?? [];
+      const index = added
+        ? written.length - 1
+        : course.topics.findIndex((topic) => topic.id === draft.id);
+      return written[index]?.id ?? null;
+    },
+
+    removeTopic: (path: string, id: string) =>
+      changeCourse(path, (course) => ({
+        ...course,
+        topics: course.topics.filter((topic) => topic.id !== id),
+      })),
+
+    /** Changes one topic in place, as a new check does. */
+    changeTopic: (path: string, id: string, change: (topic: Topic) => Topic) =>
+      changeCourse(path, (course) => ({
+        ...course,
+        topics: course.topics.map((topic) => (topic.id === id ? change(topic) : topic)),
+      })),
   };
 
   return { pages, problem, save, years, ...actions };

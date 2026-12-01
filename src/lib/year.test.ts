@@ -347,6 +347,103 @@ describe("a course", () => {
     );
   });
 
+  it("reads its topics and their checks, and writes them back", () => {
+    const source = `---
+title: Statistics with R
+---
+
+## Deadlines
+
+## Topics
+
+Kept above the topics.
+
+### Regression assumptions
+
+- lecture: 5
+- For: Midterm exam
+- Covers: Linearity, equal variance
+- Source: the reader
+
+My notes.
+
+#### Checks
+
+- 2027-03-12 · Problem set 3 · 2 of 5 · Mixed up two terms · again
+- 2027-03-09 · Self · Getting There · QQ plot: what counts as bad?
+- 2027-03-10 · Someone · great
+- [ ] Not a check
+
+### Power analysis
+`;
+    const course = readCourse("Y/Statistics with R.md", source);
+    expect(course.topics.map((topic) => topic.id)).toEqual([
+      "Regression assumptions",
+      "Power analysis",
+    ]);
+    const [topic] = course.topics;
+    expect(topic).toMatchObject({
+      lecture: "5",
+      for: "Midterm exam",
+      covers: "Linearity, equal variance",
+      notes: "My notes.",
+      otherLines: ["- Source: the reader"],
+      otherCheckLines: ["- 2027-03-10 · Someone · great", "- [ ] Not a check"],
+    });
+    expect(topic.checks).toEqual([
+      {
+        on: "2027-03-09",
+        source: "Self",
+        score: null,
+        rating: "getting-there",
+        note: "QQ plot: what counts as bad?",
+      },
+      {
+        on: "2027-03-12",
+        source: "Problem set 3",
+        score: { done: 2, total: 5 },
+        rating: null,
+        note: "Mixed up two terms · again",
+      },
+    ]);
+    const written = writeCourse(course);
+    expect(written).toContain(
+      "## Topics\n\nKept above the topics.\n\n### Regression assumptions\n\n- Lecture: 5\n- For: Midterm exam\n- Covers: Linearity, equal variance\n- Source: the reader\n\nMy notes.\n\n#### Checks\n\n- 2027-03-09 · Self · getting there · QQ plot: what counts as bad?\n- 2027-03-12 · Problem set 3 · 2 of 5 · Mixed up two terms · again\n- 2027-03-10 · Someone · great\n- [ ] Not a check\n\n### Power analysis\n",
+    );
+    expect(readCourse(course.path, written).topics).toEqual(course.topics);
+  });
+
+  it("adds topics after the tracker once it has one", () => {
+    const course = readCourse("Y/A.md", "---\ntitle: A\n---\n\n## Notes\n\nMine.\n");
+    const written = writeCourse({
+      ...course,
+      topics: [
+        {
+          id: "t-tests",
+          title: "t-tests",
+          lecture: "",
+          for: "",
+          covers: "",
+          notes: "",
+          checks: [
+            {
+              on: "2027-03-02",
+              source: "Quiz me",
+              score: { done: 4, total: 5 },
+              rating: null,
+              note: "",
+            },
+          ],
+          otherLines: [],
+          otherCheckLines: [],
+        },
+      ],
+    });
+    expect(written).toBe(
+      "---\ntitle: A\ncolor: gray\n---\n\n## Deadlines\n\n## Topics\n\n### t-tests\n\n#### Checks\n\n- 2027-03-02 · Quiz me · 4 of 5\n\n## Notes\n\nMine.\n",
+    );
+  });
+
   it("reads how long something takes and how far it is", () => {
     expect(readMinutes("1 h 35 min")).toBe(95);
     expect(readMinutes("2h")).toBe(120);

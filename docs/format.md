@@ -30,9 +30,8 @@ Physics bachelor/
 - Every folder with a `year.md` is a year of the degree: an academic year
   with its own days and periods. Its other Markdown files are its
   courses, one file each, named after the course. A course holds its
-  deadlines and its tracker: readings, exercises and lectures. Topics
-  will join them in a later version of Outline, in a section of their
-  own.
+  deadlines, its tracker (readings, exercises and lectures) and its
+  topics, with how each one went when you checked it.
 
 Outline keeps everything it doesn't know as it was written: other files
 and folders, other front matter lines, other sections of a course and
@@ -134,6 +133,19 @@ Your own notes on the deadline: Outline keeps them.
 - On: 2027-03-16 09:00
 - Where: Room C1.12
 - Done: 2027-03-16
+
+## Topics
+
+### Regression assumptions
+
+- Lecture: 5
+- For: Midterm exam
+- Covers: Linearity, independence, equal variance, normal residuals
+
+#### Checks
+
+- 2027-03-09 · Self · getting there · QQ plot: what counts as bad?
+- 2027-03-12 · Problem set 3 · 2 of 5 · Mixed up equal variance and normal residuals
 ```
 
 The front matter:
@@ -194,8 +206,37 @@ reading, an exercise or a lecture. Its text is its name. A list of
 The paragraphs after the list are the item's notes. Lines Outline
 doesn't know are kept as written.
 
+### Topics
+
+Every `###` heading under `## Topics` is a topic of the course: what an
+exam asks about. Its text is its name. A list of `Key: value` lines
+follows it, as for a deadline, and all of them are optional.
+
+| Key       | Value                                                                                                   |
+| --------- | ------------------------------------------------------------------------------------------------------- |
+| `Lecture` | The lecture or week it was taught in, as written: `5`, `Week 3`.                                        |
+| `For`     | The name of the exam of the same course that covers it. Without it, every exam of the course covers it. |
+| `Covers`  | What the topic takes in, as written.                                                                    |
+
+The paragraphs after the list are the topic's notes.
+
+A `#### Checks` heading under a topic holds how the topic went each time
+it was checked: one line each, with the day, the source, the result and
+an optional note, joined by `·`:
+
+- The day, as `YYYY-MM-DD`.
+- The source, as written: `Problem set 3`, `Quiz me`, `Self`.
+- The result: a score, as `2 of 5`, or how sure you were: `solid`,
+  `fairly sure`, `getting there` or `shaky`. A result that is how sure
+  you were is a self-rating.
+- The note, such as what went wrong.
+
+Outline writes the checks oldest first. Lines Outline doesn't know,
+under a topic or in its checks, are kept as written.
+
 A course writes `## Tracker` after `## Deadlines`, and only once it has
-an item. Other `##` sections of a course are kept where they are.
+an item, and `## Topics` after them, only once it has a topic. Other
+`##` sections of a course are kept where they are.
 
 ## What Outline works out
 
@@ -211,3 +252,9 @@ write down it works out each time:
 - What slipped: readings, exercises and recorded lectures not done whose
   day has passed, which Outline offers to move to a day with room.
 - What today holds, and about how long it takes.
+- How sure you are of a topic: its last three checks, the newest
+  counting most. A score of 85% or more is solid, 70% fairly sure, 50%
+  getting there, and less is shaky. Whether that went up or down since
+  the check before.
+- The next exam of a course, the topics it covers and the weak spots
+  among them: shaky, getting there or not checked yet.

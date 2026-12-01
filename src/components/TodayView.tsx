@@ -8,7 +8,11 @@ import {
   kindLabel,
   longDay,
   nearDay,
+  ratingLabel,
+  ratingTone,
 } from "@/lib/labels";
+import { ConfidenceBars, TONE_TEXT } from "./AuditView";
+import type { WeakSpot } from "@/lib/audit";
 import { minutesLeft, onDay, type DatedItem } from "@/lib/tracker";
 import {
   addDays,
@@ -50,6 +54,9 @@ export function TodayView({
   onAdd,
   onDeadline,
   onAllDeadlines,
+  spots,
+  onSpot,
+  onAudit,
 }: {
   today: Day;
   /** The year's items, by day. */
@@ -63,6 +70,10 @@ export function TodayView({
   onAdd: () => void;
   onDeadline: (entry: DatedDeadline) => void;
   onAllDeadlines: () => void;
+  /** The weak spots before the exams coming up. */
+  spots: WeakSpot[];
+  onSpot: (spot: WeakSpot) => void;
+  onAudit: () => void;
 }) {
   const open = deadlines.filter((entry) => entry.deadline.status !== "handed-in");
   const todays = onDay(items, today);
@@ -188,6 +199,9 @@ export function TodayView({
             </ul>
           )}
         </section>
+        {spots.length > 0 && (
+          <WeakSpots spots={spots} today={today} onSpot={onSpot} onAudit={onAudit} />
+        )}
       </aside>
     </div>
   );
@@ -423,5 +437,85 @@ function ComingUp({
         </span>
       </button>
     </li>
+  );
+}
+
+/** Beside the days: the topics still weak before the exams coming up. */
+function WeakSpots({
+  spots,
+  today,
+  onSpot,
+  onAudit,
+}: {
+  spots: WeakSpot[];
+  today: Day;
+  onSpot: (spot: WeakSpot) => void;
+  onAudit: () => void;
+}) {
+  const first = spots[0];
+  const oneExam = spots.every(
+    (spot) => spot.course.path === first.course.path && spot.exam.id === first.exam.id,
+  );
+  return (
+    <section className="mt-3 rounded-lg border bg-background">
+      <div className="flex items-center justify-between gap-2 px-3.5 pt-3 pb-1">
+        <h2 className="text-[13px] font-semibold">{t("Weak spots")}</h2>
+        <button
+          type="button"
+          className="text-xs font-medium text-tint-foreground hover:underline"
+          onClick={onAudit}
+        >
+          {t("Audit")}
+        </button>
+      </div>
+      <p className="px-3.5 text-xs text-muted-foreground">
+        {oneExam
+          ? t("Before {exam} {when}", {
+              exam: first.exam.title,
+              when: fromToday(first.exam.due, today),
+            })
+          : t("Before the exams of the next four weeks")}
+      </p>
+      <ul className="pt-1 pb-1.5">
+        {spots.slice(0, 4).map((spot) => (
+          <li key={`${spot.course.path}#${spot.topic.id}`}>
+            <button
+              type="button"
+              onClick={() => onSpot(spot)}
+              className="flex w-full items-center gap-2.5 px-3.5 py-1.5 text-left hover:bg-muted/60"
+            >
+              <ConfidenceBars rating={spot.confidence.rating} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[13px]">{spot.topic.title}</span>
+                <span className="flex items-center gap-1.5 truncate text-xs text-muted-foreground">
+                  <span className={TONE_TEXT[ratingTone(spot.confidence.rating)]}>
+                    {ratingLabel(spot.confidence.rating)}
+                  </span>
+                  {!oneExam && (
+                    <>
+                      <span aria-hidden>·</span>
+                      <span
+                        className="size-1.5 flex-none rounded-full"
+                        style={{ background: courseColor(spot.course.color) }}
+                      />
+                      <span className="truncate">{spot.course.title}</span>
+                    </>
+                  )}
+                </span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {spots.length > 4 && (
+        <p className="px-3.5 pb-3 text-xs text-muted-foreground">
+          {tn(
+            spots.length - 4,
+            "{count} more in the audit",
+            "{count} more in the audit",
+          )}
+        </p>
+      )}
+    </section>
   );
 }

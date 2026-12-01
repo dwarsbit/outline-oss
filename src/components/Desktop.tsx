@@ -14,8 +14,11 @@ import { t } from "@scholarkit/i18n";
 import { NewDegree } from "@/components/NewDegree";
 import { desktopStore } from "@/lib/store";
 import { OutlineServer, desktopTransport, type Account } from "@/lib/server";
+import { quizTurn } from "@/lib/quiz";
 
 const server = new OutlineServer(desktopTransport);
+/** Our model, for Quiz me. */
+const ask = quizTurn();
 
 /** The account's usage for the account menu. */
 const loadUsage = () => server.usage();
@@ -101,6 +104,7 @@ function OpenDegree({
       homeLabel={t("Your degrees")}
       account={account}
       accountSettings={accountSettings}
+      ask={ask}
     />
   );
 }

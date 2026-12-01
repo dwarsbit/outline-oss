@@ -236,6 +236,25 @@
   display: none;
 }
 
+/* The audit: a row for each topic. */
+.audit-row {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1.7fr) minmax(0, 0.8fr) minmax(12rem, 1.3fr) minmax(0, 1.3fr)
+    minmax(0, 0.9fr);
+  align-items: center;
+  gap: 12px;
+  padding-inline: 20px;
+}
+.audit-narrow {
+  display: none;
+}
+
+/* A quiz needs room for a question and its choices. */
+.confirm:has(.quiz) {
+  width: min(32rem, calc(100vw - 2rem));
+}
+
 /* Today: the days on the left, what is coming up beside them. */
 .today {
   display: grid;
@@ -248,6 +267,15 @@
 }
 
 @media (max-width: 1100px) {
+  .audit-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .audit-row .audit-wide {
+    display: none;
+  }
+  .audit-narrow {
+    display: block;
+  }
   .tracker-row {
     grid-template-columns: minmax(0, 1fr) 5.5rem;
   }
@@ -276,7 +304,8 @@
   .tracker-units {
     display: none;
   }
-  .tracker-row {
+  .tracker-row,
+  .audit-row {
     padding-inline: 12px;
   }
   .today-main {

@@ -34,7 +34,9 @@ hand-ins and presentations of every course on one strip of weeks, and
 warns you about busy weeks.
 **Tracker** keeps the readings, exercises and lectures of each week, and
 **Audit** shows the topics of each course with how sure you are of each
-one, so you know what to review before an exam.
+one, from your scores and how you rate yourself, so you know what to
+review before an exam. With Plus or Pro, **Quiz me** has the assistant
+write a few questions on a topic.
 
 Outline is for macOS, Windows and Linux, and for the browser with a free
 Scholarkit account. It is open source and part of the Polemic kit, with
@@ -48,7 +50,8 @@ On the desktop, a degree is a folder of Markdown files on your computer
 is kept in your Scholarkit account.
 
 Outline is in early development. This build has degrees, their years and
-courses, **Today**, **Deadlines** and **Tracker**. **Audit** comes next.
+courses, **Today**, **Deadlines**, **Tracker** and **Audit**. Importing a
+syllabus comes next.
 
 ## Develop
 
