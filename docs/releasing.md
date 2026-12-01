@@ -48,8 +48,7 @@ them. The Scholarkit server reads that file to tell the apps about the
 new version. **Release** stops at the start when the updater key is
 missing: the `TAURI_SIGNING_PRIVATE_KEY` and
 `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` secrets in dwarsbit/outline-oss, and the public
-key in `src-tauri/tauri.conf.json`, which is a placeholder until Outline's key
-is made. See
+key in `src-tauri/tauri.conf.json` (key ID 2A9E6B898E099E2F). See
 [the updates package](../packages/updates/README.md).
 
 The macOS builds are signed and notarized once the six `APPLE_*` secrets
