@@ -9,6 +9,8 @@ import {
   isDay,
   isGraded,
   readCourse,
+  readMinutes,
+  writeMinutes,
   courseSpan,
   currentPeriod,
   currentYear,
@@ -69,6 +71,37 @@ Some note in the plan
 ## Lectures
 
 Kept as written.
+
+## Tracker
+
+### Clark (2013), Whatever next?
+
+- Kind: reading
+- On: 2027-03-16
+- Pages: 12 of 24
+- Takes: 40 min
+- For: Literature review
+
+### Lecture 7
+
+- kind: Lecture
+- on: 2027-03-16 09:00
+- where: Room C1.12
+- recording: yes
+- takes: 1 h 35 min
+- done: 2027-03-16
+- Slides: on the course page
+
+Bring the reader.
+
+### Lecture 7
+
+- Kind: lecture
+- On: 2027-03-23 09:00
+
+### Unplanned
+
+- Kind: exercise
 `;
 
 const YEAR = `---
@@ -203,7 +236,11 @@ describe("a course", () => {
     expect(course.periods).toEqual({ from: "Semester 2", to: "Semester 2" });
     expect(course.properties).toBe("teacher: Dr. Vos");
     expect(course.intro).toBe("Room C1.12, Tuesdays.");
-    expect(course.after).toBe("## Lectures\n\nKept as written.");
+    expect(course.sections).toEqual([
+      { kind: "deadlines" },
+      { kind: "other", text: "## Lectures\n\nKept as written." },
+      { kind: "tracker" },
+    ]);
     expect(course.deadlines.map((deadline) => deadline.title)).toEqual([
       "Literature review",
       "Quiz 2",
@@ -240,7 +277,91 @@ describe("a course", () => {
       "### Quiz 2\n\n- Kind: exam\n- Due: 2027-04-27\n- Weight: 10%\n- Status: not started\n\n### Someday",
     );
     expect(written).toContain("teacher: Dr. Vos");
-    expect(written.endsWith("## Lectures\n\nKept as written.\n")).toBe(true);
+    expect(written).toContain("Kept as written.\n\n## Tracker\n\n### Clark (2013)");
+    expect(written).toContain(
+      "### Lecture 7\n\n- Kind: lecture\n- On: 2027-03-16 09:00\n- Takes: 1 h 35 min\n- Where: Room C1.12\n- Recording: yes\n- Done: 2027-03-16\n- Slides: on the course page\n\nBring the reader.",
+    );
+    expect(written.endsWith("### Unplanned\n\n- Kind: exercise\n")).toBe(true);
+  });
+
+  it("reads its tracker: readings, exercises and lectures", () => {
+    const course = readCourse("courses/Cognitive neuroscience.md", COURSE);
+    expect(course.items.map((item) => item.id)).toEqual([
+      "Clark (2013), Whatever next?",
+      "Lecture 7",
+      "Lecture 7 2",
+    ]);
+    expect(course.items[0]).toMatchObject({
+      kind: "reading",
+      on: "2027-03-16",
+      time: null,
+      progress: { done: 12, total: 24 },
+      takes: 40,
+      for: "Literature review",
+      done: null,
+    });
+    expect(course.items[1]).toMatchObject({
+      kind: "lecture",
+      time: "09:00",
+      where: "Room C1.12",
+      recording: "yes",
+      takes: 95,
+      done: "2027-03-16",
+      notes: "Bring the reader.",
+      otherLines: ["- Slides: on the course page"],
+    });
+    // An item without a day is kept as written.
+    expect(course.otherItems).toBe("### Unplanned\n\n- Kind: exercise");
+  });
+
+  it("adds a tracker after the deadlines once it has an item", () => {
+    const course = readCourse(
+      "courses/A.md",
+      "---\ntitle: A\n---\n\n## Notes\n\nMine.\n",
+    );
+    expect(writeCourse(course)).toBe(
+      "---\ntitle: A\ncolor: gray\n---\n\n## Deadlines\n\n## Notes\n\nMine.\n",
+    );
+    const written = writeCourse({
+      ...course,
+      items: [
+        {
+          id: "Read",
+          title: "Read",
+          kind: "reading",
+          on: "2027-03-16",
+          time: null,
+          progress: { done: 0, total: 12 },
+          takes: 120,
+          where: "",
+          recording: "",
+          for: "",
+          done: null,
+          notes: "",
+          otherLines: [],
+        },
+      ],
+    });
+    expect(written).toBe(
+      "---\ntitle: A\ncolor: gray\n---\n\n## Deadlines\n\n## Tracker\n\n### Read\n\n- Kind: reading\n- On: 2027-03-16\n- Pages: 0 of 12\n- Takes: 2 h\n\n## Notes\n\nMine.\n",
+    );
+  });
+
+  it("reads how long something takes and how far it is", () => {
+    expect(readMinutes("1 h 35 min")).toBe(95);
+    expect(readMinutes("2h")).toBe(120);
+    expect(readMinutes("40 minutes")).toBe(40);
+    expect(readMinutes("1 hour")).toBe(60);
+    expect(readMinutes("soon")).toBeNull();
+    expect(readMinutes("")).toBeNull();
+    expect(writeMinutes(95)).toBe("1 h 35 min");
+    expect(writeMinutes(45)).toBe("45 min");
+    const pages = (value: string) =>
+      readCourse("A.md", `## Tracker\n\n### R\n\n- On: 2027-01-01\n- Pages: ${value}\n`)
+        .items[0].progress;
+    expect(pages("24")).toEqual({ done: 0, total: 24 });
+    expect(pages("30 of 24")).toEqual({ done: 24, total: 24 });
+    expect(pages("none")).toBeNull();
   });
 
   it("takes its name from the file and is gray without a known color", () => {

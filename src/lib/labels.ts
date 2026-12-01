@@ -1,4 +1,4 @@
-import { formatDate, formatRelative, msg, t } from "@scholarkit/i18n";
+import { formatDate, formatRelative, msg, t, tn } from "@scholarkit/i18n";
 import {
   daysBetween,
   dateOf,
@@ -6,6 +6,7 @@ import {
   type Day,
   type DeadlineKind,
   type DeadlineStatus,
+  type ItemKind,
 } from "./year";
 
 const KIND_LABELS: Record<DeadlineKind, string> = {
@@ -29,6 +30,44 @@ const STATUS_LABELS: Record<DeadlineStatus, string> = {
   "handed-in": msg("Handed in"),
 };
 export const statusLabel = (status: DeadlineStatus) => t(STATUS_LABELS[status]);
+
+const ITEM_LABELS: Record<ItemKind, string> = {
+  reading: msg("Reading"),
+  exercise: msg("Exercise"),
+  lecture: msg("Lecture"),
+};
+export const itemLabel = (kind: ItemKind) => t(ITEM_LABELS[kind]);
+
+const ITEM_PLURALS: Record<ItemKind, string> = {
+  reading: msg("Readings"),
+  exercise: msg("Exercises"),
+  lecture: msg("Lectures"),
+};
+export const itemPlural = (kind: ItemKind) => t(ITEM_PLURALS[kind]);
+
+/** "12 of 24 pages", "3 of 6 questions". */
+export const progressLabel = (kind: ItemKind, done: number, total: number) =>
+  kind === "exercise"
+    ? tn(total, "{done} of {count} question", "{done} of {count} questions", { done })
+    : tn(total, "{done} of {count} page", "{done} of {count} pages", { done });
+
+/** "40 min", "2 h", "1 h 35 min": about how long something takes. */
+export function duration(minutes: number): string {
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  if (hours === 0) return t("{minutes} min", { minutes: rest });
+  if (rest === 0) return t("{hours} h", { hours });
+  return t("{hours} h {minutes} min", { hours, minutes: rest });
+}
+
+/** "Tue", for a day of this week. */
+export const weekday = (day: Day) => formatDate(dateOf(day), { weekday: "short" });
+
+/** "Thu" for a day in the coming week, else "Mar 18". */
+export const nearDay = (day: Day, today: Day) => {
+  const days = daysBetween(today, day);
+  return days >= 0 && days < 7 ? weekday(day) : monthDay(day);
+};
 
 const COLOR_LABELS: Record<CourseColor, string> = {
   blue: msg("Blue"),

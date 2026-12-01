@@ -1,8 +1,9 @@
 # The degree format
 
-A degree is a project of the app `outline` in a Scholarkit account: a few
-Markdown files that Outline reads and writes, and that any other tool can
-read too. This page says what Outline writes and what it reads.
+A degree is a folder of Markdown files that Outline reads and writes, and
+that any other tool can read too: a folder on your computer in the desktop
+app, or a project of the app `outline` in your Scholarkit account in the
+browser. This page says what Outline writes and what it reads.
 
 This is version 1 of the format, from Outline 0.1. It may still change
 before Outline 1.0. When it does, Outline brings an older degree along the
@@ -29,8 +30,9 @@ Physics bachelor/
 - Every folder with a `year.md` is a year of the degree: an academic year
   with its own days and periods. Its other Markdown files are its
   courses, one file each, named after the course. A course holds its
-  deadlines. Readings, exercises, lectures and topics will join them in
-  later versions of Outline, each in a section of its own.
+  deadlines and its tracker: readings, exercises and lectures. Topics
+  will join them in a later version of Outline, in a section of their
+  own.
 
 Outline keeps everything it doesn't know as it was written: other files
 and folders, other front matter lines, other sections of a course and
@@ -116,6 +118,22 @@ Your own notes on the deadline: Outline keeps them.
 - [ ] Draft sections 1 and 2 · 2027-03-16
 - [ ] Full draft · 2027-03-23
 - [ ] Revise, check references, hand in · 2027-03-26
+
+## Tracker
+
+### Clark (2013), Whatever next?
+
+- Kind: reading
+- On: 2027-03-16
+- Pages: 12 of 24
+- Takes: 40 min
+
+### Lecture 7: Predictive coding
+
+- Kind: lecture
+- On: 2027-03-16 09:00
+- Where: Room C1.12
+- Done: 2027-03-16
 ```
 
 The front matter:
@@ -155,6 +173,30 @@ list, one step a line, with the day it should be done by after `·`, as
 Lines Outline doesn't know, under a deadline or in its plan, are kept as
 written.
 
+### Tracker
+
+Every `###` heading under `## Tracker` is something to do on a day: a
+reading, an exercise or a lecture. Its text is its name. A list of
+`Key: value` lines follows it, as for a deadline.
+
+| Key         | Value                                                                                                                                       |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Kind`      | `reading`, `exercise` or `lecture`. Anything else reads as `reading`.                                                                       |
+| `On`        | The day it is planned for, as `YYYY-MM-DD`, and optionally the time, as `HH:MM`. An item without a day Outline can read is kept, not shown. |
+| `Pages`     | For a reading: pages read `of` pages, as `12 of 24`, or only the pages, as `24`. Optional.                                                  |
+| `Questions` | For an exercise: questions done `of` questions, as `3 of 6`, or only the questions. Optional.                                               |
+| `Takes`     | About how long it takes, as `40 min`, `2 h` or `1 h 35 min`. Optional.                                                                      |
+| `Where`     | Where a lecture is, as written. Optional.                                                                                                   |
+| `Recording` | For a lecture with a recording: its link, or `yes`. Optional.                                                                               |
+| `For`       | The name of a deadline of the same course the item works towards. Optional.                                                                 |
+| `Done`      | The day it was done, as `YYYY-MM-DD`. Without it, it isn't done yet.                                                                        |
+
+The paragraphs after the list are the item's notes. Lines Outline
+doesn't know are kept as written.
+
+A course writes `## Tracker` after `## Deadlines`, and only once it has
+an item. Other `##` sections of a course are kept where they are.
+
 ## What Outline works out
 
 Outline writes nothing but the files above. What it shows and doesn't
@@ -166,3 +208,6 @@ write down it works out each time:
   more, or one week with two.
 - Whether a deadline is behind its plan: a step not done whose day has
   passed.
+- What slipped: readings, exercises and recorded lectures not done whose
+  day has passed, which Outline offers to move to a day with room.
+- What today holds, and about how long it takes.

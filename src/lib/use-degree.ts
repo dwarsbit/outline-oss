@@ -13,7 +13,9 @@ import {
   type Course,
   type CourseColor,
   type CoursePeriods,
+  type Day,
   type Deadline,
+  type TrackerItem,
   type Year,
 } from "./year";
 
@@ -21,6 +23,9 @@ export type SaveState = "saved" | "saving" | "failed";
 
 /** A deadline as the dialog hands it over: no id yet for a new one. */
 export type DeadlineDraft = Omit<Deadline, "id"> & { id?: string };
+
+/** A tracker item as the dialog hands it over: no id yet for a new one. */
+export type ItemDraft = Omit<TrackerItem, "id"> & { id?: string };
 
 /**
  * An open degree: its files as the store has them, its years, and the
@@ -192,6 +197,67 @@ export function useDegree(store: DegreeStore) {
           deadline.id === id ? change(deadline) : deadline,
         ),
       })),
+
+    /**
+     * Saves tracker items in a course: new ones when a draft has no id, else the one with
+     * that id, moved here from `from` when it was in another course.
+     */
+    saveItems: (path: string, drafts: ItemDraft[], from = path) => {
+      const moving = new Set(
+        drafts.flatMap((draft) =>
+          draft.id !== undefined && from !== path ? [draft.id] : [],
+        ),
+      );
+      if (moving.size > 0)
+        changeCourse(from, (old) => ({
+          ...old,
+          items: old.items.filter((item) => !moving.has(item.id)),
+        }));
+      changeCourse(path, (course) => {
+        let items = [...course.items];
+        for (const draft of drafts) {
+          const saved: TrackerItem = { ...draft, id: draft.id ?? draft.title };
+          const at =
+            draft.id === undefined || moving.has(draft.id)
+              ? -1
+              : items.findIndex((item) => item.id === draft.id);
+          if (at < 0) items = [...items, saved];
+          else items[at] = saved;
+        }
+        return { ...course, items };
+      });
+    },
+
+    removeItem: (path: string, id: string) =>
+      changeCourse(path, (course) => ({
+        ...course,
+        items: course.items.filter((item) => item.id !== id),
+      })),
+
+    /** Changes one item in place, as ticking it off does. */
+    changeItem: (
+      path: string,
+      id: string,
+      change: (item: TrackerItem) => TrackerItem,
+    ) =>
+      changeCourse(path, (course) => ({
+        ...course,
+        items: course.items.map((item) => (item.id === id ? change(item) : item)),
+      })),
+
+    /** Moves items, by course and id, to another day. */
+    moveItems: (items: Array<{ path: string; id: string }>, day: Day) => {
+      const byCourse = new Map<string, Set<string>>();
+      for (const { path, id } of items)
+        byCourse.set(path, (byCourse.get(path) ?? new Set()).add(id));
+      for (const [path, ids] of byCourse)
+        changeCourse(path, (course) => ({
+          ...course,
+          items: course.items.map((item) =>
+            ids.has(item.id) ? { ...item, on: day } : item,
+          ),
+        }));
+    },
   };
 
   return { pages, problem, save, years, ...actions };

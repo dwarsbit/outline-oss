@@ -48,7 +48,7 @@ On the desktop, a degree is a folder of Markdown files on your computer
 is kept in your Scholarkit account.
 
 Outline is in early development. This build has degrees, their years and
-courses, and **Deadlines**. **Today**, **Tracker** and **Audit** come next.
+courses, **Today**, **Deadlines** and **Tracker**. **Audit** comes next.
 
 ## Develop
 
@@ -102,6 +102,8 @@ pnpm build:web    # the browser app, into dist-web
 - `src/App.tsx`: a degree, with its sidebar and views
 - `src/lib/year.ts`: the degree format, read and written, and what Outline
   works out from it (weeks, groups, busy weeks)
+- `src/lib/tracker.ts`: what Outline works out from the tracker: what
+  slipped, the day with room, the time left
 - `src/lib/store.ts`: where a degree is kept: a folder, the account or the
   demo's browser storage
 - `src/components/Web.tsx`: Outline in the browser, with its degrees in the

@@ -2,8 +2,8 @@ import { addDays, mondayOf, newDegreeFile, writeYear, type Day } from "./year";
 
 /**
  * The demo's degree, in week 7 of the second semester of its second year on
- * the day it is first opened: five courses and their deadlines, as a student
- * would have them in March, and a first year behind them. The days are worked
+ * the day it is first opened: five courses with their deadlines and tracker,
+ * as a student would have them in March, and a first year behind them. The days are worked
  * out from `today`, so the demo always looks the same.
  */
 export function sampleDegree(today: Day): Record<string, string> {
@@ -129,6 +129,70 @@ Covers lectures 1 to 6.
 - Kind: exam
 - Due: ${on(13, 1)} 13:30
 - Weight: 50%
+
+## Tracker
+
+### Lecture 6: Linear models
+
+- Kind: lecture
+- On: ${on(-1, 0)} 09:00
+- Takes: 1 h 30 min
+- Where: Room A0.21
+- Recording: yes
+- Done: ${on(-1, 0)}
+
+### Field (2018), chapter 8.2: The linear model
+
+- Kind: reading
+- On: ${on(-1, 1)}
+- Pages: 14 of 14
+- Takes: 40 min
+- Done: ${on(-1, 1)}
+
+### Field, chapter 8 exercises
+
+- Kind: exercise
+- On: ${on(-1, 3)}
+- Questions: 2 of 6
+- Takes: 1 h
+
+### Field (2018), chapter 8.3: Assumptions of the linear model
+
+- Kind: reading
+- On: ${on(-1, 4)}
+- Pages: 0 of 18
+- Takes: 50 min
+
+### Lecture 7: Mixed models
+
+- Kind: lecture
+- On: ${d(0)} 09:00
+- Takes: 1 h 35 min
+- Where: Room A0.21
+- Recording: yes
+
+### Problem set 4, questions 4 to 6
+
+- Kind: exercise
+- On: ${d(0)}
+- Questions: 0 of 3
+- Takes: 1 h 30 min
+- For: Problem set 4
+
+### Field, chapter 9 exercises
+
+- Kind: exercise
+- On: ${d(2)}
+- Questions: 0 of 6
+- Takes: 1 h
+
+### Lecture 8: Generalized linear models
+
+- Kind: lecture
+- On: ${d(7)} 09:00
+- Takes: 1 h 30 min
+- Where: Room A0.21
+- Recording: yes
 `,
     "Year 2/Cognitive neuroscience.md": `---
 title: Cognitive neuroscience
@@ -173,6 +237,39 @@ periods: Semester 2
 - Kind: hand-in
 - Due: ${on(12, 4)} 17:00
 - Weight: 55%
+
+## Tracker
+
+### Lecture 6: Attention
+
+- Kind: lecture
+- On: ${d(-7)} 11:00
+- Where: Room C1.12
+- Done: ${d(-7)}
+
+### Quiz: predictive coding
+
+- Kind: exercise
+- On: ${d(-1)}
+- Questions: 5 of 5
+- Takes: 20 min
+- Done: ${d(-1)}
+
+### Lecture 7: Predictive coding
+
+- Kind: lecture
+- On: ${d(0)} 11:00
+- Takes: 1 h 45 min
+- Where: Room C1.12
+- Done: ${d(0)}
+
+### Clark (2013), Whatever next? Predictive brains, situated agents and the future of cognitive science
+
+- Kind: reading
+- On: ${d(0)}
+- Pages: 12 of 24
+- Takes: 40 min
+- For: Literature review
 `,
     "Year 2/Philosophy of mind.md": `---
 title: Philosophy of mind
@@ -207,6 +304,24 @@ periods: Semester 2
 - Kind: exam
 - Due: ${on(13, 4)} 12:00
 - Weight: 30%
+
+## Tracker
+
+### Chalmers (1995), Facing up to the problem of consciousness
+
+- Kind: reading
+- On: ${d(1)}
+- Pages: 0 of 23
+- Takes: 50 min
+- For: Essay 2
+
+### Seminar 6: Functionalism and its critics
+
+- Kind: lecture
+- On: ${d(2)} 13:30
+- Where: Room B2.04
+
+Prepare two questions.
 `,
     "Year 2/Research methods II.md": `---
 title: Research methods II
@@ -241,6 +356,22 @@ periods: Semester 2
 - Kind: hand-in
 - Due: ${on(9, 4)} 17:00
 - Weight: 50%
+
+## Tracker
+
+### Pre-registration: final check of the hypotheses
+
+- Kind: exercise
+- On: ${d(1)}
+- Takes: 30 min
+- For: Pre-registration
+
+### Lakens (2017), Equivalence tests
+
+- Kind: reading
+- On: ${d(3)}
+- Pages: 0 of 11
+- Takes: 30 min
 `,
   };
 }

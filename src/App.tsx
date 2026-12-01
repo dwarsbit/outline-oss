@@ -26,11 +26,23 @@ import {
   YearFields,
   type PeriodRow,
 } from "@/components/Forms";
+import { ItemDialog } from "@/components/ItemDialog";
+import { itemKey, SlippedBanner } from "@/components/ItemParts";
 import { Mark } from "@/components/Mark";
+import { TodayView } from "@/components/TodayView";
+import { TrackerView, type Grouping } from "@/components/TrackerView";
 import { SettingsDialog } from "@/components/SettingsDialog";
-import { courseColor, dayRange } from "@/lib/labels";
+import { courseColor, dayRange, longDay } from "@/lib/labels";
 import { saveBeforeSwitch } from "@/lib/languages";
 import { whenSaved, type DegreeStore } from "@/lib/store";
+import {
+  inWeek,
+  itemsOf,
+  roomiestDay,
+  slipped,
+  toggleDone,
+  type DatedItem,
+} from "@/lib/tracker";
 import { theme } from "@/lib/theme";
 import { useDegree, type OpenDegree } from "@/lib/use-degree";
 import {
@@ -40,12 +52,14 @@ import {
   currentYear,
   dayOf,
   deadlinesOf,
+  mondayOf,
   periodOn,
   runsIn,
   weekOf,
   weeksIn,
   type Course,
   type Day,
+  type ItemKind,
   type Span,
   type Year,
 } from "@/lib/year";
@@ -68,10 +82,8 @@ function views(): {
       id: "today",
       label: t("Today"),
       icon: Sun,
-      empty: t("Today comes next"),
-      help: t(
-        "What is due, what to read and which lectures are on, for today and this week.",
-      ),
+      empty: "",
+      help: "",
     },
     {
       id: "deadlines",
@@ -84,10 +96,8 @@ function views(): {
       id: "tracker",
       label: t("Tracker"),
       icon: ListChecks,
-      empty: t("The tracker comes next"),
-      help: t(
-        "Readings, exercises and lectures, week by week, with what you have done.",
-      ),
+      empty: "",
+      help: "",
     },
     {
       id: "audit",
@@ -118,6 +128,8 @@ function saveLine(place: DegreeStore["place"], save: OpenDegree["save"]) {
 
 type Dialog =
   | { kind: "deadline"; course: string; id?: string }
+  | { kind: "item"; course: string; id?: string; day: Day; itemKind?: ItemKind }
+  | { kind: "remove-item"; course: string; id: string }
   | { kind: "course"; path?: string }
   | { kind: "year"; folder?: string }
   | { kind: "remove-deadline"; course: string; id: string }
@@ -127,8 +139,8 @@ type Dialog =
 
 /**
  * A degree in Outline: the sidebar with the year, its period and week, the
- * views and the courses, and the view on the page next to it. Deadlines is
- * the view this version has; the others say what they will show.
+ * views and the courses, and the view on the page next to it: Today,
+ * Deadlines and Tracker. Audit says what it will show.
  */
 export default function App({
   store,
@@ -156,7 +168,11 @@ export default function App({
 }) {
   const degree = useDegree(store);
   const today = fixedToday ?? dayOf(new Date());
-  const [view, setView] = useState<View>("deadlines");
+  const [view, setView] = useState<View>("today");
+  // The Monday of the week the tracker shows; null for this week.
+  const [trackerWeek, setTrackerWeek] = useState<Day | null>(null);
+  const [grouping, setGrouping] = useState<Grouping>("kind");
+  const [dismissed, setDismissed] = useState(readDismissed);
   const [navOpen, setNavOpen] = useState(false);
   const [chosenYear, setChosenYear] = useState<string | null>(null);
   // The period the strip shows, by name; "" for the whole year; null for today's.
@@ -177,6 +193,12 @@ export default function App({
     [degree.pages, year],
   );
   const all = useMemo(() => deadlinesOf(courses), [courses]);
+  const items = useMemo(() => itemsOf(courses), [courses]);
+  const thisMonday = mondayOf(today);
+  const shownMonday = trackerWeek ?? thisMonday;
+  const late = year ? slipped(items, today, year.starts) : [];
+  const lateKey = late.map(itemKey).join("\n");
+  const moveTo = roomiestDay(items, today);
   const period = year
     ? (year.periods.find((one) => one.name === chosenScope) ??
       (chosenScope === "" ? null : currentPeriod(year, today)))
@@ -189,6 +211,9 @@ export default function App({
   const soon = all.filter(
     (entry) =>
       entry.deadline.status !== "handed-in" && entry.deadline.due <= addDays(today, 14),
+  ).length;
+  const openThisWeek = inWeek(items, thisMonday).filter(
+    (entry) => entry.item.done === null,
   ).length;
 
   // The course a new deadline goes to: the one filtered on, else the first that runs now.
@@ -203,14 +228,56 @@ export default function App({
     const course = courseForNew();
     setDialog(course ? { kind: "deadline", course } : { kind: "course" });
   };
+  /** A new reading, exercise or lecture: today, or the first day of the week the tracker shows. */
+  const addItem = () => {
+    const course = courseForNew();
+    const day =
+      view === "tracker" && trackerWeek !== null && trackerWeek !== thisMonday
+        ? trackerWeek
+        : today;
+    setDialog(course ? { kind: "item", course, day } : { kind: "course" });
+  };
+  /** What Add (Cmd/Ctrl + N) adds in this view. */
+  const add = view === "deadlines" ? addDeadline : addItem;
+  const addLabel = view === "deadlines" ? t("Add deadline") : t("Add to tracker");
+
+  const toggleItem = (entry: DatedItem) =>
+    degree.changeItem(entry.course.path, entry.item.id, (item) =>
+      toggleDone(item, today),
+    );
+  const openItem = (entry: DatedItem) =>
+    setDialog({
+      kind: "item",
+      course: entry.course.path,
+      id: entry.item.id,
+      day: entry.item.on,
+    });
+  const banner =
+    late.length > 0 && dismissed !== lateKey ? (
+      <SlippedBanner
+        entries={late}
+        to={moveTo}
+        today={today}
+        onMove={() =>
+          degree.moveItems(
+            late.map((entry) => ({ path: entry.course.path, id: entry.item.id })),
+            moveTo,
+          )
+        }
+        onDismiss={() => {
+          setDismissed(lateKey);
+          writeDismissed(lateKey);
+        }}
+      />
+    ) : null;
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "n") return;
       if (dialog || !year) return;
       event.preventDefault();
-      setView("deadlines");
-      addDeadline();
+      if (view === "audit") setView("today");
+      add();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -227,6 +294,7 @@ export default function App({
     setChosenYear(folder);
     setChosenScope(null);
     setSelected(null);
+    setTrackerWeek(null);
     setFilter((current) => ({ ...current, course: null }));
   };
 
@@ -238,16 +306,17 @@ export default function App({
     if (!degree.pages) return <Empty title={t("Opening…")} help="" />;
     if (!year)
       return <FirstYear onAdd={(added) => switchYear(degree.addYear(added))} />;
-    if (view !== "deadlines")
+    if (view === "audit")
       return <Empty icon={shown.icon} title={shown.empty} help={shown.help} />;
     if (courses.length === 0)
       return (
         <Empty
-          icon={CalendarClock}
+          icon={shown.icon}
           title={t("No courses yet")}
-          help={t("Add the courses of {year} to put their deadlines on the year.", {
-            year: year.name,
-          })}
+          help={t(
+            "Add the courses of {year} to plan their deadlines, readings, exercises and lectures.",
+            { year: year.name },
+          )}
         >
           <button
             type="button"
@@ -258,6 +327,61 @@ export default function App({
           </button>
         </Empty>
       );
+    if (view === "today")
+      return (
+        <TodayView
+          today={today}
+          items={items}
+          deadlines={all}
+          banner={banner}
+          onToggle={toggleItem}
+          onOpen={openItem}
+          onAdd={addItem}
+          onDeadline={(entry) => {
+            setView("deadlines");
+            setSelected(keyOf(entry));
+          }}
+          onAllDeadlines={() => setView("deadlines")}
+        />
+      );
+    if (view === "tracker") {
+      const period = periodOn(year, addDays(shownMonday, 3));
+      const week = weekOf(period ?? year, shownMonday);
+      const range = dayRange(shownMonday, addDays(shownMonday, 6));
+      return (
+        <TrackerView
+          week={shownMonday}
+          weekLabel={
+            period
+              ? t("{period}, week {week} · {range}", {
+                  period: period.name,
+                  week,
+                  range,
+                })
+              : week >= 1 && shownMonday <= year.ends
+                ? t("Week {week} · {range}", { week, range })
+                : range
+          }
+          onWeek={(monday) => setTrackerWeek(monday || null)}
+          isThisWeek={shownMonday === thisMonday}
+          items={inWeek(items, shownMonday).filter(
+            (entry) => filter.course === null || entry.course.path === filter.course,
+          )}
+          courses={
+            filter.course === null
+              ? courses
+              : courses.filter((course) => course.path === filter.course)
+          }
+          deadlines={all}
+          today={today}
+          grouping={grouping}
+          onGrouping={setGrouping}
+          banner={shownMonday === thisMonday ? banner : null}
+          onToggle={toggleItem}
+          onOpen={openItem}
+        />
+      );
+    }
     if (all.length === 0)
       return (
         <Empty
@@ -374,14 +498,14 @@ export default function App({
           <button
             type="button"
             onClick={() => {
-              setView("deadlines");
+              if (view === "audit") setView("today");
               setNavOpen(false);
-              addDeadline();
+              add();
             }}
             className="mx-0.5 mt-2 flex h-8 flex-none items-center gap-2 rounded-md border bg-card px-2.5 text-xs font-medium shadow-[0_1px_2px_oklch(14.5%_0.008_326/5%)] hover:bg-muted"
           >
             <Plus className={ICON} aria-hidden />
-            <span className="flex-1 text-left">{t("Add deadline")}</span>
+            <span className="flex-1 text-left">{addLabel}</span>
             <kbd className="font-sans text-2xs text-muted-foreground">
               {t("Cmd/Ctrl + N")}
             </kbd>
@@ -394,7 +518,13 @@ export default function App({
               key={entry.id}
               icon={<entry.icon className={ICON} aria-hidden />}
               label={entry.label}
-              count={entry.id === "deadlines" && soon > 0 ? soon : undefined}
+              count={
+                entry.id === "deadlines" && soon > 0
+                  ? soon
+                  : entry.id === "tracker" && openThisWeek > 0
+                    ? openThisWeek
+                    : undefined
+              }
               active={entry.id === view}
               onClick={() => {
                 setView(entry.id);
@@ -411,7 +541,7 @@ export default function App({
             period={period ?? periodOn(year, today)}
             filtered={filter.course}
             onFilter={(path) => {
-              setView("deadlines");
+              if (view !== "tracker") setView("deadlines");
               setNavOpen(false);
               setFilter((current) => ({
                 ...current,
@@ -465,6 +595,9 @@ export default function App({
             <PanelLeft className="size-4" aria-hidden />
           </button>
           <h1 className="truncate text-sm font-semibold">{shown.label}</h1>
+          {view === "today" && (
+            <span className="truncate text-muted-foreground">{longDay(today)}</span>
+          )}
           {view === "deadlines" && year && all.length > 0 && (
             <span className="truncate text-muted-foreground">
               {tn(all.length, "{count} this year", "{count} this year")}
@@ -477,15 +610,15 @@ export default function App({
             </span>
           )}
           <span className="flex-1" />
-          {view === "deadlines" && year && courses.length > 0 && (
+          {view !== "audit" && year && courses.length > 0 && (
             <button
               type="button"
               className={cn(HEADER_BUTTON, "header-add")}
-              onClick={addDeadline}
-              title={t("Add deadline (Cmd/Ctrl + N)")}
+              onClick={add}
+              title={t("{action} (Cmd/Ctrl + N)", { action: addLabel })}
             >
               <Plus className="size-3.5" aria-hidden />
-              {t("Add deadline")}
+              {addLabel}
             </button>
           )}
           {account}
@@ -516,6 +649,55 @@ export default function App({
           onSave={(path, draft) => {
             const id = degree.saveDeadline(path, draft, dialog.course);
             if (id) setSelected(`${path}#${id}`);
+            setDialog(null);
+          }}
+        />
+      )}
+      {dialog?.kind === "item" && year && (
+        <ItemDialog
+          courses={courses}
+          course={dialog.course}
+          item={
+            dialog.id
+              ? courses
+                  .find((course) => course.path === dialog.course)
+                  ?.items.find((item) => item.id === dialog.id)
+              : undefined
+          }
+          day={dialog.day}
+          kind={dialog.itemKind}
+          onClose={() => setDialog(null)}
+          onSave={(path, drafts) => {
+            degree.saveItems(path, drafts, dialog.course);
+            setDialog(null);
+          }}
+          extra={
+            dialog.id && (
+              <button
+                type="button"
+                className="h-8 rounded-md px-2 text-[13px] font-medium text-destructive hover:bg-destructive/10"
+                onClick={() =>
+                  setDialog({
+                    kind: "remove-item",
+                    course: dialog.course,
+                    id: dialog.id!,
+                  })
+                }
+              >
+                {t("Delete")}
+              </button>
+            )
+          }
+        />
+      )}
+      {dialog?.kind === "remove-item" && (
+        <ConfirmDialog
+          title={t("Delete {name}?", { name: dialog.id })}
+          body={t("It is deleted from the tracker.")}
+          confirmLabel={t("Delete")}
+          onCancel={() => setDialog(null)}
+          onConfirm={() => {
+            degree.removeItem(dialog.course, dialog.id);
             setDialog(null);
           }}
         />
@@ -628,6 +810,25 @@ export default function App({
       )}
     </div>
   );
+}
+
+/** Where "Not now" on what slipped is remembered: the items it was said for. */
+const DISMISSED = "outline.slipped-not-now";
+
+function readDismissed(): string | null {
+  try {
+    return localStorage.getItem(DISMISSED);
+  } catch {
+    return null;
+  }
+}
+
+function writeDismissed(key: string) {
+  try {
+    localStorage.setItem(DISMISSED, key);
+  } catch {
+    // Without storage, Not now holds until the window closes.
+  }
 }
 
 /** A color no course of the year has yet, if there is one. */

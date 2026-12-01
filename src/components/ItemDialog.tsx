@@ -1,0 +1,290 @@
+import { useState } from "react";
+import { Dialog } from "@scholarkit/editor/components/Dialog";
+import { Select } from "@scholarkit/editor/components/Select";
+import { t } from "@scholarkit/i18n";
+import { courseColor, itemLabel } from "@/lib/labels";
+import type { ItemDraft } from "@/lib/use-degree";
+import {
+  addDays,
+  isDay,
+  ITEM_KINDS,
+  type Course,
+  type Day,
+  type ItemKind,
+  type TrackerItem,
+} from "@/lib/year";
+import { DialogButtons, Field, INPUT, TEXTAREA } from "./Forms";
+
+/** The most weeks a repeating item is added for: a year. */
+const MAX_WEEKS = 53;
+
+const count = (value: string) => {
+  const number = Number(value);
+  return value.trim() !== "" && Number.isInteger(number) && number >= 0 ? number : null;
+};
+
+/**
+ * Adds a reading, exercise or lecture to a course, or changes one: its name, course, kind,
+ * day and time, how far it is, how long it takes, the deadline it is for and notes. A new
+ * one can repeat every week until a day, as lectures do.
+ */
+export function ItemDialog({
+  courses,
+  course: startCourse,
+  item,
+  day,
+  kind: startKind = "reading",
+  onSave,
+  onClose,
+  extra,
+}: {
+  courses: Course[];
+  /** The course it is in, or the one to add it to. */
+  course: string;
+  /** The item to change; none for a new one. */
+  item?: TrackerItem;
+  /** The day a new one is on. */
+  day: Day;
+  kind?: ItemKind;
+  /** Saves the items: one, or one a week for a repeating new one. */
+  onSave: (course: string, drafts: ItemDraft[]) => void;
+  onClose: () => void;
+  /** Left of the buttons, such as Delete. */
+  extra?: React.ReactNode;
+}) {
+  const [course, setCourse] = useState(startCourse);
+  const [title, setTitle] = useState(item?.title ?? "");
+  const [kind, setKind] = useState<ItemKind>(item?.kind ?? startKind);
+  const [on, setOn] = useState<string>(item?.on ?? day);
+  const [time, setTime] = useState(item?.time ?? "");
+  const [done, setDone] = useState(item?.progress ? String(item.progress.done) : "");
+  const [total, setTotal] = useState(item?.progress ? String(item.progress.total) : "");
+  const [takes, setTakes] = useState(item?.takes ? String(item.takes) : "");
+  const [where, setWhere] = useState(item?.where ?? "");
+  const [recording, setRecording] = useState(item?.recording ?? "");
+  const [towards, setTowards] = useState(item?.for ?? "");
+  const [until, setUntil] = useState("");
+  const [notes, setNotes] = useState(item?.notes ?? "");
+  const [problem, setProblem] = useState<string | null>(null);
+
+  const deadlines = courses.find((entry) => entry.path === course)?.deadlines ?? [];
+  const counted = kind !== "lecture";
+
+  return (
+    <Dialog title={item ? t("Edit item") : t("Add to tracker")} onClose={onClose}>
+      <form
+        className="mt-3 grid w-[460px] max-w-full grid-cols-2 gap-3"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!title.trim()) return setProblem(t("Give it a name."));
+          if (!isDay(on)) return setProblem(t("Fill in the day it is on."));
+          const pages = count(total);
+          const read = count(done) ?? 0;
+          if (counted && total.trim() && !pages)
+            return setProblem(
+              kind === "exercise"
+                ? t("Fill in how many questions there are.")
+                : t("Fill in how many pages there are."),
+            );
+          const minutes = count(takes);
+          if (takes.trim() && !minutes)
+            return setProblem(t("Fill in how long it takes in minutes."));
+          if (until && (!isDay(until) || until < on))
+            return setProblem(t("The last week comes before the first."));
+          const draft: ItemDraft = {
+            id: item?.id,
+            title: title.trim().replace(/\s+/g, " "),
+            kind,
+            on,
+            time: time || null,
+            progress:
+              counted && pages ? { done: Math.min(read, pages), total: pages } : null,
+            takes: minutes || null,
+            where: kind === "lecture" ? where.trim() : "",
+            recording: kind === "lecture" ? recording.trim() : "",
+            for: towards,
+            done: item?.done ?? null,
+            notes: notes.trim(),
+            otherLines: item?.otherLines ?? [],
+          };
+          const drafts = [draft];
+          if (!item && until)
+            for (let week = 1; week < MAX_WEEKS; week++) {
+              const next = addDays(on, week * 7);
+              if (next > until) break;
+              drafts.push({ ...draft, on: next });
+            }
+          onSave(course, drafts);
+        }}
+      >
+        <Field label={t("Name")} className="col-span-2">
+          <input
+            autoFocus
+            value={title}
+            maxLength={200}
+            onChange={(event) => setTitle(event.target.value)}
+            placeholder={
+              kind === "lecture"
+                ? t("Lecture 7: Predictive coding")
+                : kind === "exercise"
+                  ? t("Problem set 4")
+                  : t("Clark (2013), Whatever next?")
+            }
+            className={INPUT}
+          />
+        </Field>
+        <Field label={t("Course")}>
+          <Select
+            value={course}
+            onChange={(next) => {
+              setCourse(next);
+              setTowards("");
+            }}
+            aria-label={t("Course")}
+            className="w-full"
+            options={courses.map((entry) => ({
+              value: entry.path,
+              label: entry.title,
+              icon: (
+                <span
+                  className="size-2 rounded-full"
+                  style={{ background: courseColor(entry.color) }}
+                />
+              ),
+            }))}
+          />
+        </Field>
+        <Field label={t("Kind")}>
+          <Select
+            value={kind}
+            onChange={setKind}
+            aria-label={t("Kind")}
+            className="w-full"
+            options={ITEM_KINDS.map((value) => ({ value, label: itemLabel(value) }))}
+          />
+        </Field>
+        <Field label={t("Day")}>
+          <input
+            type="date"
+            value={on}
+            onChange={(event) => setOn(event.target.value)}
+            className={INPUT}
+          />
+        </Field>
+        <Field label={t("Time, if any")}>
+          <input
+            type="time"
+            value={time}
+            onChange={(event) => setTime(event.target.value)}
+            className={INPUT}
+          />
+        </Field>
+        {counted ? (
+          <>
+            <Field label={kind === "exercise" ? t("Questions") : t("Pages")}>
+              <input
+                type="number"
+                min={1}
+                inputMode="numeric"
+                value={total}
+                onChange={(event) => setTotal(event.target.value)}
+                placeholder={kind === "exercise" ? "6" : "24"}
+                className={INPUT}
+              />
+            </Field>
+            <Field label={kind === "exercise" ? t("Questions done") : t("Pages read")}>
+              <input
+                type="number"
+                min={0}
+                inputMode="numeric"
+                value={done}
+                onChange={(event) => setDone(event.target.value)}
+                placeholder="0"
+                className={INPUT}
+              />
+            </Field>
+          </>
+        ) : (
+          <>
+            <Field label={t("Where")}>
+              <input
+                value={where}
+                maxLength={120}
+                onChange={(event) => setWhere(event.target.value)}
+                placeholder={t("Room C1.12")}
+                className={INPUT}
+              />
+            </Field>
+            <Field label={t("Recording, if any")}>
+              <input
+                value={recording}
+                maxLength={500}
+                onChange={(event) => setRecording(event.target.value)}
+                placeholder={t("A link, or yes")}
+                className={INPUT}
+              />
+            </Field>
+          </>
+        )}
+        <Field label={t("Takes, in minutes")}>
+          <input
+            type="number"
+            min={1}
+            inputMode="numeric"
+            value={takes}
+            onChange={(event) => setTakes(event.target.value)}
+            placeholder="40"
+            className={INPUT}
+          />
+        </Field>
+        <Field label={t("For a deadline")}>
+          <Select
+            value={towards}
+            onChange={setTowards}
+            aria-label={t("For a deadline")}
+            className="w-full"
+            options={[
+              { value: "", label: t("None") },
+              ...deadlines.map((deadline) => ({
+                value: deadline.title,
+                label: deadline.title,
+              })),
+              // One the course no longer has, as the file names it.
+              ...(towards && !deadlines.some((deadline) => deadline.title === towards)
+                ? [{ value: towards, label: towards }]
+                : []),
+            ]}
+          />
+        </Field>
+        {!item && (
+          <Field label={t("Every week until, if it repeats")} className="col-span-2">
+            <input
+              type="date"
+              value={until}
+              min={on}
+              onChange={(event) => setUntil(event.target.value)}
+              className={INPUT}
+            />
+          </Field>
+        )}
+        <Field label={t("Notes")} className="col-span-2">
+          <textarea
+            value={notes}
+            rows={2}
+            onChange={(event) => setNotes(event.target.value)}
+            className={TEXTAREA}
+          />
+        </Field>
+        <div className="col-span-2 -mt-1">
+          <DialogButtons
+            label={item ? t("Save") : t("Add")}
+            onCancel={onClose}
+            problem={problem}
+          >
+            {extra}
+          </DialogButtons>
+        </div>
+      </form>
+    </Dialog>
+  );
+}

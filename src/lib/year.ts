@@ -300,14 +300,54 @@ export interface Course {
   /** By the periods' names; null when it runs all year. */
   periods: CoursePeriods | null;
   deadlines: Deadline[];
+  /** Its readings, exercises and lectures, as the file has them. */
+  items: TrackerItem[];
   /** Front matter lines Outline doesn't know. */
   properties: string;
-  /** What comes before `## Deadlines`. */
+  /** What comes before the first `##` section. */
   intro: string;
-  /** The sections after the deadlines, as written. */
-  after: string;
+  /** The `##` sections in the file's order: Outline's own, and others as written. */
+  sections: CourseSection[];
   /** Headings under `## Deadlines` that aren't deadlines Outline can read, kept as written. */
   otherDeadlines: string;
+  /** Headings under `## Tracker` that aren't items Outline can read, kept as written. */
+  otherItems: string;
+}
+
+/** A `##` section of a course: Deadlines, Tracker, or one Outline doesn't know. */
+export type CourseSection =
+  { kind: "deadlines" } | { kind: "tracker" } | { kind: "other"; text: string };
+
+export type ItemKind = "reading" | "exercise" | "lecture";
+export const ITEM_KINDS: ItemKind[] = ["reading", "exercise", "lecture"];
+
+/** How far an item is: pages read of a reading, questions done of an exercise. */
+export interface Progress {
+  done: number;
+  total: number;
+}
+
+/** A reading, an exercise or a lecture, on a day. */
+export interface TrackerItem {
+  /** Unique in its course: the name, with a number after it when two share one. */
+  id: string;
+  title: string;
+  kind: ItemKind;
+  on: Day;
+  /** `HH:MM`, or null for any time that day. */
+  time: string | null;
+  progress: Progress | null;
+  /** About how long it takes, in minutes. */
+  takes: number | null;
+  where: string;
+  /** A lecture's recording: its link, or "yes". Empty when it has none. */
+  recording: string;
+  /** The name of the deadline it works towards. */
+  for: string;
+  /** The day it was done; null while it isn't. */
+  done: Day | null;
+  notes: string;
+  otherLines: string[];
 }
 
 /** Whether a file is a course of the year in `folder`. */
@@ -415,18 +455,160 @@ function readDeadline(title: string, lines: string[]): Omit<Deadline, "id"> | nu
   return deadline.due ? deadline : null;
 }
 
-/** Ids for deadlines: their names, with " 2", " 3" for a name that comes again. */
-function withIds(deadlines: Array<Omit<Deadline, "id">>): Deadline[] {
+/** Ids for deadlines and items: their names, with " 2", " 3" for a name that comes again. */
+function withIds<T extends { title: string }>(entries: T[]): Array<T & { id: string }> {
   const seen = new Map<string, number>();
-  return deadlines.map((deadline) => {
-    const key = deadline.title.trim().toLowerCase();
+  return entries.map((entry) => {
+    const key = entry.title.trim().toLowerCase();
     const count = (seen.get(key) ?? 0) + 1;
     seen.set(key, count);
-    return {
-      ...deadline,
-      id: count === 1 ? deadline.title : `${deadline.title} ${count}`,
-    };
+    return { ...entry, id: count === 1 ? entry.title : `${entry.title} ${count}` };
   });
+}
+
+const ITEM_KEYS: Record<string, keyof TrackerItem> = {
+  kind: "kind",
+  on: "on",
+  pages: "progress",
+  questions: "progress",
+  takes: "takes",
+  where: "where",
+  recording: "recording",
+  for: "for",
+  done: "done",
+};
+
+/** "12 of 24", or "24" for none done yet. */
+function readProgress(value: string): Progress | null {
+  const found = /^(\d+)(?:[ \t]+of[ \t]+(\d+))?$/i.exec(value.trim());
+  if (!found) return null;
+  const total = Number(found[2] ?? found[1]);
+  const done = found[2] === undefined ? 0 : Number(found[1]);
+  return total > 0 ? { done: Math.min(done, total), total } : null;
+}
+
+/** "1 h 35 min", "2 h", "40 min", as minutes. */
+export function readMinutes(value: string): number | null {
+  const found =
+    /^(?:(\d+)[ \t]*h(?:ours?|rs?)?)?[ \t]*(?:(\d+)[ \t]*m(?:in(?:utes?)?)?)?$/i.exec(
+      value.trim(),
+    );
+  if (!found || (found[1] === undefined && found[2] === undefined)) return null;
+  const minutes = Number(found[1] ?? 0) * 60 + Number(found[2] ?? 0);
+  return minutes > 0 ? minutes : null;
+}
+
+/** Minutes as the format writes them: "1 h 35 min". */
+export function writeMinutes(minutes: number): string {
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  if (hours === 0) return `${rest} min`;
+  return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
+}
+
+/** One tracker item from its `###` heading and the lines under it; null when it has no day. */
+function readItem(title: string, lines: string[]): Omit<TrackerItem, "id"> | null {
+  const item: Omit<TrackerItem, "id"> = {
+    title,
+    kind: "reading",
+    on: "",
+    time: null,
+    progress: null,
+    takes: null,
+    where: "",
+    recording: "",
+    for: "",
+    done: null,
+    notes: "",
+    otherLines: [],
+  };
+  let inList = true;
+  const notes: string[] = [];
+  for (const line of lines) {
+    if (inList) {
+      const property = PROPERTY.exec(line);
+      if (property) {
+        const key = ITEM_KEYS[property[1].trim().toLowerCase()];
+        const value = property[2].trim();
+        if (key === "kind") {
+          const kind = value.toLowerCase();
+          item.kind = (ITEM_KINDS as string[]).includes(kind)
+            ? (kind as ItemKind)
+            : "reading";
+        } else if (key === "on") {
+          const [day = "", time = ""] = value.split(/[ \tT]+/);
+          item.on = isDay(day) ? day : "";
+          item.time = TIME.test(time) ? time : null;
+        } else if (key === "progress") item.progress = readProgress(value);
+        else if (key === "takes") item.takes = readMinutes(value);
+        else if (key === "done") item.done = isDay(value) ? value : null;
+        else if (key === "where" || key === "recording" || key === "for")
+          item[key] = value;
+        else item.otherLines.push(line);
+        continue;
+      }
+      if (!line.trim()) continue;
+      inList = false;
+    }
+    notes.push(line);
+  }
+  item.notes = notes.join("\n").trim();
+  return item.on ? item : null;
+}
+
+function writeItem(item: TrackerItem): string {
+  const on = item.time ? `${item.on} ${item.time}` : item.on;
+  const progressKey =
+    item.kind === "reading" ? "Pages" : item.kind === "exercise" ? "Questions" : null;
+  const list = [
+    `- Kind: ${item.kind}`,
+    `- On: ${on}`,
+    ...(progressKey && item.progress
+      ? [`- ${progressKey}: ${item.progress.done} of ${item.progress.total}`]
+      : []),
+    ...(item.takes ? [`- Takes: ${writeMinutes(item.takes)}`] : []),
+    ...(item.where.trim() ? [`- Where: ${item.where.trim()}`] : []),
+    ...(item.recording.trim() ? [`- Recording: ${item.recording.trim()}`] : []),
+    ...(item.for.trim() ? [`- For: ${item.for.trim()}`] : []),
+    ...(item.done ? [`- Done: ${item.done}`] : []),
+    ...item.otherLines,
+  ];
+  const parts = [`### ${item.title.trim()}`, list.join("\n")];
+  if (item.notes.trim()) parts.push(item.notes.trim());
+  return parts.join("\n\n");
+}
+
+/**
+ * The `###` entries of a section, read with `read`; what it can't read is kept
+ * as written, in `others`.
+ */
+function readEntries<T>(
+  lines: string[],
+  read: (title: string, body: string[]) => T | null,
+): { read: T[]; others: string[] } {
+  const found: T[] = [];
+  const others: string[] = [];
+  let heading: string | null = null;
+  let body: string[] = [];
+  const flush = () => {
+    if (heading === null) {
+      if (body.some((line) => line.trim())) others.push(body.join("\n").trim());
+      return;
+    }
+    const entry = read(heading, body);
+    if (entry) found.push(entry);
+    else others.push([`### ${heading}`, ...body].join("\n").trim());
+  };
+  for (const line of lines) {
+    const match = /^###[ \t]+(.*?)[ \t]*$/.exec(line);
+    if (match) {
+      flush();
+      heading = match[1];
+      body = [];
+    } else body.push(line);
+  }
+  flush();
+  return { read: found, others };
 }
 
 /** A course from its file. */
@@ -450,38 +632,37 @@ export function readCourse(path: string, source: string): Course {
   }
 
   const lines = page.markdown.split(/\r?\n/);
-  const start = lines.findIndex((line) => /^##[ \t]+deadlines[ \t]*$/i.test(line));
-  const intro = (start < 0 ? lines : lines.slice(0, start)).join("\n").trim();
-  let end = lines.length;
-  if (start >= 0) {
-    const next = lines.findIndex((line, i) => i > start && /^##[ \t]/.test(line));
-    if (next >= 0) end = next;
-  }
-  const after = start < 0 ? "" : lines.slice(end).join("\n").trim();
+  const first = lines.findIndex((line) => /^##[ \t]/.test(line));
+  const intro = (first < 0 ? lines : lines.slice(0, first)).join("\n").trim();
 
-  const read: Array<Omit<Deadline, "id">> = [];
-  const others: string[] = [];
-  if (start >= 0) {
-    let heading: string | null = null;
-    let body: string[] = [];
-    const flush = () => {
-      if (heading === null) {
-        if (body.some((line) => line.trim())) others.push(body.join("\n").trim());
-        return;
+  let deadlines: Array<Omit<Deadline, "id">> = [];
+  let items: Array<Omit<TrackerItem, "id">> = [];
+  let otherDeadlines: string[] = [];
+  let otherItems: string[] = [];
+  const sections: CourseSection[] = [];
+  if (first >= 0) {
+    const starts = lines.flatMap((line, i) =>
+      i >= first && /^##[ \t]/.test(line) ? [i] : [],
+    );
+    starts.forEach((at, n) => {
+      const body = lines.slice(at + 1, starts[n + 1] ?? lines.length);
+      const name = lines[at]
+        .replace(/^##[ \t]+/, "")
+        .trim()
+        .toLowerCase();
+      if (name === "deadlines" && !sections.some((one) => one.kind === "deadlines")) {
+        ({ read: deadlines, others: otherDeadlines } = readEntries(body, readDeadline));
+        sections.push({ kind: "deadlines" });
+      } else if (
+        name === "tracker" &&
+        !sections.some((one) => one.kind === "tracker")
+      ) {
+        ({ read: items, others: otherItems } = readEntries(body, readItem));
+        sections.push({ kind: "tracker" });
+      } else {
+        sections.push({ kind: "other", text: [lines[at], ...body].join("\n").trim() });
       }
-      const deadline = readDeadline(heading, body);
-      if (deadline) read.push(deadline);
-      else others.push([`### ${heading}`, ...body].join("\n").trim());
-    };
-    for (const line of lines.slice(start + 1, end)) {
-      const found = /^###[ \t]+(.*?)[ \t]*$/.exec(line);
-      if (found) {
-        flush();
-        heading = found[1];
-        body = [];
-      } else body.push(line);
-    }
-    flush();
+    });
   }
 
   return {
@@ -489,11 +670,13 @@ export function readCourse(path: string, source: string): Course {
     title: page.title.trim() || fileTitle(path),
     color,
     periods,
-    deadlines: withIds(read),
+    deadlines: withIds(deadlines),
+    items: withIds(items),
     properties: properties.join("\n"),
     intro,
-    after,
-    otherDeadlines: others.join("\n\n"),
+    sections,
+    otherDeadlines: otherDeadlines.join("\n\n"),
+    otherItems: otherItems.join("\n\n"),
   };
 }
 
@@ -532,19 +715,42 @@ export function writeCourse(course: Course): string {
     ...periods,
     ...(course.properties ? [course.properties] : []),
   ];
-  const sections: string[] = [];
-  if (course.intro) sections.push(course.intro);
-  const deadlines = [
-    "## Deadlines",
-    ...course.deadlines.map(writeDeadline),
-    ...(course.otherDeadlines ? [course.otherDeadlines] : []),
-  ];
-  sections.push(deadlines.join("\n\n"));
-  if (course.after) sections.push(course.after);
+  // Deadlines always has its section; Tracker once it has something, right after Deadlines.
+  const order = [...course.sections];
+  if (!order.some((one) => one.kind === "deadlines"))
+    order.unshift({ kind: "deadlines" });
+  if (
+    (course.items.length > 0 || course.otherItems) &&
+    !order.some((one) => one.kind === "tracker")
+  )
+    order.splice(order.findIndex((one) => one.kind === "deadlines") + 1, 0, {
+      kind: "tracker",
+    });
+  const parts: string[] = [];
+  if (course.intro) parts.push(course.intro);
+  for (const section of order) {
+    if (section.kind === "other") parts.push(section.text);
+    else if (section.kind === "deadlines")
+      parts.push(
+        [
+          "## Deadlines",
+          ...course.deadlines.map(writeDeadline),
+          ...(course.otherDeadlines ? [course.otherDeadlines] : []),
+        ].join("\n\n"),
+      );
+    else
+      parts.push(
+        [
+          "## Tracker",
+          ...course.items.map(writeItem),
+          ...(course.otherItems ? [course.otherItems] : []),
+        ].join("\n\n"),
+      );
+  }
   return `${writePage({
     title: course.title.trim(),
     properties: properties.join("\n"),
-    markdown: sections.join("\n\n"),
+    markdown: parts.join("\n\n"),
   }).trimEnd()}\n`;
 }
 
@@ -561,10 +767,12 @@ export function newCourse(
     color,
     periods,
     deadlines: [],
+    items: [],
     properties: "",
     intro: "",
-    after: "",
+    sections: [],
     otherDeadlines: "",
+    otherItems: "",
   };
 }
 

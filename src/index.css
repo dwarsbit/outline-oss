@@ -220,3 +220,72 @@
 .confirm:has(.year-fields) {
   width: min(32rem, calc(100vw - 2rem));
 }
+
+/* The tracker: a card for each kind, and a row for each item. */
+.tracker-cards {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.tracker-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) minmax(0, 1.2fr) 5.5rem 5.5rem;
+  align-items: center;
+  gap: 12px;
+  padding-inline: 20px;
+}
+.tracker-narrow {
+  display: none;
+}
+
+/* Today: the days on the left, what is coming up beside them. */
+.today {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  align-items: start;
+}
+.today-side {
+  position: sticky;
+  top: 0;
+}
+
+@media (max-width: 1100px) {
+  .tracker-row {
+    grid-template-columns: minmax(0, 1fr) 5.5rem;
+  }
+  .tracker-row .tracker-wide {
+    display: none;
+  }
+  .tracker-narrow {
+    display: flex;
+  }
+  .today {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .today-side {
+    position: static;
+    padding-top: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .tracker-cards {
+    gap: 8px;
+  }
+  .tracker-card {
+    padding: 8px 10px;
+  }
+  .tracker-units {
+    display: none;
+  }
+  .tracker-row {
+    padding-inline: 12px;
+  }
+  .today-main {
+    padding-inline: 16px;
+  }
+  .today-side {
+    padding-inline: 16px;
+  }
+  .today-bar {
+    display: none;
+  }
+}

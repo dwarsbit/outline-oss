@@ -45,9 +45,10 @@ export interface DeadlineFilter {
 export const keyOf = (entry: DatedDeadline) =>
   `${entry.course.path}#${entry.deadline.id}`;
 
-const CHIP =
+export const CHIP =
   "inline-flex h-7 items-center gap-1.5 rounded-full border bg-background px-3 text-xs font-medium hover:bg-muted";
-const CHIP_ON = "border-tint-edge bg-tint-soft text-tint-foreground hover:bg-tint-soft";
+export const CHIP_ON =
+  "border-tint-edge bg-tint-soft text-tint-foreground hover:bg-tint-soft";
 
 /**
  * A year's deadlines: the strip of a period or the year over a list grouped by
@@ -285,7 +286,8 @@ function DeadlineRow({
   );
 }
 
-const PILL = "inline-flex h-5 items-center rounded-[5px] px-1.5 text-2xs font-semibold";
+export const PILL =
+  "inline-flex h-5 items-center rounded-[5px] px-1.5 text-2xs font-semibold";
 
 /** How far a deadline is: handed in, ready, behind its plan, its steps done, or its status. */
 export function StatusCell({ deadline, today }: { deadline: Deadline; today: Day }) {
