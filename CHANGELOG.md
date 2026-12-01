@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1 (unreleased)
+
+- On macOS, the window that opens from the download now shows you where to drag Outline to install it.
+
 ## 0.1.0 (2026-12-01)
 
 The first release of Outline, which plans your degree: what is due **Today**, the **Deadlines** of every course, a **Tracker** for readings, exercises and lectures, and an **Audit** of what to review before an exam. It runs on macOS, Windows, Linux and in the browser, and works with your Scholarkit account.

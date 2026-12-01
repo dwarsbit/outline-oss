@@ -68,6 +68,23 @@
     ],
     "shortDescription": "Plan your courses: deadlines, readings and what to review",
     "longDescription": "Outline plans a term of courses in one place: the deadlines, the readings, exercises and lectures of each week, and the topics to review before an exam.",
-    "copyright": "Copyright (c) 2026 Leon"
+    "copyright": "Copyright (c) 2026 Leon",
+    "macOS": {
+      "dmg": {
+        "background": "dmg/background.tiff",
+        "windowSize": {
+          "width": 660,
+          "height": 400
+        },
+        "appPosition": {
+          "x": 180,
+          "y": 170
+        },
+        "applicationFolderPosition": {
+          "x": 480,
+          "y": 170
+        }
+      }
+    }
   }
 }
