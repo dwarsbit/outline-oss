@@ -8,6 +8,7 @@ import {
 import { toBase64 } from "@scholarkit/editor/lib/project-doc";
 import { t } from "@scholarkit/i18n";
 import type {
+  OutlineFeedResponse,
   OutlineImportRequest,
   OutlineImportResponse,
 } from "@scholarkit/contracts";
@@ -56,4 +57,39 @@ export class OutlineServer extends AccountServer {
   importSyllabus(request: OutlineImportRequest): Promise<OutlineImportResponse> {
     return this.call("POST", "/api/outline/import", { json: request });
   }
+
+  /** A degree's calendar feed for the signed-in person, and whether the plan has it. */
+  feed(project: string): Promise<OutlineFeedResponse> {
+    return this.call("GET", `/api/outline/feed?${new URLSearchParams({ project })}`);
+  }
+
+  /** Turns the feed on or changes it; `reset` makes a new link and ends the old one. */
+  saveFeed(
+    project: string,
+    lectures: boolean,
+    reset = false,
+  ): Promise<OutlineFeedResponse> {
+    return this.call("POST", "/api/outline/feed", {
+      json: { project, lectures, reset },
+    });
+  }
+
+  /** Turns the feed off: its link stops working. */
+  removeFeed(project: string): Promise<OutlineFeedResponse> {
+    return this.call("DELETE", `/api/outline/feed?${new URLSearchParams({ project })}`);
+  }
 }
+
+/** A degree's calendar feed, for Settings. */
+export interface FeedControl {
+  load(): Promise<OutlineFeedResponse>;
+  save(lectures: boolean, reset?: boolean): Promise<OutlineFeedResponse>;
+  remove(): Promise<OutlineFeedResponse>;
+}
+
+/** The feed of one degree on the server. */
+export const feedControl = (server: OutlineServer, project: string): FeedControl => ({
+  load: () => server.feed(project),
+  save: (lectures, reset) => server.saveFeed(project, lectures, reset),
+  remove: () => server.removeFeed(project),
+});

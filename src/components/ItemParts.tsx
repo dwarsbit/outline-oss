@@ -1,8 +1,15 @@
-import { BookOpen, PencilLine, Presentation, RotateCcw } from "lucide-react";
+import {
+  BookMarked,
+  BookOpen,
+  PencilLine,
+  Presentation,
+  RotateCcw,
+} from "lucide-react";
 import { BUTTON, PRIMARY_BUTTON } from "@scholarkit/editor/components/Dialog";
 import { cn } from "@scholarkit/editor/lib/cn";
 import { formatDate, t, tn } from "@scholarkit/i18n";
 import { duration, progressLabel, weekday } from "@/lib/labels";
+import { binderStatusLabel, openInBinder, useBinderState } from "@/lib/binder-links";
 import type { DatedItem } from "@/lib/tracker";
 import { dateOf, type Day, type ItemKind, type TrackerItem } from "@/lib/year";
 
@@ -153,5 +160,42 @@ export function SlippedBanner({
         </button>
       </span>
     </div>
+  );
+}
+
+/** A reading's Binder item: how far it is there, and a click opens it in Binder. */
+export function BinderChip({
+  item,
+  className,
+}: {
+  item: TrackerItem;
+  className?: string;
+}) {
+  const state = useBinderState(item.binder);
+  const ref = item.binder;
+  if (!ref) return null;
+  const label =
+    state?.state === "missing"
+      ? t("Not in Binder now")
+      : state?.work?.status
+        ? binderStatusLabel(state.work.status)
+        : t("In Binder");
+  return (
+    <button
+      type="button"
+      onClick={(event) => {
+        event.stopPropagation();
+        openInBinder(ref, state?.work);
+      }}
+      title={t("Open in Binder")}
+      aria-label={t("Open in Binder: {status}", { status: label })}
+      className={cn(
+        "inline-flex h-5 flex-none items-center gap-1 rounded-[5px] bg-[var(--binder-soft)] px-1.5 text-2xs font-semibold whitespace-nowrap text-[var(--binder)] hover:underline",
+        className,
+      )}
+    >
+      <BookMarked className="size-3" aria-hidden />
+      {label}
+    </button>
   );
 }

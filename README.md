@@ -36,12 +36,17 @@ warns you about busy weeks.
 **Audit** shows the topics of each course with how sure you are of each
 one, from your scores and how you rate yourself, so you know what to
 review before an exam. With Plus or Pro, **Quiz me** has the assistant
-write a few questions on a topic.
+write a few questions on a topic, or draft the plan of steps towards a
+deadline. A reading can be an item in
+[Binder](https://github.com/dwarsbit/binder-oss), and the tracker shows how
+far you are with it there.
 
 **Import a syllabus** fills a course from its guide: a calendar file (.ics)
 from your learning platform on every plan, or with Plus or Pro a PDF or a
 link to the course page, which the assistant reads. You tick what to add
-before anything is added.
+before anything is added. With Plus or Pro, a calendar feed puts your
+deadlines, and your lectures if you like, in Google Calendar, Apple Calendar
+or Outlook.
 
 Outline is for macOS, Windows and Linux, and for the browser with a free
 Scholarkit account. It is open source and part of the Polemic kit, with
@@ -55,8 +60,8 @@ On the desktop, a degree is a folder of Markdown files on your computer
 is kept in your Scholarkit account.
 
 Outline is in early development. This build has degrees, their years and
-courses, **Today**, **Deadlines**, **Tracker**, **Audit** and syllabus
-import. A calendar feed and readings in Binder come next.
+courses, **Today**, **Deadlines**, **Tracker**, **Audit**, syllabus
+import, the calendar feed, readings in Binder and drafted plans.
 
 ## Develop
 

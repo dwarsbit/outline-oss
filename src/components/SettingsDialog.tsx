@@ -1,4 +1,10 @@
-import { Palette, RefreshCw, SlidersHorizontal, UserRound } from "lucide-react";
+import {
+  CalendarSync,
+  Palette,
+  RefreshCw,
+  SlidersHorizontal,
+  UserRound,
+} from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { t } from "@scholarkit/i18n";
 import { isDesktop } from "@scholarkit/editor/lib/platform";
@@ -13,8 +19,10 @@ import {
 import { UpdatesSettings } from "@scholarkit/updates/components/UpdatesSettings";
 import { languageCodes } from "@/lib/languages";
 import { reportsBuiltIn } from "@/lib/monitoring";
+import type { FeedControl } from "@/lib/server";
 import { updater } from "@/lib/updates";
 import { ErrorReportSettings } from "./ErrorReportSettings";
+import { FeedSettings } from "./FeedSettings";
 import { LanguageSettings } from "./LanguageSettings";
 import { Mark } from "./Mark";
 
@@ -23,12 +31,15 @@ export function SettingsDialog({
   onClose,
   theme,
   accountCard,
+  feed,
 }: {
   onClose: () => void;
   /** Light, dark or the system's, kept on this device. */
   theme: Theme;
   /** The Account section's content: the account's card, or signing in. None in the demo. */
   accountCard?: ReactNode;
+  /** The degree's calendar feed: only for a degree in the account. */
+  feed?: FeedControl;
 }) {
   const [section, setSection] = useState("general");
   const mode = useTheme(theme);
@@ -85,6 +96,29 @@ export function SettingsDialog({
               after: <ThemeTiles value={mode} onChange={theme.set} />,
             },
           ],
+        },
+      ],
+    },
+    {
+      id: "calendar",
+      hidden: !feed,
+      label: t("Calendar"),
+      icon: <CalendarSync />,
+      intro: t("This degree in the calendar app you already use."),
+      cards: [
+        {
+          title: t("Calendar feed"),
+          rows: [
+            {
+              id: "calendar-feed",
+              label: t("Calendar feed"),
+              keywords: t(
+                "calendar feed ics ical google apple outlook subscribe deadlines lectures link",
+              ),
+              control: null,
+            },
+          ],
+          content: feed ? <FeedSettings feed={feed} /> : null,
         },
       ],
     },

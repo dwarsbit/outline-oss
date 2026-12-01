@@ -15,6 +15,10 @@ import { NewDegree } from "@/components/NewDegree";
 import { desktopStore } from "@/lib/store";
 import { OutlineServer, desktopTransport, type Account } from "@/lib/server";
 import { quizTurn } from "@/lib/quiz";
+import {
+  accountBinderSource,
+  setBinderSource,
+} from "@scholarkit/editor/references/binders";
 
 const server = new OutlineServer(desktopTransport);
 /** Our model, for Quiz me. */
@@ -235,6 +239,13 @@ export function Desktop() {
   useEffect(() => {
     invoke<boolean>("account_signed_in").then(setSignedIn, () => setSignedIn(false));
   }, []);
+
+  // Readings linked to Binder items ask the account's binders how far each is.
+  const linked = account !== null;
+  useEffect(() => {
+    setBinderSource(linked ? accountBinderSource(server, openAccountPage) : null);
+    return () => setBinderSource(null);
+  }, [linked]);
 
   useEffect(() => {
     if (!signedIn) return;

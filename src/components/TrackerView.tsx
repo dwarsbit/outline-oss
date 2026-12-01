@@ -20,6 +20,7 @@ import {
 import { CHIP, CHIP_ON, PILL } from "./DeadlinesView";
 import {
   Bar,
+  BinderChip,
   DoneBox,
   ITEM_ICONS,
   itemKey,
@@ -318,6 +319,7 @@ function ItemRow({
       >
         {progress}
         <span className="truncate">{progressText(item)}</span>
+        <BinderChip item={item} />
         {link && (
           <a
             href={link}

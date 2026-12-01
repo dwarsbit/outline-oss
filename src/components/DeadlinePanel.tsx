@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { Check, Pencil, Plus, Trash2, X } from "lucide-react";
+import { Check, Pencil, Plus, Sparkles, Trash2, X } from "lucide-react";
 import { BUTTON } from "@scholarkit/editor/components/Dialog";
 import { cn } from "@scholarkit/editor/lib/cn";
 import { t } from "@scholarkit/i18n";
 import { courseColor, kindLabel, longDay, monthDay, statusLabel } from "@/lib/labels";
+import { canDraft } from "@/lib/plan";
 import { isDay, type Course, type Day, type Deadline, type Step } from "@/lib/year";
 import { BOX } from "./Forms";
 
@@ -19,6 +20,7 @@ export function DeadlinePanel({
   onEdit,
   onRemove,
   onChange,
+  onDraft,
 }: {
   course: Course;
   deadline: Deadline;
@@ -27,6 +29,8 @@ export function DeadlinePanel({
   onEdit: () => void;
   onRemove: () => void;
   onChange: (change: (deadline: Deadline) => Deadline) => void;
+  /** Has the assistant draft the plan's steps. */
+  onDraft?: () => void;
 }) {
   const handedIn = deadline.status === "handed-in";
   const setSteps = (change: (steps: Step[]) => Step[]) =>
@@ -105,7 +109,19 @@ export function DeadlinePanel({
       </div>
 
       <section className="px-5 pt-4 pb-5">
-        <h3 className="text-[13px] font-semibold">{t("Work-back plan")}</h3>
+        <div className="flex items-center gap-2">
+          <h3 className="flex-1 text-[13px] font-semibold">{t("Work-back plan")}</h3>
+          {onDraft && canDraft(deadline, today) && (
+            <button
+              type="button"
+              onClick={onDraft}
+              className="inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-xs font-medium text-tint-foreground hover:bg-tint-soft"
+            >
+              <Sparkles className="size-3.5" aria-hidden />
+              {deadline.steps.length === 0 ? t("Draft a plan") : t("Draft more steps")}
+            </button>
+          )}
+        </div>
         <p className="mt-0.5 text-xs text-muted-foreground">
           {deadline.steps.length === 0
             ? t("Break the work into steps, each with the day it should be done by.")

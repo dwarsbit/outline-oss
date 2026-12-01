@@ -38,6 +38,7 @@ import { ImportDialog, type Importer } from "@/components/ImportDialog";
 import { ItemDialog } from "@/components/ItemDialog";
 import { itemKey, SlippedBanner } from "@/components/ItemParts";
 import { Mark } from "@/components/Mark";
+import { PlanDialog } from "@/components/PlanDialog";
 import { QuizDialog } from "@/components/QuizDialog";
 import { ScoreDialog, TopicDialog } from "@/components/TopicDialog";
 import { gapText, TopicPanel } from "@/components/TopicPanel";
@@ -57,6 +58,8 @@ import {
   type DatedItem,
 } from "@/lib/tracker";
 import { theme } from "@/lib/theme";
+import { BinderStates, useBinderStates } from "@/lib/binder-links";
+import type { FeedControl } from "@/lib/server";
 import { useDegree, type OpenDegree } from "@/lib/use-degree";
 import {
   addDays,
@@ -122,6 +125,7 @@ type Dialog =
   | { kind: "remove-course"; path: string }
   | { kind: "remove-year"; folder: string }
   | { kind: "import" }
+  | { kind: "plan"; course: string; id: string }
   | { kind: "settings" };
 
 /**
@@ -139,6 +143,7 @@ export default function App({
   accountSettings,
   ask,
   read,
+  feed,
   today: fixedToday,
 }: {
   store: DegreeStore;
@@ -156,6 +161,8 @@ export default function App({
   ask?: SendTurn;
   /** Our server, for reading a syllabus. None in the demo, which imports calendars only. */
   read?: Importer;
+  /** The degree's calendar feed: only for a degree in the account. */
+  feed?: FeedControl;
   /** The day it is; the computer's today by default. */
   today?: Day;
 }) {
@@ -189,6 +196,7 @@ export default function App({
     [degree.pages, year],
   );
   const all = useMemo(() => deadlinesOf(courses), [courses]);
+  const binderStates = useBinderStates(courses);
   const items = useMemo(() => itemsOf(courses), [courses]);
   const thisMonday = mondayOf(today);
   const shownMonday = trackerWeek ?? thisMonday;
@@ -588,6 +596,13 @@ export default function App({
                 id: selectedEntry.deadline.id,
               })
             }
+            onDraft={() =>
+              setDialog({
+                kind: "plan",
+                course: selectedEntry.course.path,
+                id: selectedEntry.deadline.id,
+              })
+            }
             onChange={(change) =>
               degree.changeDeadline(
                 selectedEntry.course.path,
@@ -611,519 +626,548 @@ export default function App({
       : undefined;
 
   return (
-    <div className={cn("app", navOpen && "nav-open")}>
-      <aside className="sidebar" aria-label={t("Degree")}>
-        <div
-          className="sidebar-head flex h-11 flex-none items-center gap-1 px-2 text-sm font-semibold"
-          onPointerDown={dragWindow}
-        >
-          <HomeMark
-            href={homeHref}
-            onClick={onHome}
-            label={homeLabel ?? t("Scholarkit home")}
+    <BinderStates.Provider value={binderStates}>
+      <div className={cn("app", navOpen && "nav-open")}>
+        <aside className="sidebar" aria-label={t("Degree")}>
+          <div
+            className="sidebar-head flex h-11 flex-none items-center gap-1 px-2 text-sm font-semibold"
+            onPointerDown={dragWindow}
           >
-            <Mark className="size-[22px]" />
-          </HomeMark>
-          <span className="min-w-0 flex-1 truncate">{name}</span>
-        </div>
+            <HomeMark
+              href={homeHref}
+              onClick={onHome}
+              label={homeLabel ?? t("Scholarkit home")}
+            >
+              <Mark className="size-[22px]" />
+            </HomeMark>
+            <span className="min-w-0 flex-1 truncate">{name}</span>
+          </div>
 
-        {year && (
-          <YearCard
-            years={degree.years}
-            year={year}
-            today={today}
-            onSwitch={switchYear}
-            onEdit={() => setDialog({ kind: "year", folder: year.folder })}
-            onAdd={() => setDialog({ kind: "year" })}
-          />
-        )}
+          {year && (
+            <YearCard
+              years={degree.years}
+              year={year}
+              today={today}
+              onSwitch={switchYear}
+              onEdit={() => setDialog({ kind: "year", folder: year.folder })}
+              onAdd={() => setDialog({ kind: "year" })}
+            />
+          )}
 
-        {year && (
-          <button
-            type="button"
-            onClick={() => {
-              setNavOpen(false);
-              add();
-            }}
-            className="mx-0.5 mt-2 flex h-8 flex-none items-center gap-2 rounded-md border bg-card px-2.5 text-xs font-medium shadow-[0_1px_2px_oklch(14.5%_0.008_326/5%)] hover:bg-muted"
-          >
-            <Plus className={ICON} aria-hidden />
-            <span className="flex-1 text-left">{addLabel}</span>
-            <kbd className="font-sans text-2xs text-muted-foreground">
-              {t("Cmd/Ctrl + N")}
-            </kbd>
-          </button>
-        )}
-
-        <nav aria-label={t("Views")} className="mt-2 flex flex-none flex-col gap-px">
-          {allViews.map((entry) => (
-            <NavRow
-              key={entry.id}
-              icon={<entry.icon className={ICON} aria-hidden />}
-              label={entry.label}
-              count={
-                entry.id === "deadlines" && soon > 0
-                  ? soon
-                  : entry.id === "tracker" && openThisWeek > 0
-                    ? openThisWeek
-                    : entry.id === "audit" && spots.length > 0
-                      ? spots.length
-                      : undefined
-              }
-              active={entry.id === view}
+          {year && (
+            <button
+              type="button"
               onClick={() => {
-                setView(entry.id);
                 setNavOpen(false);
+                add();
+              }}
+              className="mx-0.5 mt-2 flex h-8 flex-none items-center gap-2 rounded-md border bg-card px-2.5 text-xs font-medium shadow-[0_1px_2px_oklch(14.5%_0.008_326/5%)] hover:bg-muted"
+            >
+              <Plus className={ICON} aria-hidden />
+              <span className="flex-1 text-left">{addLabel}</span>
+              <kbd className="font-sans text-2xs text-muted-foreground">
+                {t("Cmd/Ctrl + N")}
+              </kbd>
+            </button>
+          )}
+
+          <nav aria-label={t("Views")} className="mt-2 flex flex-none flex-col gap-px">
+            {allViews.map((entry) => (
+              <NavRow
+                key={entry.id}
+                icon={<entry.icon className={ICON} aria-hidden />}
+                label={entry.label}
+                count={
+                  entry.id === "deadlines" && soon > 0
+                    ? soon
+                    : entry.id === "tracker" && openThisWeek > 0
+                      ? openThisWeek
+                      : entry.id === "audit" && spots.length > 0
+                        ? spots.length
+                        : undefined
+                }
+                active={entry.id === view}
+                onClick={() => {
+                  setView(entry.id);
+                  setNavOpen(false);
+                }}
+              />
+            ))}
+          </nav>
+
+          {year && (
+            <CourseList
+              year={year}
+              courses={courses}
+              period={period ?? periodOn(year, today)}
+              filtered={view === "audit" ? (audited?.path ?? null) : filter.course}
+              onFilter={(path) => {
+                if (view === "audit") {
+                  setNavOpen(false);
+                  setAuditCourse(path);
+                  setTopicId(null);
+                  return;
+                }
+                if (view !== "tracker") setView("deadlines");
+                setNavOpen(false);
+                setFilter((current) => ({
+                  ...current,
+                  course: current.course === path ? null : path,
+                }));
+              }}
+              onAdd={() => setDialog({ kind: "course" })}
+              onEdit={(path) => setDialog({ kind: "course", path })}
+            />
+          )}
+
+          <div className="mt-auto flex-none border-t pt-1">
+            <p
+              role="status"
+              className={cn(
+                "flex items-center gap-1.5 truncate px-2 py-1 text-2xs",
+                status.warn ? "text-destructive" : "text-muted-foreground",
+              )}
+            >
+              <span
+                className={cn(
+                  "size-1.5 flex-none rounded-full",
+                  status.warn ? "bg-destructive" : "bg-success",
+                )}
+              />
+              {status.text}
+            </p>
+            {year && (
+              <NavRow
+                icon={<FileUp className={ICON} aria-hidden />}
+                label={t("Import a syllabus…")}
+                onClick={() => {
+                  setNavOpen(false);
+                  setDialog({ kind: "import" });
+                }}
+              />
+            )}
+            <NavRow
+              icon={<Settings className={ICON} aria-hidden />}
+              label={t("Settings")}
+              onClick={() => {
+                setNavOpen(false);
+                setDialog({ kind: "settings" });
               }}
             />
-          ))}
-        </nav>
+          </div>
+        </aside>
+        <div className="scrim" onClick={() => setNavOpen(false)} />
 
-        {year && (
-          <CourseList
+        <main className="relative flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[10px] bg-card shadow-[0_1px_2px_oklch(14.5%_0.008_326/5%),0_0_0_1px_var(--border)]">
+          <header
+            className="flex h-11 flex-none items-center gap-2 border-b px-3 text-xs"
+            onPointerDown={dragWindow}
+          >
+            <button
+              type="button"
+              className="menu-button"
+              aria-label={t("Show the sidebar")}
+              onClick={() => setNavOpen(true)}
+            >
+              <PanelLeft className="size-4" aria-hidden />
+            </button>
+            <h1 className="truncate text-sm font-semibold">{shown.label}</h1>
+            {view === "today" && (
+              <span className="truncate text-muted-foreground">{longDay(today)}</span>
+            )}
+            {view === "deadlines" && year && all.length > 0 && (
+              <span className="truncate text-muted-foreground">
+                {tn(all.length, "{count} this year", "{count} this year")}
+                {", "}
+                {tn(
+                  all.filter((entry) => entry.deadline.status === "handed-in").length,
+                  "{count} handed in",
+                  "{count} handed in",
+                )}
+              </span>
+            )}
+            {view === "audit" && audited && (
+              <Select
+                value={audited.path}
+                onChange={(path) => {
+                  setAuditCourse(path);
+                  setTopicId(null);
+                }}
+                aria-label={t("Course")}
+                className="h-7 max-w-56 min-w-0"
+                options={courses.map((course) => ({
+                  value: course.path,
+                  label: course.title,
+                  icon: (
+                    <span
+                      className="size-2 rounded-full"
+                      style={{ background: courseColor(course.color) }}
+                    />
+                  ),
+                }))}
+              />
+            )}
+            <span className="flex-1" />
+            {view === "audit" && audited && quizTopic && (
+              <button
+                type="button"
+                className={cn(BUTTON, "inline-flex h-7 items-center gap-1.5")}
+                onClick={() =>
+                  setDialog({ kind: "quiz", course: audited.path, id: quizTopic.id })
+                }
+                title={t("Quiz me on {topic}", { topic: quizTopic.title })}
+              >
+                <Sparkles className="size-3.5" aria-hidden />
+                {t("Quiz me")}
+              </button>
+            )}
+            {year && courses.length > 0 && (
+              <button
+                type="button"
+                className={cn(HEADER_BUTTON, "header-add")}
+                onClick={add}
+                title={t("{action} (Cmd/Ctrl + N)", { action: addLabel })}
+              >
+                <Plus className="size-3.5" aria-hidden />
+                {addLabel}
+              </button>
+            )}
+            {account}
+          </header>
+          {body}
+        </main>
+
+        {dialog?.kind === "settings" && (
+          <SettingsDialog
+            theme={theme}
+            accountCard={accountSettings}
+            feed={feed}
+            onClose={() => setDialog(null)}
+          />
+        )}
+        {dialog?.kind === "deadline" && year && (
+          <DeadlineDialog
+            courses={courses}
+            course={dialog.course}
+            deadline={
+              dialog.id
+                ? courses
+                    .find((course) => course.path === dialog.course)
+                    ?.deadlines.find((deadline) => deadline.id === dialog.id)
+                : undefined
+            }
+            today={today}
+            onClose={() => setDialog(null)}
+            onSave={(path, draft) => {
+              const id = degree.saveDeadline(path, draft, dialog.course);
+              if (id) setSelected(`${path}#${id}`);
+              setDialog(null);
+            }}
+          />
+        )}
+        {dialog?.kind === "item" && year && (
+          <ItemDialog
+            courses={courses}
+            course={dialog.course}
+            item={
+              dialog.id
+                ? courses
+                    .find((course) => course.path === dialog.course)
+                    ?.items.find((item) => item.id === dialog.id)
+                : undefined
+            }
+            day={dialog.day}
+            kind={dialog.itemKind}
+            onClose={() => setDialog(null)}
+            onSave={(path, drafts) => {
+              degree.saveItems(path, drafts, dialog.course);
+              setDialog(null);
+            }}
+            extra={
+              dialog.id && (
+                <button
+                  type="button"
+                  className="h-8 rounded-md px-2 text-[13px] font-medium text-destructive hover:bg-destructive/10"
+                  onClick={() =>
+                    setDialog({
+                      kind: "remove-item",
+                      course: dialog.course,
+                      id: dialog.id!,
+                    })
+                  }
+                >
+                  {t("Delete")}
+                </button>
+              )
+            }
+          />
+        )}
+        {dialog?.kind === "remove-item" && (
+          <ConfirmDialog
+            title={t("Delete {name}?", { name: dialog.id })}
+            body={t("It is deleted from the tracker.")}
+            confirmLabel={t("Delete")}
+            onCancel={() => setDialog(null)}
+            onConfirm={() => {
+              degree.removeItem(dialog.course, dialog.id);
+              setDialog(null);
+            }}
+          />
+        )}
+        {dialog?.kind === "topic" && courses.some((c) => c.path === dialog.course) && (
+          <TopicDialog
+            course={courses.find((course) => course.path === dialog.course)!}
+            topic={
+              dialog.id
+                ? courses
+                    .find((course) => course.path === dialog.course)
+                    ?.topics.find((one) => one.id === dialog.id)
+                : undefined
+            }
+            onClose={() => setDialog(null)}
+            onSave={(draft) => {
+              const id = degree.saveTopic(dialog.course, draft);
+              if (id) {
+                setAuditCourse(dialog.course);
+                setTopicId(id);
+              }
+              setDialog(null);
+            }}
+            extra={
+              dialog.id && (
+                <button
+                  type="button"
+                  className="h-8 rounded-md px-2 text-[13px] font-medium text-destructive hover:bg-destructive/10"
+                  onClick={() =>
+                    setDialog({
+                      kind: "remove-topic",
+                      course: dialog.course,
+                      id: dialog.id!,
+                    })
+                  }
+                >
+                  {t("Delete")}
+                </button>
+              )
+            }
+          />
+        )}
+        {dialog?.kind === "remove-topic" && (
+          <ConfirmDialog
+            title={t("Delete {name}?", { name: dialog.id })}
+            body={t("The topic and its checks are deleted.")}
+            confirmLabel={t("Delete")}
+            onCancel={() => setDialog(null)}
+            onConfirm={() => {
+              degree.removeTopic(dialog.course, dialog.id);
+              setTopicId(null);
+              setDialog(null);
+            }}
+          />
+        )}
+        {dialog?.kind === "plan" &&
+          (() => {
+            const course = courses.find((one) => one.path === dialog.course);
+            const found = course?.deadlines.find((one) => one.id === dialog.id);
+            if (!course || !found) return null;
+            return (
+              <PlanDialog
+                course={course}
+                deadline={found}
+                others={all}
+                today={today}
+                send={ask}
+                onClose={() => setDialog(null)}
+                onSave={(steps) => {
+                  degree.changeDeadline(course.path, found.id, (current) => ({
+                    ...current,
+                    steps: [...current.steps, ...steps].sort((a, b) =>
+                      (a.by ?? "9999").localeCompare(b.by ?? "9999"),
+                    ),
+                  }));
+                  setDialog(null);
+                }}
+              />
+            );
+          })()}
+        {dialog?.kind === "import" && year && (
+          <ImportDialog
             year={year}
             courses={courses}
-            period={period ?? periodOn(year, today)}
-            filtered={view === "audit" ? (audited?.path ?? null) : filter.course}
-            onFilter={(path) => {
-              if (view === "audit") {
-                setNavOpen(false);
-                setAuditCourse(path);
-                setTopicId(null);
-                return;
-              }
-              if (view !== "tracker") setView("deadlines");
-              setNavOpen(false);
-              setFilter((current) => ({
-                ...current,
-                course: current.course === path ? null : path,
-              }));
+            course={filter.course}
+            today={today}
+            read={read}
+            onClose={() => setDialog(null)}
+            onAdd={(target, rows) => {
+              const path =
+                target.kind === "course"
+                  ? target.path
+                  : degree.addCourse(
+                      year.folder,
+                      target.title,
+                      nextColor(courses),
+                      target.periods,
+                    );
+              degree.importInto(path, rows);
+              setDialog(null);
+              // Show what was added: its deadlines, else its tracker, else its topics.
+              const added = new Set(
+                rows.filter((row) => row.include).map((row) => row.tab),
+              );
+              setFilter((current) => ({ ...current, course: path }));
+              setSelected(null);
+              setAuditCourse(path);
+              setTopicId(null);
+              setView(
+                added.has("deadlines")
+                  ? "deadlines"
+                  : added.has("readings") || added.has("lectures")
+                    ? "tracker"
+                    : "audit",
+              );
             }}
-            onAdd={() => setDialog({ kind: "course" })}
-            onEdit={(path) => setDialog({ kind: "course", path })}
           />
         )}
-
-        <div className="mt-auto flex-none border-t pt-1">
-          <p
-            role="status"
-            className={cn(
-              "flex items-center gap-1.5 truncate px-2 py-1 text-2xs",
-              status.warn ? "text-destructive" : "text-muted-foreground",
-            )}
-          >
-            <span
-              className={cn(
-                "size-1.5 flex-none rounded-full",
-                status.warn ? "bg-destructive" : "bg-success",
-              )}
-            />
-            {status.text}
-          </p>
-          {year && (
-            <NavRow
-              icon={<FileUp className={ICON} aria-hidden />}
-              label={t("Import a syllabus…")}
-              onClick={() => {
-                setNavOpen(false);
-                setDialog({ kind: "import" });
-              }}
-            />
-          )}
-          <NavRow
-            icon={<Settings className={ICON} aria-hidden />}
-            label={t("Settings")}
-            onClick={() => {
-              setNavOpen(false);
-              setDialog({ kind: "settings" });
+        {(dialog?.kind === "score" || dialog?.kind === "quiz") &&
+          (() => {
+            const course = courses.find((one) => one.path === dialog.course);
+            const found = course?.topics.find((one) => one.id === dialog.id);
+            if (!course || !found) return null;
+            const addCheck = (check: Check) =>
+              degree.changeTopic(course.path, found.id, (current) => ({
+                ...current,
+                checks: [...current.checks, check],
+              }));
+            return dialog.kind === "score" ? (
+              <ScoreDialog
+                topic={found}
+                today={today}
+                onClose={() => setDialog(null)}
+                onSave={(check) => {
+                  addCheck(check);
+                  setDialog(null);
+                }}
+              />
+            ) : (
+              <QuizDialog
+                course={course}
+                topic={found}
+                today={today}
+                send={ask}
+                onClose={() => setDialog(null)}
+                onSave={addCheck}
+              />
+            );
+          })()}
+        {dialog?.kind === "course" && year && (
+          <CourseDialog
+            title={editingCourse ? t("Edit course") : t("New course")}
+            label={editingCourse ? t("Save") : t("Add course")}
+            initial={
+              editingCourse ?? {
+                title: "",
+                color: nextColor(courses),
+                periods: period ? { from: period.name, to: period.name } : null,
+              }
+            }
+            periods={year.periods.map((one) => one.name)}
+            onClose={() => setDialog(null)}
+            onSave={(title, color, periods) => {
+              if (editingCourse)
+                degree.editCourse(editingCourse.path, title, color, periods);
+              else degree.addCourse(year.folder, title, color, periods);
+              setDialog(null);
+            }}
+            extra={
+              editingCourse && (
+                <button
+                  type="button"
+                  className="h-8 rounded-md px-2 text-[13px] font-medium text-destructive hover:bg-destructive/10"
+                  onClick={() =>
+                    setDialog({ kind: "remove-course", path: editingCourse.path })
+                  }
+                >
+                  {t("Delete course")}
+                </button>
+              )
+            }
+          />
+        )}
+        {dialog?.kind === "year" && (
+          <YearDialog
+            year={editingYear}
+            onClose={() => setDialog(null)}
+            onSave={(saved, renames) => {
+              if (editingYear) {
+                degree.editYear({ ...saved, folder: editingYear.folder }, renames);
+                setChosenScope(null);
+              } else switchYear(degree.addYear(saved));
+              setDialog(null);
+            }}
+            extra={
+              editingYear &&
+              degree.years.length > 1 && (
+                <button
+                  type="button"
+                  className="h-8 rounded-md px-2 text-[13px] font-medium text-destructive hover:bg-destructive/10"
+                  onClick={() =>
+                    setDialog({ kind: "remove-year", folder: editingYear.folder })
+                  }
+                >
+                  {t("Delete year")}
+                </button>
+              )
+            }
+          />
+        )}
+        {dialog?.kind === "remove-deadline" && (
+          <ConfirmDialog
+            title={t("Delete {name}?", { name: dialog.id })}
+            body={t("The deadline and its plan are deleted.")}
+            confirmLabel={t("Delete")}
+            onCancel={() => setDialog(null)}
+            onConfirm={() => {
+              degree.removeDeadline(dialog.course, dialog.id);
+              setSelected(null);
+              setDialog(null);
             }}
           />
-        </div>
-      </aside>
-      <div className="scrim" onClick={() => setNavOpen(false)} />
-
-      <main className="relative flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[10px] bg-card shadow-[0_1px_2px_oklch(14.5%_0.008_326/5%),0_0_0_1px_var(--border)]">
-        <header
-          className="flex h-11 flex-none items-center gap-2 border-b px-3 text-xs"
-          onPointerDown={dragWindow}
-        >
-          <button
-            type="button"
-            className="menu-button"
-            aria-label={t("Show the sidebar")}
-            onClick={() => setNavOpen(true)}
-          >
-            <PanelLeft className="size-4" aria-hidden />
-          </button>
-          <h1 className="truncate text-sm font-semibold">{shown.label}</h1>
-          {view === "today" && (
-            <span className="truncate text-muted-foreground">{longDay(today)}</span>
-          )}
-          {view === "deadlines" && year && all.length > 0 && (
-            <span className="truncate text-muted-foreground">
-              {tn(all.length, "{count} this year", "{count} this year")}
-              {", "}
-              {tn(
-                all.filter((entry) => entry.deadline.status === "handed-in").length,
-                "{count} handed in",
-                "{count} handed in",
-              )}
-            </span>
-          )}
-          {view === "audit" && audited && (
-            <Select
-              value={audited.path}
-              onChange={(path) => {
-                setAuditCourse(path);
-                setTopicId(null);
-              }}
-              aria-label={t("Course")}
-              className="h-7 max-w-56 min-w-0"
-              options={courses.map((course) => ({
-                value: course.path,
-                label: course.title,
-                icon: (
-                  <span
-                    className="size-2 rounded-full"
-                    style={{ background: courseColor(course.color) }}
-                  />
-                ),
-              }))}
-            />
-          )}
-          <span className="flex-1" />
-          {view === "audit" && audited && quizTopic && (
-            <button
-              type="button"
-              className={cn(BUTTON, "inline-flex h-7 items-center gap-1.5")}
-              onClick={() =>
-                setDialog({ kind: "quiz", course: audited.path, id: quizTopic.id })
-              }
-              title={t("Quiz me on {topic}", { topic: quizTopic.title })}
-            >
-              <Sparkles className="size-3.5" aria-hidden />
-              {t("Quiz me")}
-            </button>
-          )}
-          {year && courses.length > 0 && (
-            <button
-              type="button"
-              className={cn(HEADER_BUTTON, "header-add")}
-              onClick={add}
-              title={t("{action} (Cmd/Ctrl + N)", { action: addLabel })}
-            >
-              <Plus className="size-3.5" aria-hidden />
-              {addLabel}
-            </button>
-          )}
-          {account}
-        </header>
-        {body}
-      </main>
-
-      {dialog?.kind === "settings" && (
-        <SettingsDialog
-          theme={theme}
-          accountCard={accountSettings}
-          onClose={() => setDialog(null)}
-        />
-      )}
-      {dialog?.kind === "deadline" && year && (
-        <DeadlineDialog
-          courses={courses}
-          course={dialog.course}
-          deadline={
-            dialog.id
-              ? courses
-                  .find((course) => course.path === dialog.course)
-                  ?.deadlines.find((deadline) => deadline.id === dialog.id)
-              : undefined
-          }
-          today={today}
-          onClose={() => setDialog(null)}
-          onSave={(path, draft) => {
-            const id = degree.saveDeadline(path, draft, dialog.course);
-            if (id) setSelected(`${path}#${id}`);
-            setDialog(null);
-          }}
-        />
-      )}
-      {dialog?.kind === "item" && year && (
-        <ItemDialog
-          courses={courses}
-          course={dialog.course}
-          item={
-            dialog.id
-              ? courses
-                  .find((course) => course.path === dialog.course)
-                  ?.items.find((item) => item.id === dialog.id)
-              : undefined
-          }
-          day={dialog.day}
-          kind={dialog.itemKind}
-          onClose={() => setDialog(null)}
-          onSave={(path, drafts) => {
-            degree.saveItems(path, drafts, dialog.course);
-            setDialog(null);
-          }}
-          extra={
-            dialog.id && (
-              <button
-                type="button"
-                className="h-8 rounded-md px-2 text-[13px] font-medium text-destructive hover:bg-destructive/10"
-                onClick={() =>
-                  setDialog({
-                    kind: "remove-item",
-                    course: dialog.course,
-                    id: dialog.id!,
-                  })
-                }
-              >
-                {t("Delete")}
-              </button>
-            )
-          }
-        />
-      )}
-      {dialog?.kind === "remove-item" && (
-        <ConfirmDialog
-          title={t("Delete {name}?", { name: dialog.id })}
-          body={t("It is deleted from the tracker.")}
-          confirmLabel={t("Delete")}
-          onCancel={() => setDialog(null)}
-          onConfirm={() => {
-            degree.removeItem(dialog.course, dialog.id);
-            setDialog(null);
-          }}
-        />
-      )}
-      {dialog?.kind === "topic" && courses.some((c) => c.path === dialog.course) && (
-        <TopicDialog
-          course={courses.find((course) => course.path === dialog.course)!}
-          topic={
-            dialog.id
-              ? courses
-                  .find((course) => course.path === dialog.course)
-                  ?.topics.find((one) => one.id === dialog.id)
-              : undefined
-          }
-          onClose={() => setDialog(null)}
-          onSave={(draft) => {
-            const id = degree.saveTopic(dialog.course, draft);
-            if (id) {
-              setAuditCourse(dialog.course);
-              setTopicId(id);
-            }
-            setDialog(null);
-          }}
-          extra={
-            dialog.id && (
-              <button
-                type="button"
-                className="h-8 rounded-md px-2 text-[13px] font-medium text-destructive hover:bg-destructive/10"
-                onClick={() =>
-                  setDialog({
-                    kind: "remove-topic",
-                    course: dialog.course,
-                    id: dialog.id!,
-                  })
-                }
-              >
-                {t("Delete")}
-              </button>
-            )
-          }
-        />
-      )}
-      {dialog?.kind === "remove-topic" && (
-        <ConfirmDialog
-          title={t("Delete {name}?", { name: dialog.id })}
-          body={t("The topic and its checks are deleted.")}
-          confirmLabel={t("Delete")}
-          onCancel={() => setDialog(null)}
-          onConfirm={() => {
-            degree.removeTopic(dialog.course, dialog.id);
-            setTopicId(null);
-            setDialog(null);
-          }}
-        />
-      )}
-      {dialog?.kind === "import" && year && (
-        <ImportDialog
-          year={year}
-          courses={courses}
-          course={filter.course}
-          today={today}
-          read={read}
-          onClose={() => setDialog(null)}
-          onAdd={(target, rows) => {
-            const path =
-              target.kind === "course"
-                ? target.path
-                : degree.addCourse(
-                    year.folder,
-                    target.title,
-                    nextColor(courses),
-                    target.periods,
-                  );
-            degree.importInto(path, rows);
-            setDialog(null);
-            // Show what was added: its deadlines, else its tracker, else its topics.
-            const added = new Set(
-              rows.filter((row) => row.include).map((row) => row.tab),
-            );
-            setFilter((current) => ({ ...current, course: path }));
-            setSelected(null);
-            setAuditCourse(path);
-            setTopicId(null);
-            setView(
-              added.has("deadlines")
-                ? "deadlines"
-                : added.has("readings") || added.has("lectures")
-                  ? "tracker"
-                  : "audit",
-            );
-          }}
-        />
-      )}
-      {(dialog?.kind === "score" || dialog?.kind === "quiz") &&
-        (() => {
-          const course = courses.find((one) => one.path === dialog.course);
-          const found = course?.topics.find((one) => one.id === dialog.id);
-          if (!course || !found) return null;
-          const addCheck = (check: Check) =>
-            degree.changeTopic(course.path, found.id, (current) => ({
-              ...current,
-              checks: [...current.checks, check],
-            }));
-          return dialog.kind === "score" ? (
-            <ScoreDialog
-              topic={found}
-              today={today}
-              onClose={() => setDialog(null)}
-              onSave={(check) => {
-                addCheck(check);
-                setDialog(null);
-              }}
-            />
-          ) : (
-            <QuizDialog
-              course={course}
-              topic={found}
-              today={today}
-              send={ask}
-              onClose={() => setDialog(null)}
-              onSave={addCheck}
-            />
-          );
-        })()}
-      {dialog?.kind === "course" && year && (
-        <CourseDialog
-          title={editingCourse ? t("Edit course") : t("New course")}
-          label={editingCourse ? t("Save") : t("Add course")}
-          initial={
-            editingCourse ?? {
-              title: "",
-              color: nextColor(courses),
-              periods: period ? { from: period.name, to: period.name } : null,
-            }
-          }
-          periods={year.periods.map((one) => one.name)}
-          onClose={() => setDialog(null)}
-          onSave={(title, color, periods) => {
-            if (editingCourse)
-              degree.editCourse(editingCourse.path, title, color, periods);
-            else degree.addCourse(year.folder, title, color, periods);
-            setDialog(null);
-          }}
-          extra={
-            editingCourse && (
-              <button
-                type="button"
-                className="h-8 rounded-md px-2 text-[13px] font-medium text-destructive hover:bg-destructive/10"
-                onClick={() =>
-                  setDialog({ kind: "remove-course", path: editingCourse.path })
-                }
-              >
-                {t("Delete course")}
-              </button>
-            )
-          }
-        />
-      )}
-      {dialog?.kind === "year" && (
-        <YearDialog
-          year={editingYear}
-          onClose={() => setDialog(null)}
-          onSave={(saved, renames) => {
-            if (editingYear) {
-              degree.editYear({ ...saved, folder: editingYear.folder }, renames);
-              setChosenScope(null);
-            } else switchYear(degree.addYear(saved));
-            setDialog(null);
-          }}
-          extra={
-            editingYear &&
-            degree.years.length > 1 && (
-              <button
-                type="button"
-                className="h-8 rounded-md px-2 text-[13px] font-medium text-destructive hover:bg-destructive/10"
-                onClick={() =>
-                  setDialog({ kind: "remove-year", folder: editingYear.folder })
-                }
-              >
-                {t("Delete year")}
-              </button>
-            )
-          }
-        />
-      )}
-      {dialog?.kind === "remove-deadline" && (
-        <ConfirmDialog
-          title={t("Delete {name}?", { name: dialog.id })}
-          body={t("The deadline and its plan are deleted.")}
-          confirmLabel={t("Delete")}
-          onCancel={() => setDialog(null)}
-          onConfirm={() => {
-            degree.removeDeadline(dialog.course, dialog.id);
-            setSelected(null);
-            setDialog(null);
-          }}
-        />
-      )}
-      {dialog?.kind === "remove-course" && (
-        <ConfirmDialog
-          title={t("Delete {name}?", {
-            name: courses.find((course) => course.path === dialog.path)?.title ?? "",
-          })}
-          body={t("The course and its deadlines are deleted.")}
-          confirmLabel={t("Delete")}
-          onCancel={() => setDialog(null)}
-          onConfirm={() => {
-            degree.removeCourse(dialog.path);
-            setSelected(null);
-            setFilter((current) => ({ ...current, course: null }));
-            setDialog(null);
-          }}
-        />
-      )}
-      {dialog?.kind === "remove-year" && (
-        <ConfirmDialog
-          title={t("Delete {name}?", {
-            name: degree.years.find((one) => one.folder === dialog.folder)?.name ?? "",
-          })}
-          body={t("The year, its courses and their deadlines are deleted.")}
-          confirmLabel={t("Delete")}
-          onCancel={() => setDialog(null)}
-          onConfirm={() => {
-            degree.removeYear(dialog.folder);
-            setChosenYear(null);
-            setSelected(null);
-            setDialog(null);
-          }}
-        />
-      )}
-    </div>
+        )}
+        {dialog?.kind === "remove-course" && (
+          <ConfirmDialog
+            title={t("Delete {name}?", {
+              name: courses.find((course) => course.path === dialog.path)?.title ?? "",
+            })}
+            body={t("The course and its deadlines are deleted.")}
+            confirmLabel={t("Delete")}
+            onCancel={() => setDialog(null)}
+            onConfirm={() => {
+              degree.removeCourse(dialog.path);
+              setSelected(null);
+              setFilter((current) => ({ ...current, course: null }));
+              setDialog(null);
+            }}
+          />
+        )}
+        {dialog?.kind === "remove-year" && (
+          <ConfirmDialog
+            title={t("Delete {name}?", {
+              name:
+                degree.years.find((one) => one.folder === dialog.folder)?.name ?? "",
+            })}
+            body={t("The year, its courses and their deadlines are deleted.")}
+            confirmLabel={t("Delete")}
+            onCancel={() => setDialog(null)}
+            onConfirm={() => {
+              degree.removeYear(dialog.folder);
+              setChosenYear(null);
+              setSelected(null);
+              setDialog(null);
+            }}
+          />
+        )}
+      </div>
+    </BinderStates.Provider>
   );
 }
 

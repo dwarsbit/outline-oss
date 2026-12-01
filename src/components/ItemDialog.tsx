@@ -13,6 +13,7 @@ import {
   type ItemKind,
   type TrackerItem,
 } from "@/lib/year";
+import { BinderPicker } from "./BinderPicker";
 import { DialogButtons, Field, INPUT, TEXTAREA } from "./Forms";
 
 /** The most weeks a repeating item is added for: a year. */
@@ -63,6 +64,7 @@ export function ItemDialog({
   const [where, setWhere] = useState(item?.where ?? "");
   const [recording, setRecording] = useState(item?.recording ?? "");
   const [towards, setTowards] = useState(item?.for ?? "");
+  const [binder, setBinder] = useState(item?.binder ?? null);
   const [until, setUntil] = useState("");
   const [notes, setNotes] = useState(item?.notes ?? "");
   const [problem, setProblem] = useState<string | null>(null);
@@ -103,6 +105,7 @@ export function ItemDialog({
             where: kind === "lecture" ? where.trim() : "",
             recording: kind === "lecture" ? recording.trim() : "",
             for: towards,
+            binder: kind === "reading" ? binder : null,
             done: item?.done ?? null,
             notes: notes.trim(),
             otherLines: item?.otherLines ?? [],
@@ -226,6 +229,16 @@ export function ItemDialog({
             </Field>
           </>
         )}
+        {kind === "reading" && (
+          <BinderPickerField
+            value={binder}
+            start={title}
+            onChange={(ref, work) => {
+              setBinder(ref);
+              if (work && !title.trim()) setTitle(work.title);
+            }}
+          />
+        )}
         <Field label={t("Takes, in minutes")}>
           <input
             type="number"
@@ -286,5 +299,14 @@ export function ItemDialog({
         </div>
       </form>
     </Dialog>
+  );
+}
+
+/** The Binder item field, labelled, when there is one to show. */
+function BinderPickerField(props: React.ComponentProps<typeof BinderPicker>) {
+  return (
+    <div className="col-span-2 empty:hidden">
+      <BinderPicker {...props} />
+    </div>
   );
 }

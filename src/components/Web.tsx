@@ -7,6 +7,7 @@ import { AppLoading, HomeMark } from "@scholarkit/editor/components/AppShell";
 import {
   OutlineServer,
   browserTransport,
+  feedControl,
   type Account,
   type ServerProject,
 } from "@/lib/server";
@@ -17,6 +18,10 @@ import { AccountMenu } from "./AccountMenu";
 import { Mark } from "./Mark";
 import { NewDegree } from "./NewDegree";
 import { quizTurn } from "@/lib/quiz";
+import {
+  accountBinderSource,
+  setBinderSource,
+} from "@scholarkit/editor/references/binders";
 
 const server = new OutlineServer(browserTransport);
 /** Our model, for Quiz me. */
@@ -125,6 +130,7 @@ const closing = new WeakMap<object, ReturnType<typeof setTimeout>>();
 /** One degree of the account, open. */
 function OpenDegreePage({ id, account }: { id: string; account: Account }) {
   const store = useMemo(() => serverStore(id, connectToServer), [id]);
+  const feed = useMemo(() => feedControl(server, id), [id]);
   const [info, setInfo] = useState<ServerProject | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -177,6 +183,7 @@ function OpenDegreePage({ id, account }: { id: string; account: Account }) {
       accountSettings={accountMenu(account, "settings")}
       ask={ask}
       read={(request) => server.importSyllabus(request)}
+      feed={feed}
     />
   );
 }
@@ -197,6 +204,15 @@ export function Web() {
   }, [path]);
   const [account, setAccount] = useState<Account | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+
+  // Readings linked to Binder items ask the account's binders how far each is.
+  useEffect(() => {
+    if (!account) return;
+    setBinderSource(
+      accountBinderSource(server, (page) => window.open(page, "_blank", "noopener")),
+    );
+    return () => setBinderSource(null);
+  }, [account]);
 
   useEffect(() => {
     server.me().then(

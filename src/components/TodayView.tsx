@@ -30,6 +30,7 @@ import {
   itemKey,
   progressText,
   recordingLink,
+  BinderChip,
 } from "./ItemParts";
 
 /** How many days after today Today looks ahead. */
@@ -341,6 +342,7 @@ function TodayRow({
           <span className="truncate">{[course.title, ...details].join(" · ")}</span>
         </span>
       </span>
+      <BinderChip item={item} />
       {item.progress && item.kind !== "lecture" && !done && (
         <Bar
           done={item.progress.done}

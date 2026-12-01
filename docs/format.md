@@ -126,6 +126,7 @@ Your own notes on the deadline: Outline keeps them.
 - On: 2027-03-16
 - Pages: 12 of 24
 - Takes: 40 min
+- Binder: 3fGq0yB6TnW2dXk9LmPa1Q/0f8fad5b-d9cb-469f-a165-70867728950e · items/Clark 2013.md
 
 ### Lecture 7: Predictive coding
 
@@ -201,10 +202,17 @@ reading, an exercise or a lecture. Its text is its name. A list of
 | `Where`     | Where a lecture is, as written. Optional.                                                                                                   |
 | `Recording` | For a lecture with a recording: its link, or `yes`. Optional.                                                                               |
 | `For`       | The name of a deadline of the same course the item works towards. Optional.                                                                 |
+| `Binder`    | For a reading: the Binder item it is, in your Scholarkit account, as `<binder id>/<item id> · <item path>`. Optional.                       |
 | `Done`      | The day it was done, as `YYYY-MM-DD`. Without it, it isn't done yet.                                                                        |
 
 The paragraphs after the list are the item's notes. Lines Outline
 doesn't know are kept as written.
+
+`Binder` links a reading to an item of a binder you can open: the
+binder's project id, the item's file id in the binder, which stays when
+the item is renamed, and the item's path then, which finds it again when
+its id changed. Outline shows how far you are with it in Binder and opens
+it there. It changes nothing in the binder.
 
 ### Topics
 
@@ -258,3 +266,5 @@ write down it works out each time:
   the check before.
 - The next exam of a course, the topics it covers and the weak spots
   among them: shaky, getting there or not checked yet.
+- How far a linked reading is in Binder: inbox, to read, reading,
+  processed or set aside.

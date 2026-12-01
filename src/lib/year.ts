@@ -385,11 +385,34 @@ export interface TrackerItem {
   recording: string;
   /** The name of the deadline it works towards. */
   for: string;
+  /** For a reading: the Binder item it is, in the Scholarkit account. */
+  binder?: BinderRef | null;
   /** The day it was done; null while it isn't. */
   done: Day | null;
   notes: string;
   otherLines: string[];
 }
+
+/** A Binder item in the account: its binder's project id, its file id and its path then. */
+export interface BinderRef {
+  binder: string;
+  item: string;
+  /** Where it was, as `items/Clark 2013.md`: it finds the item when its id changed. */
+  path: string;
+}
+
+/** "<binder>/<item> · <path>", as the `Binder` key holds it. */
+export function readBinderRef(value: string): BinderRef | null {
+  const found = /^([A-Za-z0-9_-]+)\/([^\s/·]+)(?:[ \t]+·[ \t]+(.+))?$/.exec(
+    value.trim(),
+  );
+  return found
+    ? { binder: found[1], item: found[2], path: found[3]?.trim() ?? "" }
+    : null;
+}
+
+export const writeBinderRef = (ref: BinderRef) =>
+  `${ref.binder}/${ref.item}${ref.path ? ` · ${ref.path}` : ""}`;
 
 /** Whether a file is a course of the year in `folder`. */
 export const isCoursePath = (path: string, folder: string) =>
@@ -516,6 +539,7 @@ const ITEM_KEYS: Record<string, keyof TrackerItem> = {
   where: "where",
   recording: "recording",
   for: "for",
+  binder: "binder",
   done: "done",
 };
 
@@ -583,6 +607,8 @@ function readItem(title: string, lines: string[]): Omit<TrackerItem, "id"> | nul
         } else if (key === "progress") item.progress = readProgress(value);
         else if (key === "takes") item.takes = readMinutes(value);
         else if (key === "done") item.done = isDay(value) ? value : null;
+        else if (key === "binder" && readBinderRef(value))
+          item.binder = readBinderRef(value);
         else if (key === "where" || key === "recording" || key === "for")
           item[key] = value;
         else item.otherLines.push(line);
@@ -611,6 +637,7 @@ function writeItem(item: TrackerItem): string {
     ...(item.where.trim() ? [`- Where: ${item.where.trim()}`] : []),
     ...(item.recording.trim() ? [`- Recording: ${item.recording.trim()}`] : []),
     ...(item.for.trim() ? [`- For: ${item.for.trim()}`] : []),
+    ...(item.binder ? [`- Binder: ${writeBinderRef(item.binder)}`] : []),
     ...(item.done ? [`- Done: ${item.done}`] : []),
     ...item.otherLines,
   ];
