@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.1 (unreleased)
+## 0.1.1 (2026-12-01)
 
 - On macOS, the window that opens from the download now shows you where to drag Outline to install it.
 
