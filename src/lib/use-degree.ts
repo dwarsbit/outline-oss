@@ -9,6 +9,11 @@ import {
   writeCourse,
   writeYear,
   YEAR_FILE,
+  DEGREE_FILE,
+  coursesOf,
+  readDegree,
+  writeDegree,
+  type DegreeSettings,
   yearFolderFor,
   yearsOf,
   type Course,
@@ -318,7 +323,23 @@ export function useDegree(store: DegreeStore) {
       })),
   };
 
-  return { pages, problem, save, years, ...actions };
+  const settings = useMemo(() => readDegree(pages?.[DEGREE_FILE]), [pages]);
+
+  const platform = {
+    /** The learning platform's calendar link, and the labels that are no course. */
+    settings,
+    saveSettings: (next: DegreeSettings) =>
+      write(DEGREE_FILE, writeDegree(latest.current[DEGREE_FILE], next)),
+    /** Every course of every year, as the files are now. */
+    allCourses: (): Course[] =>
+      yearsOf(latest.current).flatMap((year) => coursesOf(latest.current, year.folder)),
+    /** Writes courses a sync changed. */
+    putCourses: (list: Iterable<Course>) => {
+      for (const course of list) writeCourseFile(course);
+    },
+  };
+
+  return { pages, problem, save, years, ...actions, ...platform };
 }
 
 export type OpenDegree = ReturnType<typeof useDegree>;

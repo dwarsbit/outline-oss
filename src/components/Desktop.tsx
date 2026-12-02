@@ -112,6 +112,7 @@ function OpenDegree({
       accountSettings={accountSettings}
       ask={ask}
       read={(request) => server.importSyllabus(request)}
+      calendar={(url) => server.fetchCalendar(url)}
     />
   );
 }

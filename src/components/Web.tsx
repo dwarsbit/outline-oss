@@ -190,6 +190,7 @@ function OpenDegreePage({ id, account }: { id: string; account: Account }) {
       accountSettings={accountMenu(account, "settings")}
       ask={ask}
       read={(request) => server.importSyllabus(request)}
+      calendar={(url) => server.fetchCalendar(url)}
       feed={feed}
     />
   );

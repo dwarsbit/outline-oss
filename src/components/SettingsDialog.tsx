@@ -23,6 +23,8 @@ import type { FeedControl } from "@/lib/server";
 import { updater } from "@/lib/updates";
 import { ErrorReportSettings } from "./ErrorReportSettings";
 import { FeedSettings } from "./FeedSettings";
+import { PlatformSettings } from "./Platform";
+import type { PlatformSync } from "@/lib/use-platform";
 import { LanguageSettings } from "./LanguageSettings";
 import { Mark } from "./Mark";
 
@@ -32,6 +34,7 @@ export function SettingsDialog({
   theme,
   accountCard,
   feed,
+  platform,
 }: {
   onClose: () => void;
   /** Light, dark or the system's, kept on this device. */
@@ -40,6 +43,8 @@ export function SettingsDialog({
   accountCard?: ReactNode;
   /** The degree's calendar feed: only for a degree in the account. */
   feed?: FeedControl;
+  /** The learning platform's calendar: with our server. */
+  platform?: PlatformSync | null;
 }) {
   const [section, setSection] = useState("general");
   const mode = useTheme(theme);
@@ -101,13 +106,33 @@ export function SettingsDialog({
     },
     {
       id: "calendar",
-      hidden: !feed,
+      hidden: !feed && !platform,
       label: t("Calendar"),
       icon: <CalendarSync />,
-      intro: t("This degree in the calendar app you already use."),
+      intro: t(
+        "This degree in step with your learning platform, and in the calendar app you already use.",
+      ),
       cards: [
         {
+          title: t("Learning platform"),
+          hidden: !platform,
+          rows: [
+            {
+              id: "learning-platform",
+              label: t("Learning platform"),
+              keywords: t(
+                "learning platform brightspace canvas moodle blackboard lms sync calendar link ics import",
+              ),
+              control: null,
+            },
+          ],
+          content: platform ? (
+            <PlatformSettings key={platform.link} sync={platform} />
+          ) : null,
+        },
+        {
           title: t("Calendar feed"),
+          hidden: !feed,
           rows: [
             {
               id: "calendar-feed",

@@ -123,6 +123,11 @@ async function start() {
           ? feedControl(new OutlineServer(browserTransport), "demo")
           : undefined
       }
+      calendar={
+        import.meta.env.DEV
+          ? (url) => new OutlineServer(browserTransport).fetchCalendar(url)
+          : undefined
+      }
     />
   );
 

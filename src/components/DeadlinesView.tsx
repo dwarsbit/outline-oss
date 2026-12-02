@@ -2,6 +2,7 @@ import { Check, FileText, GraduationCap, Presentation, X } from "lucide-react";
 import { cn } from "@scholarkit/editor/lib/cn";
 import { formatNumber, t } from "@scholarkit/i18n";
 import { useDocumentState, wordTarget } from "@/lib/documents";
+import { CalendarMark, MovedFrom } from "./Platform";
 import {
   courseColor,
   fromToday,
@@ -62,6 +63,7 @@ export function DeadlinesView({
   courses,
   all,
   today,
+  banner,
   filter,
   onFilter,
   selected,
@@ -74,6 +76,8 @@ export function DeadlinesView({
   courses: Course[];
   all: DatedDeadline[];
   today: Day;
+  /** Over the list: what the learning platform changed. */
+  banner?: React.ReactNode;
   filter: DeadlineFilter;
   onFilter: (filter: DeadlineFilter) => void;
   selected: string | null;
@@ -97,6 +101,7 @@ export function DeadlinesView({
         selected={selected}
         onSelect={onSelect}
       />
+      {banner && <div className="px-5 pt-3">{banner}</div>}
       <div className="flex flex-wrap items-center gap-1.5 px-5 pt-3 pb-2">
         <button
           type="button"
@@ -240,13 +245,16 @@ function DeadlineRow({
           <Icon className="size-3.5" aria-hidden />
         </span>
         <span className="min-w-0">
-          <span
-            className={cn(
-              "block truncate font-medium",
-              done && "text-muted-foreground line-through",
-            )}
-          >
-            {deadline.title}
+          <span className="flex min-w-0 items-center gap-2">
+            <span
+              className={cn(
+                "truncate font-medium",
+                done && "text-muted-foreground line-through",
+              )}
+            >
+              {deadline.title}
+            </span>
+            <CalendarMark calendar={deadline.calendar} />
           </span>
           <span className="deadline-narrow flex items-center gap-1.5 truncate text-xs text-muted-foreground">
             <span
@@ -268,7 +276,10 @@ function DeadlineRow({
         <span className="truncate">{course.title}</span>
       </span>
       <span role="cell" className="min-w-0">
-        <span className="block whitespace-nowrap">{shortDay(deadline.due)}</span>
+        <span className="block whitespace-nowrap">
+          <MovedFrom calendar={deadline.calendar} />
+          {shortDay(deadline.due)}
+        </span>
         <span
           className={cn(
             "block text-xs whitespace-nowrap text-muted-foreground",

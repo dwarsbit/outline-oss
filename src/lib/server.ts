@@ -10,6 +10,7 @@ import { t } from "@scholarkit/i18n";
 import type {
   BinderItemsStatusRequest,
   BinderItemsStatusResponse,
+  OutlineCalendarResponse,
   OutlineFeedResponse,
   OutlineImportRequest,
   OutlineImportResponse,
@@ -129,6 +130,18 @@ export class OutlineServer extends AccountServer {
       { json: { project, pages } },
     );
     return answer.pages;
+  }
+
+  /** A learning platform's calendar, fetched by the server from its link. */
+  async fetchCalendar(url: string): Promise<string> {
+    const answer = await this.call<OutlineCalendarResponse>(
+      "POST",
+      "/api/outline/calendar",
+      {
+        json: { url },
+      },
+    );
+    return answer.text;
   }
 
   /** A degree's calendar feed for the signed-in person, and whether the plan has it. */

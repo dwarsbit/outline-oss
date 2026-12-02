@@ -3,7 +3,15 @@ import type {
   SyllabusDeadline,
   SyllabusLecture,
 } from "@scholarkit/contracts";
-import { addDays, dateOf, dayOf, isDay, type Day, type Span } from "./year";
+import {
+  addDays,
+  dateOf,
+  dayOf,
+  isDay,
+  type Day,
+  type DeadlineKind,
+  type Span,
+} from "./year";
 
 /**
  * Calendar files (.ics, RFC 5545) from a learning platform or a timetable, read in the
@@ -101,6 +109,8 @@ interface Event {
   summary: string;
   location: string;
   categories: string;
+  /** The start of DESCRIPTION: platforms name the course there. */
+  description: string;
   start: When;
   /** RRULE, as written. */
   rule: string;
@@ -133,6 +143,7 @@ function eventsOf(text: string): Event[] {
             summary: current.summary,
             location: current.location ?? "",
             categories: current.categories ?? "",
+            description: current.description ?? "",
             start: current.start,
             rule: current.rule ?? "",
             except: current.except,
@@ -153,6 +164,9 @@ function eventsOf(text: string): Event[] {
         break;
       case "LOCATION":
         current.location = textOf(property.value);
+        break;
+      case "DESCRIPTION":
+        current.description = textOf(property.value).slice(0, 500);
         break;
       case "CATEGORIES":
         current.categories = textOf(property.value);
@@ -332,13 +346,8 @@ export function kindOf(summary: string, categories: string, allDay: boolean): Fo
   return allDay ? { kind: "deadline", deadline: "hand-in" } : { kind: "lecture" };
 }
 
-/**
- * A calendar as a syllabus: its events in `span` (a year, as a rule), each as a deadline,
- * a reading or a lecture. Lectures that share a name without a number get one, in order,
- * so a topic can name the lecture it was taught in.
- */
-export function readCalendar(text: string, span: Span): Syllabus {
-  const events = eventsOf(text);
+/** Each day an event falls on in a span, with the repeats and their exceptions worked out. */
+function occurrences(events: Event[], span: Span) {
   // The repeats a RECURRENCE-ID event replaces.
   const replaced = new Map<string, Set<Day>>();
   for (const event of events)
@@ -371,6 +380,16 @@ export function readCalendar(text: string, span: Span): Syllabus {
       a.event.start.time.localeCompare(b.event.start.time) ||
       a.event.summary.localeCompare(b.event.summary),
   );
+  return found;
+}
+
+/**
+ * A calendar as a syllabus: its events in `span` (a year, as a rule), each as a deadline,
+ * a reading or a lecture. Lectures that share a name without a number get one, in order,
+ * so a topic can name the lecture it was taught in.
+ */
+export function readCalendar(text: string, span: Span): Syllabus {
+  const found = occurrences(eventsOf(text), span);
 
   const syllabus: Syllabus = {
     course: { title: calendarName(text), code: "" },
@@ -440,4 +459,102 @@ export const isCalendarFile = (name: string, text: string) =>
 /** A DOI written in a text, as "10.1017/S0140525X12000477"; empty when it has none. */
 export function doiIn(text: string): string {
   return /\b(10\.\d{4,9}\/[^\s"<>]+[^\s"<>.,;:)])/.exec(text)?.[1] ?? "";
+}
+
+/** An event of a learning platform's calendar, as Outline keeps in step with it. */
+export interface PlatformEvent {
+  /** Its UID, with the day of the repeat for one of a repeating event. */
+  id: string;
+  /** Its name, without the course the platform adds to it. */
+  title: string;
+  kind: DeadlineKind | "reading" | "lecture";
+  on: Day;
+  time: string | null;
+  where: string;
+  /** Where the platform names the course: categories, "[Course]", "PSY4012:", the location. */
+  labels: string[];
+  /** Everything an event says, to find its course in. */
+  text: string;
+}
+
+/** A course code at the start of a name: "PSY4012: Essay 2", "PHIL-201 - Quiz". */
+const CODE_PREFIX = /^([A-Z]{2,}[A-Z0-9._-]*\d[A-Z0-9._-]*)[ \t]*(?::|[-–|])[ \t]+/;
+/** What platforms add after a deadline's name: " - Due", " is due", " closes". */
+const DUE_SUFFIX =
+  /[ \t]+(?:-[ \t]+(?:due|availability ends|end date)|is due|closes|opens)$/i;
+
+/** A name without the course the platform put in it, and where it was. */
+export function cleanEventTitle(summary: string): { title: string; labels: string[] } {
+  let title = summary.trim();
+  const labels: string[] = [];
+  const bracket = /[ \t]*\[([^\]]{1,200})\]$/.exec(title);
+  if (bracket) {
+    labels.push(bracket[1].trim());
+    title = title.slice(0, bracket.index).trim();
+  }
+  const code = CODE_PREFIX.exec(title);
+  if (code) {
+    labels.push(code[1]);
+    title = title.slice(code[0].length).trim();
+  }
+  title = title.replace(DUE_SUFFIX, "").trim();
+  return { title: title || summary.trim(), labels };
+}
+
+/**
+ * A learning platform's calendar as events to keep in step with: each in `span` once, by
+ * an id that stays when the platform moves it. Lectures that share a name are numbered, as
+ * an import numbers them.
+ */
+export function platformEvents(text: string, span: Span): PlatformEvent[] {
+  const events: PlatformEvent[] = [];
+  const seen = new Set<string>();
+  for (const { event, on } of occurrences(eventsOf(text), span)) {
+    const repeats = event.rule !== "" || event.replaces !== null;
+    const base = event.uid || `${event.summary}`;
+    const id = (repeats ? `${base}/${event.replaces ?? on}` : base)
+      .replace(/\s+/g, " ")
+      .slice(0, 400);
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const found = kindOf(event.summary, event.categories, event.start.time === "");
+    const kind = found.kind === "deadline" ? found.deadline : found.kind;
+    const cleaned = cleanEventTitle(event.summary);
+    const labels = [
+      ...event.categories.split(",").map((one) => one.trim()),
+      ...cleaned.labels,
+      ...(found.kind === "deadline" ? [event.location.trim()] : []),
+    ].filter((one, n, all) => one && all.indexOf(one) === n);
+    events.push({
+      id,
+      title: cleaned.title.slice(0, 300),
+      kind,
+      on,
+      time: event.start.time || null,
+      where: found.kind === "lecture" ? event.location.slice(0, 120) : "",
+      labels,
+      text: [event.summary, event.categories, event.location, event.description].join(
+        "\n",
+      ),
+    });
+  }
+  // "Statistics lecture" six times in a course becomes "Statistics lecture 1" to "… 6".
+  const keyOf = (one: PlatformEvent) => `${one.labels[0] ?? ""}\n${one.title}`;
+  const counts = new Map<string, number>();
+  for (const one of events)
+    if (one.kind === "lecture")
+      counts.set(keyOf(one), (counts.get(keyOf(one)) ?? 0) + 1);
+  const next = new Map<string, number>();
+  return events.map((one) => {
+    const key = keyOf(one);
+    if (
+      one.kind !== "lecture" ||
+      (counts.get(key) ?? 0) < 2 ||
+      /\d\s*$/.test(one.title)
+    )
+      return one;
+    const n = (next.get(key) ?? 0) + 1;
+    next.set(key, n);
+    return { ...one, title: `${one.title} ${n}` };
+  });
 }

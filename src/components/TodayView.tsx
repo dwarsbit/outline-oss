@@ -15,6 +15,7 @@ import {
 import { useDocumentState, wordTarget } from "@/lib/documents";
 import { ConfidenceBars, TONE_TEXT } from "./AuditView";
 import { NotesButton } from "./LectureNotes";
+import { CalendarMark } from "./Platform";
 import type { WeakSpot } from "@/lib/audit";
 import { minutesLeft, onDay, type DatedItem } from "@/lib/tracker";
 import {
@@ -345,6 +346,7 @@ function TodayRow({
           <span className="truncate">{[course.title, ...details].join(" · ")}</span>
         </span>
       </span>
+      <CalendarMark calendar={item.calendar} />
       <BinderChip item={item} />
       <NotesButton course={course} item={item} />
       {item.progress && item.kind !== "lecture" && !done && (

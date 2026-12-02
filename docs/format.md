@@ -42,14 +42,18 @@ other lines of a deadline.
 ```markdown
 ---
 outline: 1
+calendar: https://canvas.example.edu/feeds/calendars/user_Xb7.ics
+calendar skip: "Study association"
 ---
 
 Anything you like: Outline keeps it.
 ```
 
-| Key       | Value                    |
-| --------- | ------------------------ |
-| `outline` | The format version: `1`. |
+| Key             | Value                                                                                                                                                                                                                                                                     |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `outline`       | The format version: `1`.                                                                                                                                                                                                                                                  |
+| `calendar`      | The calendar link of the learning platform (Brightspace, Canvas, Moodle, Blackboard), `https` or `webcal`. Optional. Outline keeps the degree in step with it; see [Learning platform](#learning-platform). The link is private: anyone who has it can read the calendar. |
+| `calendar skip` | The platform's names for events that belong to none of the courses, quoted and separated by commas, as answered once. Optional.                                                                                                                                           |
 
 ## `year.md`
 
@@ -160,16 +164,17 @@ Your own notes on the deadline: Outline keeps them.
 
 The front matter:
 
-| Key       | Value                                                                                                                                                                                                                                                    |
-| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `title`   | The course's name. Without it, the file's name is.                                                                                                                                                                                                       |
-| `color`   | The course's color: `blue`, `violet`, `pink`, `green`, `orange`, `teal`, `red` or `gray`. Without it, or with another value, the course is gray.                                                                                                         |
-| `periods` | The periods of its year the course runs in, by name: one (`Semester 2`), or the first and the last joined by `to` (`Block 1 to Block 3`). Without it, or with a period the year doesn't have, the course runs all year.                                  |
-| `grading` | How its grades are given: `1 to 10`, `percentage`, `letters` (US letters, A+ to F) or `uk classes` (UK marks from 0 to 100, with First, 2:1, 2:2 and Third). Optional. Without it, Outline guesses from the grades: `1 to 10` unless they say otherwise. |
-| `pass`    | The lowest grade that passes, on its scale. Optional. Without it: 5.5, 50%, D or 40.                                                                                                                                                                     |
-| `goal`    | The grade you aim for, on its scale. Optional. A value with a colon is quoted: `goal: "2:1"`.                                                                                                                                                            |
-| `credits` | What the course is worth, such as `6` or `7.5`. Optional.                                                                                                                                                                                                |
-| `notes`   | Its notes, in the Scholarkit account: `cursive/` and the id of the Cursive project with a page for each lecture. Outline writes it on the course's first **Take notes**. Optional.                                                                       |
+| Key        | Value                                                                                                                                                                                                                                                    |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `title`    | The course's name. Without it, the file's name is.                                                                                                                                                                                                       |
+| `color`    | The course's color: `blue`, `violet`, `pink`, `green`, `orange`, `teal`, `red` or `gray`. Without it, or with another value, the course is gray.                                                                                                         |
+| `periods`  | The periods of its year the course runs in, by name: one (`Semester 2`), or the first and the last joined by `to` (`Block 1 to Block 3`). Without it, or with a period the year doesn't have, the course runs all year.                                  |
+| `grading`  | How its grades are given: `1 to 10`, `percentage`, `letters` (US letters, A+ to F) or `uk classes` (UK marks from 0 to 100, with First, 2:1, 2:2 and Third). Optional. Without it, Outline guesses from the grades: `1 to 10` unless they say otherwise. |
+| `pass`     | The lowest grade that passes, on its scale. Optional. Without it: 5.5, 50%, D or 40.                                                                                                                                                                     |
+| `goal`     | The grade you aim for, on its scale. Optional. A value with a colon is quoted: `goal: "2:1"`.                                                                                                                                                            |
+| `credits`  | What the course is worth, such as `6` or `7.5`. Optional.                                                                                                                                                                                                |
+| `notes`    | Its notes, in the Scholarkit account: `cursive/` and the id of the Cursive project with a page for each lecture. Outline writes it on the course's first **Take notes**. Optional.                                                                       |
+| `platform` | The learning platform's name for the course, quoted, as its calendar labels its events: `"PSY4012"`. Optional. Outline writes it when you say which course a platform's events are for.                                                                  |
 
 The file's name is the course's name when the course is made. Renaming
 the course in Outline changes `title`, not the file's name. Renaming a
@@ -182,16 +187,18 @@ the deadline's name. A list of `Key: value` lines follows it, in any
 order. Outline reads the keys without regard to case and writes them as
 in the table.
 
-| Key        | Value                                                                                                                                                                              |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Kind`     | `exam`, `hand-in` or `presentation`. Anything else reads as `hand-in`.                                                                                                             |
-| `Due`      | The day, as `YYYY-MM-DD`, and optionally the time, as `HH:MM` in 24 hours. A deadline without a day Outline can read is kept, but not shown.                                       |
-| `Weight`   | What the deadline counts for, as written: `25%`, `pass or fail`. Optional. A weight with a percentage above zero is graded.                                                        |
-| `Grade`    | The grade it got, as written on the course's scale: `7.8`, `82%`, `B+`, `68` or `2:1`. `41 of 50` and `41/50` work on every scale but letters. Optional.                           |
-| `Status`   | `not started`, `in progress`, `ready` or `handed in`. Without it, `not started`.                                                                                                   |
-| `Length`   | How long the work should be, as written. Optional.                                                                                                                                 |
-| `Hand in`  | Where or how it is handed in, as written. Optional.                                                                                                                                |
-| `Document` | The document it is written in, in the Scholarkit account: `cursive/` or `polemic/` and the project's id. Outline writes it on **Start writing** and **Link a document**. Optional. |
+| Key               | Value                                                                                                                                                                              |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Kind`            | `exam`, `hand-in` or `presentation`. Anything else reads as `hand-in`.                                                                                                             |
+| `Due`             | The day, as `YYYY-MM-DD`, and optionally the time, as `HH:MM` in 24 hours. A deadline without a day Outline can read is kept, but not shown.                                       |
+| `Weight`          | What the deadline counts for, as written: `25%`, `pass or fail`. Optional. A weight with a percentage above zero is graded.                                                        |
+| `Grade`           | The grade it got, as written on the course's scale: `7.8`, `82%`, `B+`, `68` or `2:1`. `41 of 50` and `41/50` work on every scale but letters. Optional.                           |
+| `Status`          | `not started`, `in progress`, `ready` or `handed in`. Without it, `not started`.                                                                                                   |
+| `Length`          | How long the work should be, as written. Optional.                                                                                                                                 |
+| `Hand in`         | Where or how it is handed in, as written. Optional.                                                                                                                                |
+| `Document`        | The document it is written in, in the Scholarkit account: `cursive/` or `polemic/` and the project's id. Outline writes it on **Start writing** and **Link a document**. Optional. |
+| `Calendar`        | The learning platform's event it comes from, by the event's id. Optional. See [Learning platform](#learning-platform).                                                             |
+| `Calendar change` | What the platform changed, until it is seen: `new`, `moved from YYYY-MM-DD` (with the time, if it had one), `removed` or `removed, seen`. Optional.                                |
 
 The paragraphs after the list are the deadline's notes.
 
@@ -208,21 +215,23 @@ Every `###` heading under `## Tracker` is something to do on a day: a
 reading, an exercise or a lecture. Its text is its name. A list of
 `Key: value` lines follows it, as for a deadline.
 
-| Key          | Value                                                                                                                                       |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Kind`       | `reading`, `exercise` or `lecture`. Anything else reads as `reading`.                                                                       |
-| `On`         | The day it is planned for, as `YYYY-MM-DD`, and optionally the time, as `HH:MM`. An item without a day Outline can read is kept, not shown. |
-| `Pages`      | For a reading: pages read `of` pages, as `12 of 24`, or only the pages, as `24`. Optional.                                                  |
-| `Questions`  | For an exercise: questions done `of` questions, as `3 of 6`, or only the questions. Optional.                                               |
-| `Takes`      | About how long it takes, as `40 min`, `2 h` or `1 h 35 min`. Optional.                                                                      |
-| `Where`      | Where a lecture is, as written. Optional.                                                                                                   |
-| `Recording`  | For a lecture with a recording: its link, or `yes`. Optional.                                                                               |
-| `For`        | The name of a deadline of the same course the item works towards. Optional.                                                                 |
-| `DOI`        | For a reading: its DOI, as `10.1017/S0140525X12000477`. Optional. **Add to Binder** looks the reading up by it.                             |
-| `ISBN`       | For a reading: its ISBN, when it has no DOI. Optional. **Add to Binder** looks the reading up by it.                                        |
-| `Binder`     | For a reading: the Binder item it is, in your Scholarkit account, as `<binder id>/<item id> · <item path>`. Optional.                       |
-| `Notes page` | For a lecture: its page in the course's `notes`, as `<file id> · <page path>`. Outline writes it on **Take notes**. Optional.               |
-| `Done`       | The day it was done, as `YYYY-MM-DD`. Without it, it isn't done yet.                                                                        |
+| Key               | Value                                                                                                                                       |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Kind`            | `reading`, `exercise` or `lecture`. Anything else reads as `reading`.                                                                       |
+| `On`              | The day it is planned for, as `YYYY-MM-DD`, and optionally the time, as `HH:MM`. An item without a day Outline can read is kept, not shown. |
+| `Pages`           | For a reading: pages read `of` pages, as `12 of 24`, or only the pages, as `24`. Optional.                                                  |
+| `Questions`       | For an exercise: questions done `of` questions, as `3 of 6`, or only the questions. Optional.                                               |
+| `Takes`           | About how long it takes, as `40 min`, `2 h` or `1 h 35 min`. Optional.                                                                      |
+| `Where`           | Where a lecture is, as written. Optional.                                                                                                   |
+| `Recording`       | For a lecture with a recording: its link, or `yes`. Optional.                                                                               |
+| `For`             | The name of a deadline of the same course the item works towards. Optional.                                                                 |
+| `DOI`             | For a reading: its DOI, as `10.1017/S0140525X12000477`. Optional. **Add to Binder** looks the reading up by it.                             |
+| `ISBN`            | For a reading: its ISBN, when it has no DOI. Optional. **Add to Binder** looks the reading up by it.                                        |
+| `Binder`          | For a reading: the Binder item it is, in your Scholarkit account, as `<binder id>/<item id> · <item path>`. Optional.                       |
+| `Notes page`      | For a lecture: its page in the course's `notes`, as `<file id> · <page path>`. Outline writes it on **Take notes**. Optional.               |
+| `Calendar`        | The learning platform's event it comes from, as for a deadline. Optional.                                                                   |
+| `Calendar change` | What the platform changed, as for a deadline. Optional.                                                                                     |
+| `Done`            | The day it was done, as `YYYY-MM-DD`. Without it, it isn't done yet.                                                                        |
 
 The paragraphs after the list are the item's notes. Lines Outline
 doesn't know are kept as written.
@@ -271,6 +280,33 @@ under a topic or in its checks, are kept as written.
 A course writes `## Tracker` after `## Deadlines`, and only once it has
 an item, and `## Topics` after them, only once it has a topic. Other
 `##` sections of a course are kept where they are.
+
+## Learning platform
+
+With a `calendar` link in `degree.md`, Outline checks the platform's
+calendar when it opens and every three hours while it is open, through
+the Scholarkit server. Each event goes to a course of the year its day
+falls in: the course whose `platform` is one of the event's labels (its
+categories, a name in brackets after its title such as `[Philosophy of
+mind]`, a code before it such as `PSY4012:`, or a deadline's location),
+else the course whose name the event says. An event no course fits is
+asked about once.
+
+- A new event is added as a deadline, a reading or a lecture, by what its
+  name says, with `Calendar` and `Calendar change: new`.
+- An event already in the degree keeps its course, name, notes, plan and
+  status. When its day or time changed, they follow the platform, and
+  `Calendar change` says where it was. Moved back, the change is gone.
+- An event the platform no longer has, from today on, gets
+  `Calendar change: removed`. Outline never deletes it. Past events are
+  left as they are, since platforms drop them.
+- **Mark as seen** takes `new` and `moved from` off, and makes `removed`
+  into `removed, seen`.
+- A deadline or a lecture from an earlier import, with the same name and
+  day, is linked to its event instead of added again.
+
+An event of a repeating series has the series' id with the day of the
+repeat after it: `lecture-42@moodle/2027-02-08`.
 
 ## What Outline works out
 

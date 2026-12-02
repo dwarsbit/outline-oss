@@ -105,6 +105,63 @@ const PERIODS_HEADING = /^##[ \t]+periods[ \t]*$/i;
 /** `degree.md` for a new degree: it says the project is one, and in which version of the format. */
 export const newDegreeFile = () => `---\noutline: ${FORMAT}\n---\n`;
 
+/** A front matter value without its quotes: `"a b"` and `'a b'` are `a b`. */
+export function unquote(value: string): string {
+  const text = value.trim();
+  if (text.startsWith('"')) {
+    try {
+      return String(JSON.parse(text));
+    } catch {
+      return text.slice(1, -1);
+    }
+  }
+  return text.replace(/^'(.*)'$/, "$1");
+}
+
+/** What `degree.md` holds besides the version: the learning platform's calendar. */
+export interface DegreeSettings {
+  /** The calendar link of the learning platform; empty for none. */
+  calendar: string;
+  /** The platform's labels whose events belong to no course, as answered once. */
+  skip: string[];
+}
+
+/** `"a", "b"`: quoted values, one after another. */
+const readList = (value: string) =>
+  [...value.matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((found) => unquote(`"${found[1]}"`));
+
+/** The settings in `degree.md`. */
+export function readDegree(source: string | undefined): DegreeSettings {
+  const front = source ? (FRONT_MATTER.exec(source)?.[1] ?? "") : "";
+  const settings: DegreeSettings = { calendar: "", skip: [] };
+  for (const line of front.split(/\r?\n/)) {
+    const calendar = /^calendar:[ \t]*(.*)$/i.exec(line);
+    const skip = /^calendar skip:[ \t]*(.*)$/i.exec(line);
+    if (skip) settings.skip = readList(skip[1]);
+    else if (calendar) settings.calendar = unquote(calendar[1]);
+  }
+  return settings;
+}
+
+/** `degree.md` with these settings, and everything else in it as it was. */
+export function writeDegree(
+  source: string | undefined,
+  settings: DegreeSettings,
+): string {
+  const text = source ?? newDegreeFile();
+  const match = FRONT_MATTER.exec(text);
+  const front = (match?.[1] ?? `outline: ${FORMAT}`)
+    .split(/\r?\n/)
+    .filter((line) => !/^calendar( skip)?:/i.test(line));
+  if (settings.calendar.trim()) front.push(`calendar: ${settings.calendar.trim()}`);
+  if (settings.skip.length)
+    front.push(
+      `calendar skip: ${settings.skip.map((one) => JSON.stringify(one)).join(", ")}`,
+    );
+  const rest = match ? text.slice(match[0].length) : text;
+  return `---\n${front.join("\n")}\n---\n${rest}`;
+}
+
 /** The year in a folder, from its `year.md`, or null when it has no days Outline can read. */
 export function readYear(folder: string, source: string | undefined): Year | null {
   if (source === undefined) return null;
@@ -282,6 +339,8 @@ export interface Deadline {
   handIn: string;
   /** The document it is written in, in Cursive or Polemic in the account; absent for none. */
   document?: DocumentRef | null;
+  /** The learning platform's event it comes from, and what changed until it is seen. */
+  calendar?: CalendarRef | null;
   /** The paragraphs after the list, as Markdown. */
   notes: string;
   steps: Step[];
@@ -336,6 +395,8 @@ export interface Course {
   credits?: number | null;
   /** Its notes: a Cursive project in the account, by id, with a page per lecture. */
   notes?: string | null;
+  /** The learning platform's name for it, as its calendar labels its events; empty for none. */
+  platform?: string;
   deadlines: Deadline[];
   /** Its readings, exercises and lectures, as the file has them. */
   items: TrackerItem[];
@@ -429,11 +490,65 @@ export interface TrackerItem {
   isbn?: string;
   /** For a lecture: its page in the course's notes, by file id and where it was. */
   page?: NotesPageRef | null;
+  /** The learning platform's event it comes from, and what changed until it is seen. */
+  calendar?: CalendarRef | null;
   /** The day it was done; null while it isn't. */
   done: Day | null;
   notes: string;
   otherLines: string[];
 }
+
+/**
+ * What the learning platform changed, until it is seen: a new event, one that moved (from
+ * its day and time then), or one the platform no longer has.
+ */
+export type CalendarChange =
+  | { kind: "new" }
+  | { kind: "moved"; from: Day; time: string | null }
+  /** Seen or not, it stays marked: the platform doesn't have it. */
+  | { kind: "removed"; seen?: boolean };
+
+/** An event of the learning platform's calendar: its id there, and what changed. */
+export interface CalendarRef {
+  id: string;
+  change: CalendarChange | null;
+}
+
+/** "new", "moved from 2027-03-30 17:00", "removed" or "removed, seen", as `Calendar change` holds it. */
+export function readCalendarChange(value: string): CalendarChange | null {
+  const text = value.trim().toLowerCase();
+  if (text === "new") return { kind: "new" };
+  if (text === "removed") return { kind: "removed" };
+  if (/^removed,?[ \t]+seen$/.test(text)) return { kind: "removed", seen: true };
+  const moved = /^moved from[ \t]+(\d{4}-\d{2}-\d{2})(?:[ \t]+(\d{2}:\d{2}))?$/.exec(
+    text,
+  );
+  return moved && isDay(moved[1])
+    ? {
+        kind: "moved",
+        from: moved[1],
+        time: moved[2] && TIME.test(moved[2]) ? moved[2] : null,
+      }
+    : null;
+}
+
+export const writeCalendarChange = (change: CalendarChange) =>
+  change.kind === "moved"
+    ? `moved from ${change.from}${change.time ? ` ${change.time}` : ""}`
+    : change.kind === "removed" && change.seen
+      ? "removed, seen"
+      : change.kind;
+
+/** The `Calendar` and `Calendar change` lines of a deadline or an item. */
+const calendarLines = (ref: CalendarRef | null | undefined) =>
+  ref
+    ? [
+        `- Calendar: ${ref.id}`,
+        ...(ref.change
+          ? [`- Calendar change: ${writeCalendarChange(ref.change)}`]
+          : []),
+      ]
+    : [];
 
 /** A page of a course's notes: its file id, and its path then, which finds it when its id changed. */
 export interface NotesPageRef {
@@ -511,6 +626,8 @@ const KEYS: Record<string, keyof Deadline> = {
   "hand in": "handIn",
   grade: "grade",
   document: "document",
+  calendar: "calendar",
+  "calendar change": "calendar",
 };
 
 const KIND_OF: Record<string, DeadlineKind> = {
@@ -590,7 +707,9 @@ function readDeadline(title: string, lines: string[]): Omit<Deadline, "id"> | nu
         else if (key === "grade") deadline.grade = value;
         else if (key === "document" && readDocumentRef(value))
           deadline.document = readDocumentRef(value);
-        else deadline.otherLines.push(line);
+        else if (key === "calendar" && readCalendarLine(deadline, property[1], value)) {
+          // Read into deadline.calendar.
+        } else deadline.otherLines.push(line);
         continue;
       }
       if (!line.trim()) continue;
@@ -626,8 +745,27 @@ const ITEM_KEYS: Record<string, keyof TrackerItem> = {
   doi: "doi",
   isbn: "isbn",
   "notes page": "page",
+  calendar: "calendar",
+  "calendar change": "calendar",
   done: "done",
 };
+
+/** Reads a `Calendar` or `Calendar change` line into `entry.calendar`; false when it can't. */
+function readCalendarLine(
+  entry: { calendar?: CalendarRef | null },
+  name: string,
+  value: string,
+): boolean {
+  if (/change/i.test(name)) {
+    const change = readCalendarChange(value);
+    if (!change) return false;
+    entry.calendar = { id: entry.calendar?.id ?? "", change };
+    return true;
+  }
+  if (!value || value.length > 500) return false;
+  entry.calendar = { id: value, change: entry.calendar?.change ?? null };
+  return true;
+}
 
 /** "12 of 24", or "24" for none done yet. */
 function readProgress(value: string): Progress | null {
@@ -697,7 +835,9 @@ function readItem(title: string, lines: string[]): Omit<TrackerItem, "id"> | nul
           item.binder = readBinderRef(value);
         else if (key === "page" && readNotesPageRef(value))
           item.page = readNotesPageRef(value);
-        else if (key === "where" || key === "recording" || key === "for")
+        else if (key === "calendar" && readCalendarLine(item, property[1], value)) {
+          // Read into item.calendar.
+        } else if (key === "where" || key === "recording" || key === "for")
           item[key] = value;
         else if ((key === "doi" || key === "isbn") && value) item[key] = value;
         else item.otherLines.push(line);
@@ -730,6 +870,7 @@ function writeItem(item: TrackerItem): string {
     ...(item.isbn?.trim() ? [`- ISBN: ${item.isbn.trim()}`] : []),
     ...(item.binder ? [`- Binder: ${writeBinderRef(item.binder)}`] : []),
     ...(item.page ? [`- Notes page: ${writeNotesPageRef(item.page)}`] : []),
+    ...calendarLines(item.calendar?.id ? item.calendar : null),
     ...(item.done ? [`- Done: ${item.done}`] : []),
     ...item.otherLines,
   ];
@@ -892,6 +1033,7 @@ export function readCourse(path: string, source: string): Course {
   let goal = "";
   let credits: number | null = null;
   let notes: string | null = null;
+  let platform = "";
   const properties: string[] = [];
   const known = (key: string, line: string) =>
     new RegExp(`^${key}:[ \\t]*["']?(.*?)["']?[ \\t]*$`, "i").exec(line)?.[1];
@@ -903,6 +1045,7 @@ export function readCourse(path: string, source: string): Course {
     const aim = known("goal", line);
     const worth = known("credits", line);
     const notesAt = known("notes", line);
+    const platformAt = /^platform:[ \t]*(.*?)[ \t]*$/i.exec(line)?.[1];
     if (grading !== undefined && readScale(grading)) scale = readScale(grading);
     else if (passing !== undefined && passing.trim()) pass = passing.trim();
     else if (aim !== undefined && aim.trim()) goal = aim.trim();
@@ -910,6 +1053,8 @@ export function readCourse(path: string, source: string): Course {
       credits = Number(worth.trim().replace(",", "."));
     else if (notesAt !== undefined && readNotesProject(notesAt))
       notes = readNotesProject(notesAt);
+    else if (platformAt !== undefined && unquote(platformAt))
+      platform = unquote(platformAt);
     else if (found) {
       if ((COLORS as readonly string[]).includes(found[1].toLowerCase()))
         color = found[1].toLowerCase() as CourseColor;
@@ -970,6 +1115,7 @@ export function readCourse(path: string, source: string): Course {
     goal,
     credits,
     notes,
+    platform,
     deadlines: withIds(deadlines),
     items: withIds(items),
     properties: properties.join("\n"),
@@ -995,6 +1141,7 @@ function writeDeadline(deadline: Deadline): string {
     ...(deadline.document
       ? [`- Document: ${writeDocumentRef(deadline.document)}`]
       : []),
+    ...calendarLines(deadline.calendar?.id ? deadline.calendar : null),
     ...deadline.otherLines,
   ];
   const parts = [`### ${deadline.title.trim()}`, list.join("\n")];
@@ -1030,6 +1177,9 @@ export function writeCourse(course: Course): string {
       ? [`credits: ${course.credits}`]
       : []),
     ...(course.notes ? [`notes: cursive/${course.notes}`] : []),
+    ...(course.platform?.trim()
+      ? [`platform: ${JSON.stringify(course.platform.trim())}`]
+      : []),
     ...(course.properties ? [course.properties] : []),
   ];
   // Deadlines always has its section; Tracker once it has something, right after Deadlines.
