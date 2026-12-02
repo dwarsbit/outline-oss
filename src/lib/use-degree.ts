@@ -16,6 +16,7 @@ import {
   type CoursePeriods,
   type Day,
   type Deadline,
+  type Scale,
   type Topic,
   type TrackerItem,
   type Year,
@@ -153,6 +154,12 @@ export function useDegree(store: DegreeStore) {
         color,
         periods,
       })),
+
+    /** Sets how a course is graded: its scale, pass mark, goal and credits. */
+    gradeCourse: (
+      path: string,
+      grading: { scale: Scale; pass: string; goal: string; credits: number | null },
+    ) => changeCourse(path, (course) => ({ ...course, ...grading })),
 
     removeCourse: (path: string) => write(path, null),
 

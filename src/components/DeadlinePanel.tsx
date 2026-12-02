@@ -51,6 +51,11 @@ export function DeadlinePanel({
               {deadline.weight}
             </span>
           )}
+          {deadline.grade && (
+            <span className="rounded-full bg-success/10 px-2 py-0.5 text-2xs font-medium text-success">
+              {t("Grade {grade}", { grade: deadline.grade })}
+            </span>
+          )}
           <span className="flex-1" />
           <IconButton label={t("Edit deadline")} onClick={onEdit}>
             <Pencil className="size-3.5" aria-hidden />

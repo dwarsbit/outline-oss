@@ -93,6 +93,10 @@ that holds its first day.
 title: Cognitive neuroscience
 color: violet
 periods: Semester 2
+grading: 1 to 10
+pass: 5.5
+goal: 7.5
+credits: 6
 ---
 
 Anything you like about the course: Outline keeps it.
@@ -104,6 +108,7 @@ Anything you like about the course: Outline keeps it.
 - Kind: hand-in
 - Due: 2027-03-26 17:00
 - Weight: 25%
+- Grade: 7.8
 - Status: in progress
 - Length: 2,500 to 3,000 words, APA 7
 - Hand in: PDF via the course page
@@ -151,11 +156,15 @@ Your own notes on the deadline: Outline keeps them.
 
 The front matter:
 
-| Key       | Value                                                                                                                                                                                                                   |
-| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `title`   | The course's name. Without it, the file's name is.                                                                                                                                                                      |
-| `color`   | The course's color: `blue`, `violet`, `pink`, `green`, `orange`, `teal`, `red` or `gray`. Without it, or with another value, the course is gray.                                                                        |
-| `periods` | The periods of its year the course runs in, by name: one (`Semester 2`), or the first and the last joined by `to` (`Block 1 to Block 3`). Without it, or with a period the year doesn't have, the course runs all year. |
+| Key       | Value                                                                                                                                                                                                                                                    |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `title`   | The course's name. Without it, the file's name is.                                                                                                                                                                                                       |
+| `color`   | The course's color: `blue`, `violet`, `pink`, `green`, `orange`, `teal`, `red` or `gray`. Without it, or with another value, the course is gray.                                                                                                         |
+| `periods` | The periods of its year the course runs in, by name: one (`Semester 2`), or the first and the last joined by `to` (`Block 1 to Block 3`). Without it, or with a period the year doesn't have, the course runs all year.                                  |
+| `grading` | How its grades are given: `1 to 10`, `percentage`, `letters` (US letters, A+ to F) or `uk classes` (UK marks from 0 to 100, with First, 2:1, 2:2 and Third). Optional. Without it, Outline guesses from the grades: `1 to 10` unless they say otherwise. |
+| `pass`    | The lowest grade that passes, on its scale. Optional. Without it: 5.5, 50%, D or 40.                                                                                                                                                                     |
+| `goal`    | The grade you aim for, on its scale. Optional. A value with a colon is quoted: `goal: "2:1"`.                                                                                                                                                            |
+| `credits` | What the course is worth, such as `6` or `7.5`. Optional.                                                                                                                                                                                                |
 
 The file's name is the course's name when the course is made. Renaming
 the course in Outline changes `title`, not the file's name. Renaming a
@@ -168,14 +177,15 @@ the deadline's name. A list of `Key: value` lines follows it, in any
 order. Outline reads the keys without regard to case and writes them as
 in the table.
 
-| Key       | Value                                                                                                                                        |
-| --------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Kind`    | `exam`, `hand-in` or `presentation`. Anything else reads as `hand-in`.                                                                       |
-| `Due`     | The day, as `YYYY-MM-DD`, and optionally the time, as `HH:MM` in 24 hours. A deadline without a day Outline can read is kept, but not shown. |
-| `Weight`  | What the deadline counts for, as written: `25%`, `pass or fail`. Optional. A weight with a percentage above zero is graded.                  |
-| `Status`  | `not started`, `in progress`, `ready` or `handed in`. Without it, `not started`.                                                             |
-| `Length`  | How long the work should be, as written. Optional.                                                                                           |
-| `Hand in` | Where or how it is handed in, as written. Optional.                                                                                          |
+| Key       | Value                                                                                                                                                    |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Kind`    | `exam`, `hand-in` or `presentation`. Anything else reads as `hand-in`.                                                                                   |
+| `Due`     | The day, as `YYYY-MM-DD`, and optionally the time, as `HH:MM` in 24 hours. A deadline without a day Outline can read is kept, but not shown.             |
+| `Weight`  | What the deadline counts for, as written: `25%`, `pass or fail`. Optional. A weight with a percentage above zero is graded.                              |
+| `Grade`   | The grade it got, as written on the course's scale: `7.8`, `82%`, `B+`, `68` or `2:1`. `41 of 50` and `41/50` work on every scale but letters. Optional. |
+| `Status`  | `not started`, `in progress`, `ready` or `handed in`. Without it, `not started`.                                                                         |
+| `Length`  | How long the work should be, as written. Optional.                                                                                                       |
+| `Hand in` | Where or how it is handed in, as written. Optional.                                                                                                      |
 
 The paragraphs after the list are the deadline's notes.
 
@@ -266,5 +276,15 @@ write down it works out each time:
   the check before.
 - The next exam of a course, the topics it covers and the weak spots
   among them: shaky, getting there or not checked yet.
+- A course's grade so far: the average of its grades, each counting for
+  its weight, over the weights that have a grade. A UK class written
+  without a mark counts as the middle of its band: First 75, 2:1 65, 2:2
+  55, Third 45 and Fail 30. US letters count as grade points, A 4.0 to
+  F 0.
+- What the graded deadlines without a grade need on average to pass the
+  course and to reach its goal, or that it is already safe or out of
+  reach.
+- The credits of a year's passed courses, and their average, weighted by
+  credits, once courses with every grade share one scale.
 - How far a linked reading is in Binder: inbox, to read, reading,
   processed or set aside.

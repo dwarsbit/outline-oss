@@ -3,6 +3,7 @@ import {
   CalendarClock,
   Crosshair,
   FileUp,
+  GraduationCap,
   ListChecks,
   PanelLeft,
   Pencil,
@@ -23,11 +24,13 @@ import {
 import { Select } from "@scholarkit/editor/components/Select";
 import { cn } from "@scholarkit/editor/lib/cn";
 import { dragWindow } from "@scholarkit/editor/lib/platform";
-import { t, tn } from "@scholarkit/i18n";
+import { formatNumber, t, tn } from "@scholarkit/i18n";
 import { AuditView } from "@/components/AuditView";
 import { DeadlineDialog } from "@/components/DeadlineDialog";
 import { DeadlinePanel } from "@/components/DeadlinePanel";
 import { DeadlinesView, keyOf, type DeadlineFilter } from "@/components/DeadlinesView";
+import { GradesPanel, GradesView } from "@/components/GradesView";
+import { GradingDialog } from "@/components/GradingDialog";
 import {
   CourseDialog,
   YearDialog,
@@ -45,6 +48,7 @@ import { gapText, TopicPanel } from "@/components/TopicPanel";
 import { TodayView } from "@/components/TodayView";
 import { TrackerView, type Grouping } from "@/components/TrackerView";
 import { SettingsDialog } from "@/components/SettingsDialog";
+import { creditsOf, standingOf } from "@/lib/grades";
 import { confidenceOf, gapSteps, nextExam, roomyDays, weakSpots } from "@/lib/audit";
 import { courseColor, dayRange, longDay } from "@/lib/labels";
 import { saveBeforeSwitch } from "@/lib/languages";
@@ -81,8 +85,8 @@ import {
   type Year,
 } from "@/lib/year";
 
-/** Outline's four views of a year. */
-export type View = "today" | "deadlines" | "tracker" | "audit";
+/** Outline's five views of a year. */
+export type View = "today" | "deadlines" | "tracker" | "audit" | "grades";
 
 const ICON = "size-3.5";
 
@@ -93,6 +97,7 @@ function views(): { id: View; label: string; icon: LucideIcon }[] {
     { id: "deadlines", label: t("Deadlines"), icon: CalendarClock },
     { id: "tracker", label: t("Tracker"), icon: ListChecks },
     { id: "audit", label: t("Audit"), icon: Crosshair },
+    { id: "grades", label: t("Grades"), icon: GraduationCap },
   ];
 }
 
@@ -120,6 +125,7 @@ type Dialog =
   | { kind: "score"; course: string; id: string }
   | { kind: "quiz"; course: string; id: string }
   | { kind: "course"; path?: string }
+  | { kind: "grading"; path: string }
   | { kind: "year"; folder?: string }
   | { kind: "remove-deadline"; course: string; id: string }
   | { kind: "remove-course"; path: string }
@@ -131,7 +137,7 @@ type Dialog =
 /**
  * A degree in Outline: the sidebar with the year, its period and week, the
  * views and the courses, and the view on the page next to it: Today,
- * Deadlines, Tracker and Audit.
+ * Deadlines, Tracker, Audit and Grades.
  */
 export default function App({
   store,
@@ -186,6 +192,8 @@ export default function App({
   // The course the audit shows, by path; null for the one the sidebar filters on, or the first.
   const [auditCourse, setAuditCourse] = useState<string | null>(null);
   const [topicId, setTopicId] = useState<string | null>(null);
+  // The course open beside the grades, by path.
+  const [gradesCourse, setGradesCourse] = useState<string | null>(null);
   const [dialog, setDialog] = useState<Dialog | null>(null);
 
   const year =
@@ -196,6 +204,12 @@ export default function App({
     [degree.pages, year],
   );
   const all = useMemo(() => deadlinesOf(courses), [courses]);
+  const standings = useMemo(
+    () => new Map(courses.map((course) => [course.path, standingOf(course)])),
+    [courses],
+  );
+  const yearCredits = useMemo(() => creditsOf(courses), [courses]);
+  const graded = courses.find((course) => course.path === gradesCourse) ?? null;
   const binderStates = useBinderStates(courses);
   const items = useMemo(() => itemsOf(courses), [courses]);
   const thisMonday = mondayOf(today);
@@ -277,9 +291,13 @@ export default function App({
 
   /** What Add (Cmd/Ctrl + N) adds in this view. */
   const add =
-    view === "deadlines" ? addDeadline : view === "audit" ? addTopic : addItem;
+    view === "deadlines" || view === "grades"
+      ? addDeadline
+      : view === "audit"
+        ? addTopic
+        : addItem;
   const addLabel =
-    view === "deadlines"
+    view === "deadlines" || view === "grades"
       ? t("Add deadline")
       : view === "audit"
         ? t("Add topic")
@@ -391,6 +409,37 @@ export default function App({
           }}
           onAudit={() => setView("audit")}
         />
+      );
+    if (view === "grades")
+      return (
+        <div className={cn("view-with-panel", graded && "has-panel")}>
+          <GradesView
+            courses={courses}
+            standings={standings}
+            year={yearCredits}
+            selected={graded?.path ?? null}
+            onSelect={(course) =>
+              setGradesCourse((current) =>
+                current === course.path ? null : course.path,
+              )
+            }
+          />
+          {graded && (
+            <GradesPanel
+              key={graded.path}
+              course={graded}
+              standing={standings.get(graded.path)!}
+              onGrade={(id, grade) =>
+                degree.changeDeadline(graded.path, id, (current) => ({
+                  ...current,
+                  grade,
+                }))
+              }
+              onGrading={() => setDialog({ kind: "grading", path: graded.path })}
+              onClose={() => setGradesCourse(null)}
+            />
+          )}
+        </div>
       );
     if (view === "audit" && audited) {
       if (audited.topics.length === 0)
@@ -700,8 +749,19 @@ export default function App({
               year={year}
               courses={courses}
               period={period ?? periodOn(year, today)}
-              filtered={view === "audit" ? (audited?.path ?? null) : filter.course}
+              filtered={
+                view === "audit"
+                  ? (audited?.path ?? null)
+                  : view === "grades"
+                    ? gradesCourse
+                    : filter.course
+              }
               onFilter={(path) => {
+                if (view === "grades") {
+                  setNavOpen(false);
+                  setGradesCourse((current) => (current === path ? null : path));
+                  return;
+                }
                 if (view === "audit") {
                   setNavOpen(false);
                   setAuditCourse(path);
@@ -784,6 +844,14 @@ export default function App({
                   "{count} handed in",
                   "{count} handed in",
                 )}
+              </span>
+            )}
+            {view === "grades" && yearCredits.total > 0 && (
+              <span className="truncate text-muted-foreground">
+                {t("{done} of {count} credits", {
+                  done: formatNumber(yearCredits.earned, { maximumFractionDigits: 1 }),
+                  count: formatNumber(yearCredits.total, { maximumFractionDigits: 1 }),
+                })}
               </span>
             )}
             {view === "audit" && audited && (
@@ -1093,6 +1161,22 @@ export default function App({
             }
           />
         )}
+        {dialog?.kind === "grading" &&
+          (() => {
+            const course = courses.find((one) => one.path === dialog.path);
+            return (
+              course && (
+                <GradingDialog
+                  course={course}
+                  onClose={() => setDialog(null)}
+                  onSave={(grading) => {
+                    degree.gradeCourse(course.path, grading);
+                    setDialog(null);
+                  }}
+                />
+              )
+            );
+          })()}
         {dialog?.kind === "year" && (
           <YearDialog
             year={editingYear}

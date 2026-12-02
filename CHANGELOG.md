@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0 (unreleased)
+
+- **Grades** shows your grade so far in each course and what you need on the rest to pass it or to reach your goal. Add a grade to a deadline once it is marked, on a scale of 1 to 10, as a percentage, in US letters or in UK classes. It also counts the credits you earned this year.
+
 ## 0.1.1 (2026-12-01)
 
 - On macOS, the window that opens from the download now shows you where to drag Outline to install it.

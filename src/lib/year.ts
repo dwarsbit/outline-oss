@@ -275,6 +275,8 @@ export interface Deadline {
   time: string | null;
   /** As written: "25%", "pass or fail". */
   weight: string;
+  /** The grade it got, as written: "7.5", "82%", "B+", "2:1". Empty until it is marked. */
+  grade?: string;
   status: DeadlineStatus;
   length: string;
   handIn: string;
@@ -286,6 +288,29 @@ export interface Deadline {
   /** Lines of the plan that aren't steps, kept as written. */
   otherPlanLines: string[];
 }
+
+/** How a course's grades are given: 1 to 10, a percentage, US letters or UK classes. */
+export type Scale = "ten" | "percent" | "letters" | "uk";
+export const SCALES: Scale[] = ["ten", "percent", "letters", "uk"];
+
+const SCALE_TEXT: Record<Scale, string> = {
+  ten: "1 to 10",
+  percent: "percentage",
+  letters: "letters",
+  uk: "uk classes",
+};
+
+/** A scale as `grading` names it: "1 to 10", "percentage", "letters" or "uk classes". */
+export function readScale(value: string): Scale | null {
+  const text = value.trim().toLowerCase().replace(/\s+/g, " ");
+  if (/^(1 ?(to|-) ?10|10)$/.test(text)) return "ten";
+  if (/^(percentage|percent|%)$/.test(text)) return "percent";
+  if (/^((us )?letters?|letter grades)$/.test(text)) return "letters";
+  if (/^(uk( classes)?|classes|uk marks)$/.test(text)) return "uk";
+  return null;
+}
+
+export const writeScale = (scale: Scale) => SCALE_TEXT[scale];
 
 /** The periods a course runs in: from one to another, both included. One period has both the same. */
 export interface CoursePeriods {
@@ -299,6 +324,14 @@ export interface Course {
   color: CourseColor;
   /** By the periods' names; null when it runs all year. */
   periods: CoursePeriods | null;
+  /** How its grades are given; null or absent for the scale its grades suggest. */
+  scale?: Scale | null;
+  /** The lowest grade that passes, as written in its scale; empty for the scale's own. */
+  pass?: string;
+  /** The grade someone aims for, as written; empty for none. */
+  goal?: string;
+  /** What passing it is worth, such as 6 (ECTS); null or absent when unknown. */
+  credits?: number | null;
   deadlines: Deadline[];
   /** Its readings, exercises and lectures, as the file has them. */
   items: TrackerItem[];
@@ -431,6 +464,7 @@ const KEYS: Record<string, keyof Deadline> = {
   status: "status",
   length: "length",
   "hand in": "handIn",
+  grade: "grade",
 };
 
 const KIND_OF: Record<string, DeadlineKind> = {
@@ -507,6 +541,7 @@ function readDeadline(title: string, lines: string[]): Omit<Deadline, "id"> | nu
           deadline.time = TIME.test(time) ? time : null;
         } else if (key === "weight" || key === "length" || key === "handIn")
           deadline[key] = value;
+        else if (key === "grade") deadline.grade = value;
         else deadline.otherLines.push(line);
         continue;
       }
@@ -795,11 +830,26 @@ export function readCourse(path: string, source: string): Course {
   const page = readPage(source);
   let color: CourseColor = "gray";
   let periods: CoursePeriods | null = null;
+  let scale: Scale | null = null;
+  let pass = "";
+  let goal = "";
+  let credits: number | null = null;
   const properties: string[] = [];
+  const known = (key: string, line: string) =>
+    new RegExp(`^${key}:[ \\t]*["']?(.*?)["']?[ \\t]*$`, "i").exec(line)?.[1];
   for (const line of page.properties.split("\n")) {
     const found = /^color:[ \t]*["']?([a-z]+)["']?[ \t]*$/i.exec(line);
     const span = /^periods:[ \t]*["']?(.*?)["']?[ \t]*$/i.exec(line);
-    if (found) {
+    const grading = known("grading", line);
+    const passing = known("pass", line);
+    const aim = known("goal", line);
+    const worth = known("credits", line);
+    if (grading !== undefined && readScale(grading)) scale = readScale(grading);
+    else if (passing !== undefined && passing.trim()) pass = passing.trim();
+    else if (aim !== undefined && aim.trim()) goal = aim.trim();
+    else if (worth !== undefined && /^\d+(?:[.,]\d+)?$/.test(worth.trim()))
+      credits = Number(worth.trim().replace(",", "."));
+    else if (found) {
       if ((COLORS as readonly string[]).includes(found[1].toLowerCase()))
         color = found[1].toLowerCase() as CourseColor;
     } else if (span) {
@@ -854,6 +904,10 @@ export function readCourse(path: string, source: string): Course {
     title: page.title.trim() || fileTitle(path),
     color,
     periods,
+    scale,
+    pass,
+    goal,
+    credits,
     deadlines: withIds(deadlines),
     items: withIds(items),
     properties: properties.join("\n"),
@@ -872,6 +926,7 @@ function writeDeadline(deadline: Deadline): string {
     `- Kind: ${deadline.kind}`,
     `- Due: ${due}`,
     ...(deadline.weight.trim() ? [`- Weight: ${deadline.weight.trim()}`] : []),
+    ...(deadline.grade?.trim() ? [`- Grade: ${deadline.grade.trim()}`] : []),
     `- Status: ${STATUS_TEXT[deadline.status]}`,
     ...(deadline.length.trim() ? [`- Length: ${deadline.length.trim()}`] : []),
     ...(deadline.handIn.trim() ? [`- Hand in: ${deadline.handIn.trim()}`] : []),
@@ -889,6 +944,10 @@ function writeDeadline(deadline: Deadline): string {
   return parts.join("\n\n");
 }
 
+/** A front matter value, quoted when YAML would read it as something else, as "2:1". */
+const quoted = (value: string) =>
+  /^[\w .,+-]+$/.test(value) && !/^[-?]/.test(value) ? value : JSON.stringify(value);
+
 /** A course's file. */
 export function writeCourse(course: Course): string {
   const periods = course.periods
@@ -899,6 +958,12 @@ export function writeCourse(course: Course): string {
   const properties = [
     `color: ${course.color}`,
     ...periods,
+    ...(course.scale ? [`grading: ${writeScale(course.scale)}`] : []),
+    ...(course.pass?.trim() ? [`pass: ${quoted(course.pass.trim())}`] : []),
+    ...(course.goal?.trim() ? [`goal: ${quoted(course.goal.trim())}`] : []),
+    ...(course.credits != null && course.credits > 0
+      ? [`credits: ${course.credits}`]
+      : []),
     ...(course.properties ? [course.properties] : []),
   ];
   // Deadlines always has its section; Tracker once it has something, right after Deadlines.

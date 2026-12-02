@@ -43,6 +43,7 @@ export function DeadlineDialog({
   const [due, setDue] = useState<string>(deadline?.due ?? "");
   const [time, setTime] = useState(deadline?.time ?? "");
   const [weight, setWeight] = useState(deadline?.weight ?? "");
+  const [grade, setGrade] = useState(deadline?.grade ?? "");
   const [status, setStatus] = useState<DeadlineStatus>(
     deadline?.status ?? "not-started",
   );
@@ -66,6 +67,7 @@ export function DeadlineDialog({
             due,
             time: time || null,
             weight: weight.trim(),
+            grade: grade.trim().replace(/\s+/g, " "),
             status,
             length: length.trim(),
             handIn: handIn.trim(),
@@ -139,6 +141,15 @@ export function DeadlineDialog({
             className={INPUT}
           />
         </Field>
+        <Field label={t("Grade, once marked")}>
+          <input
+            value={grade}
+            maxLength={20}
+            onChange={(event) => setGrade(event.target.value)}
+            placeholder={t("7.5, 82% or B+")}
+            className={INPUT}
+          />
+        </Field>
         <Field label={t("Status")}>
           <Select
             value={status}
@@ -157,7 +168,7 @@ export function DeadlineDialog({
             className={INPUT}
           />
         </Field>
-        <Field label={t("Hand in")}>
+        <Field label={t("Hand in")} className="col-span-2">
           <input
             value={handIn}
             maxLength={120}

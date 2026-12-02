@@ -36,6 +36,7 @@ export function sampleDegree(today: Day): Record<string, string> {
 title: Introduction to psychology
 color: orange
 periods: Semester 1
+credits: 5
 ---
 
 ## Deadlines
@@ -45,6 +46,7 @@ periods: Semester 1
 - Kind: exam
 - Due: ${lastYear(on(-9, 2))} 09:00
 - Weight: 100%
+- Grade: 7.4
 - Status: handed in
 `,
     "Year 2/year.md": writeYear(undefined, {
@@ -60,6 +62,7 @@ periods: Semester 1
     "Year 2/Study skills.md": `---
 title: Study skills
 color: teal
+credits: 3
 ---
 
 Runs all year, one session a month.
@@ -83,6 +86,9 @@ Runs all year, one session a month.
 title: Statistics with R
 color: blue
 periods: Semester 2
+grading: 1 to 10
+goal: 7.5
+credits: 6
 ---
 
 Lectures on Mondays, lab on Thursdays.
@@ -94,6 +100,7 @@ Lectures on Mondays, lab on Thursdays.
 - Kind: hand-in
 - Due: ${on(-1, 3)} 23:59
 - Weight: 5%
+- Grade: 8
 - Status: handed in
 
 ### Problem set 4
@@ -128,7 +135,7 @@ Covers lectures 1 to 6.
 
 - Kind: exam
 - Due: ${on(13, 1)} 13:30
-- Weight: 50%
+- Weight: 55%
 
 ## Tracker
 
@@ -253,6 +260,7 @@ Covers lectures 1 to 6.
 title: Cognitive neuroscience
 color: violet
 periods: Semester 2
+credits: 5
 ---
 
 ## Deadlines
@@ -262,6 +270,7 @@ periods: Semester 2
 - Kind: exam
 - Due: ${on(-4, 1)} 11:00
 - Weight: 10%
+- Grade: 6.8
 - Status: handed in
 
 ### Literature review
@@ -350,6 +359,7 @@ periods: Semester 2
 title: Philosophy of mind
 color: pink
 periods: Semester 2
+credits: 5
 ---
 
 ## Deadlines
@@ -359,6 +369,7 @@ periods: Semester 2
 - Kind: hand-in
 - Due: ${on(-2, 3)} 12:00
 - Weight: 20%
+- Grade: 5.1
 - Status: handed in
 
 ### Essay 2
@@ -402,6 +413,7 @@ Prepare two questions.
 title: Research methods II
 color: green
 periods: Semester 2
+credits: 5
 ---
 
 ## Deadlines
@@ -424,13 +436,13 @@ periods: Semester 2
 
 - Kind: presentation
 - Due: ${on(3, 2)} 10:00
-- Weight: 20%
+- Weight: 30%
 
 ### Research report
 
 - Kind: hand-in
 - Due: ${on(9, 4)} 17:00
-- Weight: 50%
+- Weight: 70%
 
 ## Tracker
 

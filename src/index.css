@@ -255,6 +255,17 @@
   display: none;
 }
 
+/* Grades: a row for each course. */
+.grades-row {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 2fr) minmax(0, 1fr) minmax(0, 0.7fr) minmax(0, 1fr)
+    minmax(0, 1.1fr);
+  align-items: center;
+  gap: 12px;
+  padding-inline: 20px;
+}
+
 /* A quiz needs room for a question and its choices. */
 .confirm:has(.quiz) {
   width: min(32rem, calc(100vw - 2rem));
@@ -322,6 +333,12 @@
   .audit-row .audit-wide {
     display: none;
   }
+  .grades-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .grades-row .grades-wide {
+    display: none;
+  }
   .audit-narrow {
     display: block;
   }
@@ -354,7 +371,8 @@
     display: none;
   }
   .tracker-row,
-  .audit-row {
+  .audit-row,
+  .grades-row {
     padding-inline: 12px;
   }
   .today-main {
