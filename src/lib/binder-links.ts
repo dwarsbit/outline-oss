@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import {
   binderSource,
   useBinderSource,
@@ -55,9 +55,13 @@ const RECHECK_MS = 5 * 60_000;
 
 /**
  * How the linked items stand in Binder, by `refKey`: asked when the links change, when the
- * window comes back and every few minutes. Empty while nobody is signed in.
+ * window comes back and every few minutes. Empty while nobody is signed in. `patch` shows a
+ * status Outline just set until the next check confirms it.
  */
-export function useBinderStates(courses: Course[]): Map<string, BinderState> {
+export function useBinderStates(courses: Course[]): {
+  states: Map<string, BinderState>;
+  patch: (ref: BinderRef, status: BinderStatus) => void;
+} {
   const source = useBinderSource();
   const refs = linkedRefs(courses);
   const wanted = refs
@@ -101,7 +105,18 @@ export function useBinderStates(courses: Course[]): Map<string, BinderState> {
     };
   }, [source, wanted]);
 
-  return source && states.for === wanted ? states.map : EMPTY;
+  const patch = useCallback((ref: BinderRef, status: BinderStatus) => {
+    setStates((current) => {
+      const key = refKey(ref);
+      const known = current.map.get(key);
+      if (!known?.work) return current;
+      const map = new Map(current.map);
+      map.set(key, { ...known, work: { ...known.work, status } });
+      return { ...current, map };
+    });
+  }, []);
+
+  return { states: source && states.for === wanted ? states.map : EMPTY, patch };
 }
 
 const EMPTY = new Map<string, BinderState>();

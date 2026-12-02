@@ -152,6 +152,7 @@ Covers lectures 1 to 6.
 
 - Kind: reading
 - On: ${on(-1, 1)}
+- ISBN: 9781526419521
 - Pages: 14 of 14
 - Takes: 40 min
 - Done: ${on(-1, 1)}
@@ -167,6 +168,7 @@ Covers lectures 1 to 6.
 
 - Kind: reading
 - On: ${on(-1, 4)}
+- ISBN: 9781526419521
 - Pages: 0 of 18
 - Takes: 50 min
 
@@ -331,6 +333,7 @@ credits: 5
 
 - Kind: reading
 - On: ${d(0)}
+- DOI: 10.1017/S0140525X12000477
 - Pages: 12 of 24
 - Takes: 40 min
 - For: Literature review
@@ -457,6 +460,7 @@ credits: 5
 
 - Kind: reading
 - On: ${d(3)}
+- DOI: 10.1177/1948550617697177
 - Pages: 0 of 11
 - Takes: 30 min
 `,

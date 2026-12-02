@@ -41,6 +41,8 @@
   },
   "{done} of {count} credits": "",
   "Course": "Cursus",
+  "Add readings to a binder": "",
+  "Add to Binder": "",
   "Quiz me on {topic}": "Overhoor me over {topic}",
   "Quiz me": "Overhoor me",
   "{action} (Cmd/Ctrl + N)": "{action} (Cmd/Ctrl + N)",
@@ -347,6 +349,7 @@
   "Room C1.12": "Zaal C1.12",
   "Recording, if any": "Opname, als die er is",
   "A link, or yes": "Een link, of ja",
+  "DOI or ISBN, if any": "",
   "Takes, in minutes": "Duurt, in minuten",
   "For a deadline": "Voor een deadline",
   "None": "Geen",
@@ -416,6 +419,35 @@
   "{done} of {count} right": "{done} van {count} goed",
   "To look at again": "Om nog eens te bekijken",
   "Saved as a check of {topic}.": "Opgeslagen als check van {topic}.",
+  "Added to {binder}": "",
+  "{count} readings are now in Binder. Their status shows in the tracker.": {
+    "one": "",
+    "other": ""
+  },
+  "{count} were looked up by their DOI or ISBN.": {
+    "one": "",
+    "other": ""
+  },
+  "{count} were in the binder already.": {
+    "one": "",
+    "other": ""
+  },
+  "From now on, a reading you finish here is Processed in Binder, and one you process in Binder is done here.": "",
+  "Binder": "Binder",
+  "New binder: {name}": "",
+  "Status in Binder": "",
+  "Every reading of this course is in Binder already.": "",
+  "DOI {id}": "",
+  "ISBN {id}": "",
+  "No DOI or ISBN": "",
+  "By title": "",
+  "Looked up": "",
+  "Details are looked up by DOI and ISBN before anything is added.": "",
+  "Adding…": "",
+  "Add {count} readings": {
+    "one": "",
+    "other": ""
+  },
   "General": "Algemeen",
   "The language of the interface, and what Outline sends when it fails.": "De taal van de interface, en wat Outline stuurt als er iets misgaat.",
   "Language": "Taal",
@@ -630,7 +662,6 @@
   "Looking up the arXiv ID…": "De arXiv-ID opzoeken…",
   "Looking up the PubMed ID…": "De PubMed-ID opzoeken…",
   "The page has this work already.": "De pagina heeft dit werk al.",
-  "Binder": "Binder",
   "Zotero": "Zotero",
   "Nothing in Zotero matches “{query}”.": "Niets in Zotero komt overeen met “{query}”.",
   "Type to search Zotero.": "Typ om in Zotero te zoeken.",

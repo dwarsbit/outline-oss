@@ -10,6 +10,7 @@ import {
   formatOpened,
   hasWindowButtons,
 } from "@scholarkit/editor/lib/platform";
+import { serverBinderWriter, setBinderWriter } from "@/lib/binder-writes";
 import { t } from "@scholarkit/i18n";
 import { NewDegree } from "@/components/NewDegree";
 import { desktopStore } from "@/lib/store";
@@ -244,7 +245,11 @@ export function Desktop() {
   const linked = account !== null;
   useEffect(() => {
     setBinderSource(linked ? accountBinderSource(server, openAccountPage) : null);
-    return () => setBinderSource(null);
+    setBinderWriter(linked ? serverBinderWriter(server) : null);
+    return () => {
+      setBinderSource(null);
+      setBinderWriter(null);
+    };
   }, [linked]);
 
   useEffect(() => {

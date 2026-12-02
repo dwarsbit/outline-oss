@@ -394,7 +394,13 @@ export function readCalendar(text: string, span: Span): Syllabus {
     const kind = kindOf(event.summary, event.categories, event.start.time === "");
     if (kind.kind === "deadline")
       syllabus.deadlines.push({ ...base, kind: kind.deadline, weight: "" });
-    else if (kind.kind === "reading") syllabus.readings.push({ ...base, pages: 0 });
+    else if (kind.kind === "reading")
+      syllabus.readings.push({
+        ...base,
+        pages: 0,
+        doi: doiIn(event.summary),
+        isbn: "",
+      });
     else syllabus.lectures.push({ ...base, where: event.location.slice(0, 120) });
   }
   syllabus.lectures = numbered(syllabus.lectures);
@@ -430,3 +436,8 @@ function calendarName(text: string): string {
 export const isCalendarFile = (name: string, text: string) =>
   /\.(ics|ical|ifb|icalendar)$/i.test(name) ||
   /^\uFEFF?\s*BEGIN:VCALENDAR/i.test(text.slice(0, 200));
+
+/** A DOI written in a text, as "10.1017/S0140525X12000477"; empty when it has none. */
+export function doiIn(text: string): string {
+  return /\b(10\.\d{4,9}\/[^\s"<>]+[^\s"<>.,;:)])/.exec(text)?.[1] ?? "";
+}

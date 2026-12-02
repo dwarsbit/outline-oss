@@ -8,9 +8,13 @@ import {
 import { toBase64 } from "@scholarkit/editor/lib/project-doc";
 import { t } from "@scholarkit/i18n";
 import type {
+  BinderItemsStatusRequest,
+  BinderItemsStatusResponse,
   OutlineFeedResponse,
   OutlineImportRequest,
   OutlineImportResponse,
+  OutlineReadingsRequest,
+  OutlineReadingsResponse,
 } from "@scholarkit/contracts";
 
 export {
@@ -56,6 +60,18 @@ export class OutlineServer extends AccountServer {
    */
   importSyllabus(request: OutlineImportRequest): Promise<OutlineImportResponse> {
     return this.call("POST", "/api/outline/import", { json: request });
+  }
+
+  /** Adds readings to a binder of the account, or to a new one; looks up those with a DOI or ISBN. */
+  addReadings(request: OutlineReadingsRequest): Promise<OutlineReadingsResponse> {
+    return this.call("POST", "/api/outline/readings", { json: request });
+  }
+
+  /** Sets how far the reader is with Binder items, as when a linked reading is done. */
+  setBinderStatus(
+    items: BinderItemsStatusRequest["items"],
+  ): Promise<BinderItemsStatusResponse> {
+    return this.call("POST", "/api/binders/items/status", { json: { items } });
   }
 
   /** A degree's calendar feed for the signed-in person, and whether the plan has it. */

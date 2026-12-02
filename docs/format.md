@@ -131,6 +131,7 @@ Your own notes on the deadline: Outline keeps them.
 - On: 2027-03-16
 - Pages: 12 of 24
 - Takes: 40 min
+- DOI: 10.1017/S0140525X12000477
 - Binder: 3fGq0yB6TnW2dXk9LmPa1Q/0f8fad5b-d9cb-469f-a165-70867728950e · items/Clark 2013.md
 
 ### Lecture 7: Predictive coding
@@ -212,6 +213,8 @@ reading, an exercise or a lecture. Its text is its name. A list of
 | `Where`     | Where a lecture is, as written. Optional.                                                                                                   |
 | `Recording` | For a lecture with a recording: its link, or `yes`. Optional.                                                                               |
 | `For`       | The name of a deadline of the same course the item works towards. Optional.                                                                 |
+| `DOI`       | For a reading: its DOI, as `10.1017/S0140525X12000477`. Optional. **Add to Binder** looks the reading up by it.                             |
+| `ISBN`      | For a reading: its ISBN, when it has no DOI. Optional. **Add to Binder** looks the reading up by it.                                        |
 | `Binder`    | For a reading: the Binder item it is, in your Scholarkit account, as `<binder id>/<item id> · <item path>`. Optional.                       |
 | `Done`      | The day it was done, as `YYYY-MM-DD`. Without it, it isn't done yet.                                                                        |
 
@@ -287,4 +290,7 @@ write down it works out each time:
 - The credits of a year's passed courses, and their average, weighted by
   credits, once courses with every grade share one scale.
 - How far a linked reading is in Binder: inbox, to read, reading,
-  processed or set aside.
+  processed or set aside. A linked reading done in Outline is set to
+  processed in Binder (and back to to read when it is ticked off again),
+  and one that becomes processed in Binder is done in Outline, on the
+  day Outline sees it.

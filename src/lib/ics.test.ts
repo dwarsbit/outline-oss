@@ -137,6 +137,8 @@ describe("calendars", () => {
         unsure: false,
         when: "",
         pages: 0,
+        doi: "",
+        isbn: "",
       },
     ]);
     expect(

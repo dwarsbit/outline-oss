@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
+  BookPlus,
   CalendarClock,
   Crosshair,
   FileUp,
@@ -43,6 +44,7 @@ import { itemKey, SlippedBanner } from "@/components/ItemParts";
 import { Mark } from "@/components/Mark";
 import { PlanDialog } from "@/components/PlanDialog";
 import { QuizDialog } from "@/components/QuizDialog";
+import { ReadingsDialog, unlinkedReadings } from "@/components/ReadingsDialog";
 import { ScoreDialog, TopicDialog } from "@/components/TopicDialog";
 import { gapText, TopicPanel } from "@/components/TopicPanel";
 import { TodayView } from "@/components/TodayView";
@@ -62,7 +64,8 @@ import {
   type DatedItem,
 } from "@/lib/tracker";
 import { theme } from "@/lib/theme";
-import { BinderStates, useBinderStates } from "@/lib/binder-links";
+import { BinderStates, refKey, useBinderStates } from "@/lib/binder-links";
+import { useBinderWriter } from "@/lib/binder-writes";
 import type { FeedControl } from "@/lib/server";
 import { useDegree, type OpenDegree } from "@/lib/use-degree";
 import {
@@ -126,6 +129,7 @@ type Dialog =
   | { kind: "quiz"; course: string; id: string }
   | { kind: "course"; path?: string }
   | { kind: "grading"; path: string }
+  | { kind: "readings"; course: string }
   | { kind: "year"; folder?: string }
   | { kind: "remove-deadline"; course: string; id: string }
   | { kind: "remove-course"; path: string }
@@ -210,7 +214,32 @@ export default function App({
   );
   const yearCredits = useMemo(() => creditsOf(courses), [courses]);
   const graded = courses.find((course) => course.path === gradesCourse) ?? null;
-  const binderStates = useBinderStates(courses);
+  const { states: binderStates, patch: patchBinder } = useBinderStates(courses);
+  const binderWriter = useBinderWriter();
+  // Courses with readings that could go to Binder, once someone is signed in.
+  const toBinder = binderWriter
+    ? courses.filter((course) => unlinkedReadings(course).length > 0)
+    : [];
+  // A reading that becomes Processed in Binder is done here. Only the change counts, so a
+  // reading ticked off here again stays so until Binder changes it.
+  const seen = useRef(new Map<string, string | undefined>());
+  useEffect(() => {
+    for (const course of courses)
+      for (const item of course.items) {
+        if (item.kind !== "reading" || !item.binder) continue;
+        const key = refKey(item.binder);
+        const state = binderStates.get(key);
+        if (!state) continue;
+        const status = state.work?.status;
+        const before = seen.current.get(key);
+        seen.current.set(key, status);
+        if (status === "processed" && before !== "processed" && !item.done)
+          degree.changeItem(course.path, item.id, (current) => ({
+            ...current,
+            done: today,
+          }));
+      }
+  }, [binderStates, courses, degree, today]);
   const items = useMemo(() => itemsOf(courses), [courses]);
   const thisMonday = mondayOf(today);
   const shownMonday = trackerWeek ?? thisMonday;
@@ -303,10 +332,25 @@ export default function App({
         ? t("Add topic")
         : t("Add to tracker");
 
-  const toggleItem = (entry: DatedItem) =>
+  const toggleItem = (entry: DatedItem) => {
     degree.changeItem(entry.course.path, entry.item.id, (item) =>
       toggleDone(item, today),
     );
+    // A linked reading done here is Processed in Binder; ticked off again, it is To read.
+    const ref = entry.item.kind === "reading" ? entry.item.binder : null;
+    if (!ref || !binderWriter) return;
+    const was = binderStates.get(refKey(ref))?.work?.status;
+    const status =
+      entry.item.done === null ? "processed" : was === "processed" ? "to-read" : null;
+    if (!status) return;
+    seen.current.set(refKey(ref), status);
+    patchBinder(ref, status);
+    binderWriter
+      .setStatus([{ binder: ref.binder, item: ref.item, status }])
+      .catch(() => {
+        // Offline or signed out: Binder keeps its status, and the next check shows it.
+      });
+  };
   const openItem = (entry: DatedItem) =>
     setDialog({
       kind: "item",
@@ -876,6 +920,24 @@ export default function App({
               />
             )}
             <span className="flex-1" />
+            {view === "tracker" && toBinder.length > 0 && (
+              <button
+                type="button"
+                className={cn(BUTTON, "inline-flex h-7 items-center gap-1.5")}
+                onClick={() =>
+                  setDialog({
+                    kind: "readings",
+                    course:
+                      toBinder.find((course) => course.path === filter.course)?.path ??
+                      toBinder[0].path,
+                  })
+                }
+                title={t("Add readings to a binder")}
+              >
+                <BookPlus className="size-3.5" aria-hidden />
+                {t("Add to Binder")}
+              </button>
+            )}
             {view === "audit" && audited && quizTopic && (
               <button
                 type="button"
@@ -1077,7 +1139,13 @@ export default function App({
                       target.periods,
                     );
               degree.importInto(path, rows);
-              setDialog(null);
+              // Readings can go to Binder straight away.
+              const readings = rows.some(
+                (row) => row.include && row.tab === "readings",
+              );
+              setDialog(
+                binderWriter && readings ? { kind: "readings", course: path } : null,
+              );
               // Show what was added: its deadlines, else its tracker, else its topics.
               const added = new Set(
                 rows.filter((row) => row.include).map((row) => row.tab),
@@ -1159,6 +1227,25 @@ export default function App({
                 </button>
               )
             }
+          />
+        )}
+        {dialog?.kind === "readings" && binderWriter && (
+          <ReadingsDialog
+            courses={
+              toBinder.some((course) => course.path === dialog.course)
+                ? toBinder
+                : [
+                    ...courses.filter((course) => course.path === dialog.course),
+                    ...toBinder,
+                  ]
+            }
+            course={dialog.course}
+            writer={binderWriter}
+            onClose={() => setDialog(null)}
+            onAdded={(path, links) => {
+              for (const { id, ref } of links)
+                degree.changeItem(path, id, (current) => ({ ...current, binder: ref }));
+            }}
           />
         )}
         {dialog?.kind === "grading" &&

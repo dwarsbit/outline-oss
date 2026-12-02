@@ -156,7 +156,7 @@ export function whenSaved(store: DegreeStore, ms = 15_000): Promise<void> {
  */
 export function browserStore(
   seed: Record<string, string>,
-  key = "outline.demo.v4",
+  key = "outline.demo.v5",
 ): DegreeStore {
   const listeners = new Set<(pages: Record<string, string>) => void>();
   let pages: Record<string, string> | null = null;

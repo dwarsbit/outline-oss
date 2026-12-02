@@ -36,6 +36,9 @@ export interface ImportRow {
   weight: string;
   /** A reading's pages; 0 when the guide doesn't say. */
   pages: number;
+  /** A reading's DOI or ISBN, when the guide gives one. */
+  doi: string;
+  isbn: string;
   /** Where a lecture is. */
   where: string;
   /** The lecture a topic was taught in. */
@@ -60,7 +63,7 @@ export function importRows(
   course: Course | null,
   choices: Record<string, RowChoice> = {},
 ): ImportRow[] {
-  const blank = { weight: "", pages: 0, where: "", lecture: "" };
+  const blank = { weight: "", pages: 0, doi: "", isbn: "", where: "", lecture: "" };
   const rows: ImportRow[] = [
     ...syllabus.deadlines.map((entry, n) => ({
       ...blank,
@@ -160,6 +163,8 @@ export function addRows(course: Course, rows: ImportRow[]): Course {
       where: row.where,
       recording: "",
       for: "",
+      ...(row.doi.trim() ? { doi: row.doi.trim() } : {}),
+      ...(row.isbn.trim() ? { isbn: row.isbn.trim() } : {}),
       done: null,
       notes:
         row.unsure && row.when

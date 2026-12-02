@@ -41,6 +41,8 @@
   },
   "{done} of {count} credits": "{done} of {count} credits",
   "Course": "Course",
+  "Add readings to a binder": "Add readings to a binder",
+  "Add to Binder": "Add to Binder",
   "Quiz me on {topic}": "Quiz me on {topic}",
   "Quiz me": "Quiz me",
   "{action} (Cmd/Ctrl + N)": "{action} (Cmd/Ctrl + N)",
@@ -347,6 +349,7 @@
   "Room C1.12": "Room C1.12",
   "Recording, if any": "Recording, if any",
   "A link, or yes": "A link, or yes",
+  "DOI or ISBN, if any": "DOI or ISBN, if any",
   "Takes, in minutes": "Takes, in minutes",
   "For a deadline": "For a deadline",
   "None": "None",
@@ -416,6 +419,35 @@
   "{done} of {count} right": "{done} of {count} right",
   "To look at again": "To look at again",
   "Saved as a check of {topic}.": "Saved as a check of {topic}.",
+  "Added to {binder}": "Added to {binder}",
+  "{count} readings are now in Binder. Their status shows in the tracker.": {
+    "one": "{count} reading is now in Binder. Its status shows in the tracker.",
+    "other": "{count} readings are now in Binder. Their status shows in the tracker."
+  },
+  "{count} were looked up by their DOI or ISBN.": {
+    "one": "{count} was looked up by its DOI or ISBN.",
+    "other": "{count} were looked up by their DOI or ISBN."
+  },
+  "{count} were in the binder already.": {
+    "one": "{count} was in the binder already.",
+    "other": "{count} were in the binder already."
+  },
+  "From now on, a reading you finish here is Processed in Binder, and one you process in Binder is done here.": "From now on, a reading you finish here is Processed in Binder, and one you process in Binder is done here.",
+  "Binder": "Binder",
+  "New binder: {name}": "New binder: {name}",
+  "Status in Binder": "Status in Binder",
+  "Every reading of this course is in Binder already.": "Every reading of this course is in Binder already.",
+  "DOI {id}": "DOI {id}",
+  "ISBN {id}": "ISBN {id}",
+  "No DOI or ISBN": "No DOI or ISBN",
+  "By title": "By title",
+  "Looked up": "Looked up",
+  "Details are looked up by DOI and ISBN before anything is added.": "Details are looked up by DOI and ISBN before anything is added.",
+  "Adding…": "Adding…",
+  "Add {count} readings": {
+    "one": "Add {count} reading",
+    "other": "Add {count} readings"
+  },
   "General": "General",
   "The language of the interface, and what Outline sends when it fails.": "The language of the interface, and what Outline sends when it fails.",
   "Language": "Language",
@@ -630,7 +662,6 @@
   "Looking up the arXiv ID…": "Looking up the arXiv ID…",
   "Looking up the PubMed ID…": "Looking up the PubMed ID…",
   "The page has this work already.": "The page has this work already.",
-  "Binder": "Binder",
   "Zotero": "Zotero",
   "Nothing in Zotero matches “{query}”.": "Nothing in Zotero matches “{query}”.",
   "Type to search Zotero.": "Type to search Zotero.",

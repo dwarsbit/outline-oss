@@ -41,6 +41,8 @@
   },
   "{done} of {count} credits": "",
   "Course": "Kurs",
+  "Add readings to a binder": "",
+  "Add to Binder": "",
   "Quiz me on {topic}": "Frag mich zu {topic} ab",
   "Quiz me": "Frag mich ab",
   "{action} (Cmd/Ctrl + N)": "{action} (Cmd/Strg + N)",
@@ -347,6 +349,7 @@
   "Room C1.12": "Raum C1.12",
   "Recording, if any": "Aufzeichnung, falls vorhanden",
   "A link, or yes": "Ein Link oder ja",
+  "DOI or ISBN, if any": "",
   "Takes, in minutes": "Dauer in Minuten",
   "For a deadline": "Für eine Frist",
   "None": "Keiner",
@@ -416,6 +419,35 @@
   "{done} of {count} right": "{done} von {count} richtig",
   "To look at again": "Noch einmal ansehen",
   "Saved as a check of {topic}.": "Als Check von {topic} gespeichert.",
+  "Added to {binder}": "",
+  "{count} readings are now in Binder. Their status shows in the tracker.": {
+    "one": "",
+    "other": ""
+  },
+  "{count} were looked up by their DOI or ISBN.": {
+    "one": "",
+    "other": ""
+  },
+  "{count} were in the binder already.": {
+    "one": "",
+    "other": ""
+  },
+  "From now on, a reading you finish here is Processed in Binder, and one you process in Binder is done here.": "",
+  "Binder": "Binder",
+  "New binder: {name}": "",
+  "Status in Binder": "",
+  "Every reading of this course is in Binder already.": "",
+  "DOI {id}": "",
+  "ISBN {id}": "",
+  "No DOI or ISBN": "",
+  "By title": "",
+  "Looked up": "",
+  "Details are looked up by DOI and ISBN before anything is added.": "",
+  "Adding…": "",
+  "Add {count} readings": {
+    "one": "",
+    "other": ""
+  },
   "General": "Allgemein",
   "The language of the interface, and what Outline sends when it fails.": "Die Sprache der Oberfläche und was Outline sendet, wenn etwas schiefgeht.",
   "Language": "Sprache",
@@ -630,7 +662,6 @@
   "Looking up the arXiv ID…": "arXiv-ID wird nachgeschlagen…",
   "Looking up the PubMed ID…": "PubMed-ID wird nachgeschlagen…",
   "The page has this work already.": "Die Seite hat dieses Werk schon.",
-  "Binder": "Binder",
   "Zotero": "Zotero",
   "Nothing in Zotero matches “{query}”.": "Nichts in Zotero passt zu „{query}“.",
   "Type to search Zotero.": "Tippe, um in Zotero zu suchen.",

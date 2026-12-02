@@ -60,6 +60,7 @@ async function start() {
     { quizTurn },
     { OutlineServer, browserTransport, feedControl },
     { accountBinderSource, setBinderSource },
+    { serverBinderWriter, setBinderWriter },
   ] = await Promise.all([
     import("./App"),
     import("./components/Desktop"),
@@ -74,6 +75,7 @@ async function start() {
     import("./lib/quiz"),
     import("./lib/server"),
     import("@scholarkit/editor/references/binders"),
+    import("./lib/binder-writes"),
   ]);
   const { DOWNLOAD_URL, updater } = updates;
   // The browser build says when a newer one is served (development builds have no name).
@@ -122,13 +124,15 @@ async function start() {
     />
   );
 
-  // On a development server, the demo's readings ask the server's binders, to try them out.
-  if (import.meta.env.DEV && !isDesktop && import.meta.env.MODE !== "web")
+  // On a development server, the demo's readings ask the server's binders, and can go to
+  // them, to try them out.
+  if (import.meta.env.DEV && !isDesktop && import.meta.env.MODE !== "web") {
+    const server = new OutlineServer(browserTransport);
     setBinderSource(
-      accountBinderSource(new OutlineServer(browserTransport), (page) =>
-        window.open(page, "_blank", "noopener"),
-      ),
+      accountBinderSource(server, (page) => window.open(page, "_blank", "noopener")),
     );
+    setBinderWriter(serverBinderWriter(server));
+  }
 
   // The desktop app checks for a new version soon after it starts, and once a day after that.
   // Development builds only check from Settings.

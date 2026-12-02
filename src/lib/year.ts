@@ -420,6 +420,9 @@ export interface TrackerItem {
   for: string;
   /** For a reading: the Binder item it is, in the Scholarkit account. */
   binder?: BinderRef | null;
+  /** For a reading: its DOI or ISBN, as written, to look it up when it goes to Binder. */
+  doi?: string;
+  isbn?: string;
   /** The day it was done; null while it isn't. */
   done: Day | null;
   notes: string;
@@ -575,6 +578,8 @@ const ITEM_KEYS: Record<string, keyof TrackerItem> = {
   recording: "recording",
   for: "for",
   binder: "binder",
+  doi: "doi",
+  isbn: "isbn",
   done: "done",
 };
 
@@ -646,6 +651,7 @@ function readItem(title: string, lines: string[]): Omit<TrackerItem, "id"> | nul
           item.binder = readBinderRef(value);
         else if (key === "where" || key === "recording" || key === "for")
           item[key] = value;
+        else if ((key === "doi" || key === "isbn") && value) item[key] = value;
         else item.otherLines.push(line);
         continue;
       }
@@ -672,6 +678,8 @@ function writeItem(item: TrackerItem): string {
     ...(item.where.trim() ? [`- Where: ${item.where.trim()}`] : []),
     ...(item.recording.trim() ? [`- Recording: ${item.recording.trim()}`] : []),
     ...(item.for.trim() ? [`- For: ${item.for.trim()}`] : []),
+    ...(item.doi?.trim() ? [`- DOI: ${item.doi.trim()}`] : []),
+    ...(item.isbn?.trim() ? [`- ISBN: ${item.isbn.trim()}`] : []),
     ...(item.binder ? [`- Binder: ${writeBinderRef(item.binder)}`] : []),
     ...(item.done ? [`- Done: ${item.done}`] : []),
     ...item.otherLines,

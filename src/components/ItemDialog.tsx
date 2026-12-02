@@ -65,6 +65,7 @@ export function ItemDialog({
   const [recording, setRecording] = useState(item?.recording ?? "");
   const [towards, setTowards] = useState(item?.for ?? "");
   const [binder, setBinder] = useState(item?.binder ?? null);
+  const [workId, setWorkId] = useState(item?.doi ?? item?.isbn ?? "");
   const [until, setUntil] = useState("");
   const [notes, setNotes] = useState(item?.notes ?? "");
   const [problem, setProblem] = useState<string | null>(null);
@@ -106,6 +107,7 @@ export function ItemDialog({
             recording: kind === "lecture" ? recording.trim() : "",
             for: towards,
             binder: kind === "reading" ? binder : null,
+            ...(kind === "reading" ? splitWorkId(workId) : {}),
             done: item?.done ?? null,
             notes: notes.trim(),
             otherLines: item?.otherLines ?? [],
@@ -239,6 +241,17 @@ export function ItemDialog({
             }}
           />
         )}
+        {kind === "reading" && !binder && (
+          <Field label={t("DOI or ISBN, if any")}>
+            <input
+              value={workId}
+              maxLength={220}
+              onChange={(event) => setWorkId(event.target.value)}
+              placeholder="10.1017/S0140525X12000477"
+              className={INPUT}
+            />
+          </Field>
+        )}
         <Field label={t("Takes, in minutes")}>
           <input
             type="number"
@@ -309,4 +322,14 @@ function BinderPickerField(props: React.ComponentProps<typeof BinderPicker>) {
       <BinderPicker {...props} />
     </div>
   );
+}
+
+/** A DOI or an ISBN as typed: an ISBN is 10 or 13 digits (the last of 10 may be X). */
+export function splitWorkId(value: string): { doi?: string; isbn?: string } {
+  const text = value.trim();
+  if (!text) return {};
+  const digits = text.replace(/^isbn:?\s*/i, "").replace(/[\s-]/g, "");
+  return /^(\d{9}[\dXx]|\d{13})$/.test(digits)
+    ? { isbn: digits.toUpperCase() }
+    : { doi: text };
 }

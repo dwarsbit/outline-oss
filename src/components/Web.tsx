@@ -13,6 +13,7 @@ import {
 } from "@/lib/server";
 import { serverStore, whenSaved } from "@/lib/store";
 import { webAddresses } from "@/lib/web-address";
+import { serverBinderWriter, setBinderWriter } from "@/lib/binder-writes";
 import { t } from "@scholarkit/i18n";
 import { AccountMenu } from "./AccountMenu";
 import { Mark } from "./Mark";
@@ -211,7 +212,11 @@ export function Web() {
     setBinderSource(
       accountBinderSource(server, (page) => window.open(page, "_blank", "noopener")),
     );
-    return () => setBinderSource(null);
+    setBinderWriter(serverBinderWriter(server));
+    return () => {
+      setBinderSource(null);
+      setBinderWriter(null);
+    };
   }, [account]);
 
   useEffect(() => {

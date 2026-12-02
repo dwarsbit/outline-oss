@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { splitWorkId } from "@/components/ItemDialog";
 import { linkedRefs, refKey } from "./binder-links";
+import { doiIn } from "./ics";
 import { canDraft, PlanError, planMessages, readPlan } from "./plan";
 import {
   newCourse,
@@ -64,6 +66,33 @@ describe("readings in Binder", () => {
     expect(readCourse(course.path, written).items[0].binder).toEqual(ref);
     expect(readBinderRef("not a link")).toBeNull();
     expect(readBinderRef(`${ref.binder}/${ref.item}`)).toEqual({ ...ref, path: "" });
+  });
+
+  it("reads and writes a reading's DOI and ISBN", () => {
+    const course: Course = {
+      ...newCourse("Year 2/Neuro.md", "Neuro", "violet"),
+      items: [
+        reading({ doi: "10.1017/S0140525X12000477" }),
+        reading({
+          id: "Being You",
+          title: "Being You",
+          isbn: "9780571337705",
+          binder: ref,
+        }),
+      ],
+    };
+    const written = writeCourse(course);
+    expect(written).toContain("- DOI: 10.1017/S0140525X12000477");
+    expect(written).toContain("- ISBN: 9780571337705\n- Binder:");
+    expect(readCourse(course.path, written).items).toEqual(course.items);
+    expect(splitWorkId(" 978-0-571-33770-5 ")).toEqual({ isbn: "9780571337705" });
+    expect(splitWorkId("ISBN 019968273X".toLowerCase())).toEqual({
+      isbn: "019968273X",
+    });
+    expect(splitWorkId("10.1038/nrn2787")).toEqual({ doi: "10.1038/nrn2787" });
+    expect(splitWorkId(" ")).toEqual({});
+    expect(doiIn("Read: Friston, doi:10.1038/nrn2787.")).toBe("10.1038/nrn2787");
+    expect(doiIn("Chapter 3")).toBe("");
   });
 
   it("lists each linked item once", () => {

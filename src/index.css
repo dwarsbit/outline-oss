@@ -385,3 +385,8 @@
     display: none;
   }
 }
+
+/* Readings to Binder: room for the binder and status beside each other. */
+.confirm:has(.readings-to-binder) {
+  width: min(40rem, calc(100vw - 2rem));
+}
