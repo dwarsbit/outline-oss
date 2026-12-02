@@ -3,6 +3,7 @@ mod crash;
 mod degree;
 mod degrees;
 mod links;
+mod notify;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -12,6 +13,7 @@ pub fn run() {
         .plugin(tauri_plugin_window_state::Builder::default().build())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
+        .plugin(tauri_plugin_notification::init())
         .setup(|app| {
             crash::install(app.handle());
             Ok(())
@@ -34,6 +36,7 @@ pub fn run() {
             account::account_sign_out,
             account::server_request,
             links::open_in_browser,
+            notify::notify,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Outline");

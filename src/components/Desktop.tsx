@@ -22,6 +22,9 @@ import {
   setBinderSource,
 } from "@scholarkit/editor/references/binders";
 
+/** A reminder, as the system shows notifications. */
+const notify = (title: string, body: string) => invoke<void>("notify", { title, body });
+
 const server = new OutlineServer(desktopTransport);
 /** Our model, for Quiz me. */
 const ask = quizTurn();
@@ -113,6 +116,7 @@ function OpenDegree({
       ask={ask}
       read={(request) => server.importSyllabus(request)}
       calendar={(url) => server.fetchCalendar(url)}
+      notify={notify}
     />
   );
 }

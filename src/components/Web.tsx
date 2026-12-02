@@ -8,6 +8,7 @@ import {
   OutlineServer,
   browserTransport,
   feedControl,
+  weekEmailControl,
   type Account,
   type ServerProject,
 } from "@/lib/server";
@@ -138,6 +139,7 @@ const closing = new WeakMap<object, ReturnType<typeof setTimeout>>();
 function OpenDegreePage({ id, account }: { id: string; account: Account }) {
   const store = useMemo(() => serverStore(id, connectToServer), [id]);
   const feed = useMemo(() => feedControl(server, id), [id]);
+  const week = useMemo(() => weekEmailControl(server, id), [id]);
   const [info, setInfo] = useState<ServerProject | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -192,6 +194,7 @@ function OpenDegreePage({ id, account }: { id: string; account: Account }) {
       read={(request) => server.importSyllabus(request)}
       calendar={(url) => server.fetchCalendar(url)}
       feed={feed}
+      week={week}
     />
   );
 }

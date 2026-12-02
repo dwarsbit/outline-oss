@@ -68,9 +68,10 @@ import { theme } from "@/lib/theme";
 import { BinderStates, refKey, useBinderStates } from "@/lib/binder-links";
 import { DocumentStates, useDocumentStates } from "@/lib/documents";
 import { useBinderWriter } from "@/lib/binder-writes";
-import type { FeedControl } from "@/lib/server";
+import type { FeedControl, WeekEmailControl } from "@/lib/server";
 import { useDegree, type OpenDegree } from "@/lib/use-degree";
 import { usePlatformSync, type CalendarFetcher } from "@/lib/use-platform";
+import { useReminders, type Notifier } from "@/lib/use-reminders";
 import { markSeen, platformName } from "@/lib/platform";
 import { PlacementDialog, PlatformBanner, PlatformName } from "@/components/Platform";
 import {
@@ -160,6 +161,8 @@ export default function App({
   read,
   calendar,
   feed,
+  week,
+  notify,
   today: fixedToday,
 }: {
   store: DegreeStore;
@@ -181,12 +184,17 @@ export default function App({
   calendar?: CalendarFetcher;
   /** The degree's calendar feed: only for a degree in the account. */
   feed?: FeedControl;
+  /** The degree's Monday email: only for a degree in the account. */
+  week?: WeekEmailControl;
+  /** Shows a reminder: the desktop app's notifications. None in the browser. */
+  notify?: Notifier;
   /** The day it is; the computer's today by default. */
   today?: Day;
 }) {
   const degree = useDegree(store);
   const today = fixedToday ?? dayOf(new Date());
   const platform = usePlatformSync(degree, calendar, fixedToday);
+  const reminders = useReminders(degree.allCourses, notify);
   // Asked once a session: Later leaves the events out until Outline opens again.
   const [placeLater, setPlaceLater] = useState(false);
   const [view, setView] = useState<View>("today");
@@ -1060,6 +1068,8 @@ export default function App({
                   accountCard={accountSettings}
                   feed={feed}
                   platform={platform}
+                  reminders={reminders}
+                  week={week}
                   onClose={() => setDialog(null)}
                 />
               )}

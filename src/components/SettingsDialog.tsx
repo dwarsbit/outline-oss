@@ -19,11 +19,13 @@ import {
 import { UpdatesSettings } from "@scholarkit/updates/components/UpdatesSettings";
 import { languageCodes } from "@/lib/languages";
 import { reportsBuiltIn } from "@/lib/monitoring";
-import type { FeedControl } from "@/lib/server";
+import type { FeedControl, WeekEmailControl } from "@/lib/server";
 import { updater } from "@/lib/updates";
 import { ErrorReportSettings } from "./ErrorReportSettings";
 import { FeedSettings } from "./FeedSettings";
 import { PlatformSettings } from "./Platform";
+import { ReminderSettings, WeekEmailSettings } from "./ReminderSettings";
+import type { Reminders } from "@/lib/use-reminders";
 import type { PlatformSync } from "@/lib/use-platform";
 import { LanguageSettings } from "./LanguageSettings";
 import { Mark } from "./Mark";
@@ -35,6 +37,8 @@ export function SettingsDialog({
   accountCard,
   feed,
   platform,
+  reminders,
+  week,
 }: {
   onClose: () => void;
   /** Light, dark or the system's, kept on this device. */
@@ -45,6 +49,10 @@ export function SettingsDialog({
   feed?: FeedControl;
   /** The learning platform's calendar: with our server. */
   platform?: PlatformSync | null;
+  /** Reminders on this computer: the desktop app's. */
+  reminders?: Reminders | null;
+  /** The degree's Monday email: only for a degree in the account. */
+  week?: WeekEmailControl;
 }) {
   const [section, setSection] = useState("general");
   const mode = useTheme(theme);
@@ -53,7 +61,9 @@ export function SettingsDialog({
       id: "general",
       label: t("General"),
       icon: <SlidersHorizontal />,
-      intro: t("The language of the interface, and what Outline sends when it fails."),
+      intro: t(
+        "The language of the interface, reminders, and what Outline sends when it fails.",
+      ),
       cards: [
         {
           title: t("Language"),
@@ -67,6 +77,36 @@ export function SettingsDialog({
             },
           ],
           content: <LanguageSettings />,
+        },
+        {
+          title: t("Reminders"),
+          hidden: !reminders,
+          rows: [
+            {
+              id: "reminders",
+              label: t("Reminders on this computer"),
+              keywords: t(
+                "reminders notifications notify alert deadline lecture exam weak spots evening",
+              ),
+              control: null,
+            },
+          ],
+          content: reminders ? <ReminderSettings reminders={reminders} /> : null,
+        },
+        {
+          title: t("Monday email"),
+          hidden: !week,
+          rows: [
+            {
+              id: "monday-email",
+              label: t("Monday email"),
+              keywords: t(
+                "monday email week mail summary deadlines readings weak spots",
+              ),
+              control: null,
+            },
+          ],
+          content: week ? <WeekEmailSettings week={week} /> : null,
         },
         {
           title: t("Error reports"),

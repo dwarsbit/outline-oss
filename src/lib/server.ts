@@ -11,6 +11,7 @@ import type {
   BinderItemsStatusRequest,
   BinderItemsStatusResponse,
   OutlineCalendarResponse,
+  OutlineWeekResponse,
   OutlineFeedResponse,
   OutlineImportRequest,
   OutlineImportResponse,
@@ -164,6 +165,22 @@ export class OutlineServer extends AccountServer {
   removeFeed(project: string): Promise<OutlineFeedResponse> {
     return this.call("DELETE", `/api/outline/feed?${new URLSearchParams({ project })}`);
   }
+
+  /** Whether the degree's Monday email is on, and the address it goes to. */
+  weekEmail(project: string): Promise<OutlineWeekResponse> {
+    return this.call("GET", `/api/outline/week?${new URLSearchParams({ project })}`);
+  }
+
+  /** Switches the Monday email on, at 07:00 in this browser's time zone, or off. */
+  saveWeekEmail(project: string, on: boolean): Promise<OutlineWeekResponse> {
+    let timeZone = "UTC";
+    try {
+      timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+    } catch {
+      // Left as UTC.
+    }
+    return this.call("POST", "/api/outline/week", { json: { project, on, timeZone } });
+  }
 }
 
 /** A degree's calendar feed, for Settings. */
@@ -172,6 +189,21 @@ export interface FeedControl {
   save(lectures: boolean, reset?: boolean): Promise<OutlineFeedResponse>;
   remove(): Promise<OutlineFeedResponse>;
 }
+
+/** A degree's Monday email, for Settings. */
+export interface WeekEmailControl {
+  load(): Promise<OutlineWeekResponse>;
+  save(on: boolean): Promise<OutlineWeekResponse>;
+}
+
+/** The Monday email of one degree on the server. */
+export const weekEmailControl = (
+  server: OutlineServer,
+  project: string,
+): WeekEmailControl => ({
+  load: () => server.weekEmail(project),
+  save: (on) => server.saveWeekEmail(project, on),
+});
 
 /** The feed of one degree on the server. */
 export const feedControl = (server: OutlineServer, project: string): FeedControl => ({

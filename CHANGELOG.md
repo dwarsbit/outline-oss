@@ -7,6 +7,8 @@
 - **Start writing** on a hand-in or presentation makes its document in Cursive or Polemic, in your Scholarkit account, with the brief from the deadline. In Polemic, the course's binder becomes its bibliography. You can also link a document you already have. The deadline then shows how many words you wrote against its length, and moves to In progress once you start.
 - **Take notes** on a lecture opens its page in Cursive, in one notebook per course in your Scholarkit account, with a heading for each topic the lecture taught. In the audit, a topic shows what you wrote under its heading.
 - **Learning platform** in Settings, Calendar keeps your degree in step with the calendar of Brightspace, Canvas, Moodle or Blackboard. Paste its link once: Outline checks it when it opens and every three hours, adds new deadlines and lectures to their courses, and marks the ones that moved or are gone. Your notes, plans and status stay.
+- **Reminders** on the desktop: the evening before a deadline, with what is still open in its plan, and 15 minutes before a lecture. Switch on weak spots too, three days before an exam. Change them in Settings, General.
+- **Monday email**, with Plus and Pro: switch it on in Settings, General for a degree in your Scholarkit account, and get the week's deadlines, readings and weak spots every Monday at 07:00. Every email has a link to stop it.
 
 ## 0.1.1 (2026-12-01)
 

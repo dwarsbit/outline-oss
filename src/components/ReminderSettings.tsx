@@ -1,0 +1,132 @@
+import { useEffect, useState } from "react";
+import type { OutlineWeekResponse } from "@scholarkit/contracts";
+import { messageOf } from "@scholarkit/editor/components/Dialog";
+import { Select } from "@scholarkit/editor/components/Select";
+import { t } from "@scholarkit/i18n";
+import { SettingsRow, Switch } from "@scholarkit/settings";
+import { EVENINGS } from "@/lib/reminders";
+import type { WeekEmailControl } from "@/lib/server";
+import type { Reminders } from "@/lib/use-reminders";
+
+/** Settings, General: the reminders this computer shows while Outline is open. */
+export function ReminderSettings({ reminders }: { reminders: Reminders }) {
+  const { settings, save } = reminders;
+  return (
+    <>
+      <SettingsRow
+        label={t("The evening before a deadline")}
+        description={t("At {time}, with what is still open in its plan", {
+          time: settings.evening,
+        })}
+        control={
+          <span className="flex items-center gap-3">
+            <Select
+              value={settings.evening}
+              onChange={(evening) => save({ ...settings, evening })}
+              aria-label={t("Time of the evening reminder")}
+              className="h-7 w-24 rounded-md border bg-background px-2 text-[13px] outline-none focus:border-ring"
+              disabled={!settings.deadlines && !settings.weakSpots}
+              options={EVENINGS.map((time) => ({ value: time, label: time }))}
+            />
+            <Switch
+              checked={settings.deadlines}
+              onChange={(deadlines) => save({ ...settings, deadlines })}
+              label={t("The evening before a deadline")}
+            />
+          </span>
+        }
+      />
+      <SettingsRow
+        label={t("Before a lecture")}
+        description={t("15 minutes before it starts, with its room")}
+        control={
+          <Switch
+            checked={settings.lectures}
+            onChange={(lectures) => save({ ...settings, lectures })}
+            label={t("Before a lecture")}
+          />
+        }
+      />
+      <SettingsRow
+        label={t("Weak spots before an exam")}
+        description={t("Three days before, with the topics to review")}
+        control={
+          <Switch
+            checked={settings.weakSpots}
+            onChange={(weakSpots) => save({ ...settings, weakSpots })}
+            label={t("Weak spots before an exam")}
+          />
+        }
+      />
+    </>
+  );
+}
+
+/** Settings, General: the Monday email of a degree in the account (Plus and Pro). */
+export function WeekEmailSettings({ week }: { week: WeekEmailControl }) {
+  const [state, setState] = useState<OutlineWeekResponse | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  useEffect(() => {
+    let current = true;
+    week.load().then(
+      (loaded) => current && setState(loaded),
+      (error: unknown) => current && setProblem(messageOf(error)),
+    );
+    return () => {
+      current = false;
+    };
+  }, [week]);
+
+  const label = t("Your week, every Monday at 07:00");
+  return (
+    <SettingsRow
+      label={label}
+      badge={state && !state.allowed ? t("Plus") : undefined}
+      description={
+        state && !state.allowed
+          ? `${t("Deadlines, readings and weak spots for the week ahead")}. ${t("The Monday email comes with Plus and Pro.")}`
+          : t("Deadlines, readings and weak spots for the week ahead")
+      }
+      control={
+        state ? (
+          <Switch
+            checked={state.on}
+            disabled={busy || !state.allowed}
+            label={label}
+            onChange={(on) => {
+              setBusy(true);
+              setProblem(null);
+              week.save(on).then(
+                (next) => {
+                  setState(next);
+                  setBusy(false);
+                },
+                (error: unknown) => {
+                  setProblem(messageOf(error));
+                  setBusy(false);
+                },
+              );
+            }}
+          />
+        ) : problem ? null : (
+          <span className="text-xs text-muted-foreground">{t("Loading…")}</span>
+        )
+      }
+    >
+      {problem && (
+        <p className="mt-2 text-xs text-destructive" role="alert">
+          {problem}
+        </p>
+      )}
+      {state?.allowed && (
+        <p className="mt-2 text-xs text-muted-foreground">
+          {t("Sent to {email}. Every email has a link to stop it.", {
+            email: state.email,
+          })}
+        </p>
+      )}
+    </SettingsRow>
+  );
+}
