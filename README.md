@@ -39,7 +39,16 @@ review before an exam. With Plus or Pro, **Quiz me** has the assistant
 write a few questions on a topic, or draft the plan of steps towards a
 deadline. A reading can be an item in
 [Binder](https://github.com/dwarsbit/binder-oss), and the tracker shows how
-far you are with it there.
+far you are with it there, both ways.
+
+**Grades** shows your grade in each course so far, what you need on the
+rest to pass or reach your goal, and the credits you earned. **Start
+writing** makes a Cursive or Polemic document for a hand-in and shows how
+many words you wrote, and **Take notes** opens a Cursive page for a
+lecture. Paste the calendar link of your learning platform once, and
+Outline adds new deadlines and lectures and marks the ones that moved. On
+the desktop, reminders come the evening before a deadline and before each
+lecture; with Plus or Pro, an email every Monday has your week.
 
 **Import a syllabus** fills a course from its guide: a calendar file (.ics)
 from your learning platform on every plan, or with Plus or Pro a PDF or a
@@ -61,7 +70,8 @@ is kept in your Scholarkit account.
 
 Outline is in early development. This build has degrees, their years and
 courses, **Today**, **Deadlines**, **Tracker**, **Audit**, syllabus
-import, the calendar feed, readings in Binder and drafted plans.
+import, the calendar feed, readings in Binder, drafted plans, grades,
+learning platform sync, Start writing, Take notes and reminders.
 
 ## Develop
 
