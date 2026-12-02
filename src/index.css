@@ -139,6 +139,9 @@
   /* Binder's petrol (#0F5B62), for readings linked to a Binder item. */
   --binder: #0f5b62;
   --binder-soft: rgb(15 91 98 / 10%);
+  /* Cursive's rust (#9A4A1C), for lectures with notes in Cursive. */
+  --cursive: #9a4a1c;
+  --cursive-soft: rgb(154 74 28 / 10%);
 }
 .dark {
   --course-blue: oklch(70.7% 0.165 254.6);
@@ -151,6 +154,8 @@
   --course-gray: oklch(70.5% 0.015 326);
   --binder: #6cc3c9;
   --binder-soft: rgb(108 195 201 / 14%);
+  --cursive: #e0956a;
+  --cursive-soft: rgb(224 149 106 / 14%);
 }
 
 /* ---------- Deadlines ---------- */

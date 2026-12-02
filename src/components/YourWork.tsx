@@ -124,6 +124,7 @@ export function YourWork({
     setMenu(false);
     setBusy(app);
     setProblem(null);
+    const opener = source.hold();
     try {
       const made = await source.start({
         app,
@@ -140,8 +141,9 @@ export function YourWork({
       });
       const ref = { app, project: made.project.id };
       onLink(ref);
-      source.open(ref);
+      opener.document(ref);
     } catch (error) {
+      opener.cancel();
       setProblem(messageOf(error));
     } finally {
       setBusy(null);

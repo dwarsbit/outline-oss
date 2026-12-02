@@ -18,6 +18,7 @@ import {
   type ItemKind,
 } from "@/lib/year";
 import { CHIP, CHIP_ON, PILL } from "./DeadlinesView";
+import { NotesButton } from "./LectureNotes";
 import {
   Bar,
   BinderChip,
@@ -320,6 +321,7 @@ function ItemRow({
         {progress}
         <span className="truncate">{progressText(item)}</span>
         <BinderChip item={item} />
+        <NotesButton course={course} item={item} />
         {link && (
           <a
             href={link}

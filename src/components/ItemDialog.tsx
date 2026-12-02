@@ -107,6 +107,8 @@ export function ItemDialog({
             recording: kind === "lecture" ? recording.trim() : "",
             for: towards,
             binder: kind === "reading" ? binder : null,
+            // The lecture's notes page stays linked: Take notes links it, not this dialog.
+            page: kind === "lecture" ? (item?.page ?? null) : null,
             ...(kind === "reading" ? splitWorkId(workId) : {}),
             done: item?.done ?? null,
             notes: notes.trim(),

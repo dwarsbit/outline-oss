@@ -61,7 +61,7 @@ async function start() {
     { OutlineServer, browserTransport, feedControl },
     { accountBinderSource, setBinderSource },
     { serverBinderWriter, setBinderWriter },
-    { serverDocumentSource, setDocumentSource },
+    { holdTab, openTab, serverDocumentSource, setDocumentSource },
   ] = await Promise.all([
     import("./App"),
     import("./components/Desktop"),
@@ -134,9 +134,7 @@ async function start() {
       accountBinderSource(server, (page) => window.open(page, "_blank", "noopener")),
     );
     setBinderWriter(serverBinderWriter(server));
-    setDocumentSource(
-      serverDocumentSource(server, (page) => window.open(page, "_blank", "noopener")),
-    );
+    setDocumentSource(serverDocumentSource(server, openTab, holdTab));
   }
 
   // The desktop app checks for a new version soon after it starts, and once a day after that.

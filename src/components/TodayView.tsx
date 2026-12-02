@@ -14,6 +14,7 @@ import {
 } from "@/lib/labels";
 import { useDocumentState, wordTarget } from "@/lib/documents";
 import { ConfidenceBars, TONE_TEXT } from "./AuditView";
+import { NotesButton } from "./LectureNotes";
 import type { WeakSpot } from "@/lib/audit";
 import { minutesLeft, onDay, type DatedItem } from "@/lib/tracker";
 import {
@@ -345,6 +346,7 @@ function TodayRow({
         </span>
       </span>
       <BinderChip item={item} />
+      <NotesButton course={course} item={item} />
       {item.progress && item.kind !== "lecture" && !done && (
         <Bar
           done={item.progress.done}

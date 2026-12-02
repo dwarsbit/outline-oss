@@ -14,6 +14,7 @@ import {
 import {
   RATINGS,
   type Check,
+  type Course,
   type Day,
   type Deadline,
   type Rating,
@@ -22,6 +23,7 @@ import {
 import { TONE_FILL, TONE_TEXT } from "./AuditView";
 import { CHIP, CHIP_ON } from "./DeadlinesView";
 import { ITEM_ICONS } from "./ItemParts";
+import { TopicNotes } from "./LectureNotes";
 
 /** The tone of a check, from its value. */
 const checkTone = (check: Check) =>
@@ -48,6 +50,7 @@ export function gapText(step: GapStep): string {
  * it went wrong, and what closes the gap before the exam.
  */
 export function TopicPanel({
+  course,
   topic,
   exam,
   today,
@@ -62,6 +65,7 @@ export function TopicPanel({
   onQuiz,
   onPlan,
 }: {
+  course: Course;
   topic: Topic;
   /** The exam that covers it next, if any. */
   exam: Deadline | null;
@@ -171,6 +175,8 @@ export function TopicPanel({
           </button>
         </div>
       </div>
+
+      <TopicNotes course={course} topic={topic} />
 
       <section className="border-b px-5 pt-4 pb-4">
         <h3 className="text-[13px] font-semibold">{t("Over time")}</h3>

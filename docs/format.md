@@ -97,6 +97,7 @@ grading: 1 to 10
 pass: 5.5
 goal: 7.5
 credits: 6
+notes: cursive/9pQr2LmXv4TbK8sWnA1ZcE
 ---
 
 Anything you like about the course: Outline keeps it.
@@ -140,6 +141,7 @@ Your own notes on the deadline: Outline keeps them.
 - Kind: lecture
 - On: 2027-03-16 09:00
 - Where: Room C1.12
+- Notes page: 2b7c1e04-5f3a-4d8e-9a61-0c2f7d9e8b13 · Lecture 7 Predictive coding.md
 - Done: 2027-03-16
 
 ## Topics
@@ -167,6 +169,7 @@ The front matter:
 | `pass`    | The lowest grade that passes, on its scale. Optional. Without it: 5.5, 50%, D or 40.                                                                                                                                                                     |
 | `goal`    | The grade you aim for, on its scale. Optional. A value with a colon is quoted: `goal: "2:1"`.                                                                                                                                                            |
 | `credits` | What the course is worth, such as `6` or `7.5`. Optional.                                                                                                                                                                                                |
+| `notes`   | Its notes, in the Scholarkit account: `cursive/` and the id of the Cursive project with a page for each lecture. Outline writes it on the course's first **Take notes**. Optional.                                                                       |
 
 The file's name is the course's name when the course is made. Renaming
 the course in Outline changes `title`, not the file's name. Renaming a
@@ -205,20 +208,21 @@ Every `###` heading under `## Tracker` is something to do on a day: a
 reading, an exercise or a lecture. Its text is its name. A list of
 `Key: value` lines follows it, as for a deadline.
 
-| Key         | Value                                                                                                                                       |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Kind`      | `reading`, `exercise` or `lecture`. Anything else reads as `reading`.                                                                       |
-| `On`        | The day it is planned for, as `YYYY-MM-DD`, and optionally the time, as `HH:MM`. An item without a day Outline can read is kept, not shown. |
-| `Pages`     | For a reading: pages read `of` pages, as `12 of 24`, or only the pages, as `24`. Optional.                                                  |
-| `Questions` | For an exercise: questions done `of` questions, as `3 of 6`, or only the questions. Optional.                                               |
-| `Takes`     | About how long it takes, as `40 min`, `2 h` or `1 h 35 min`. Optional.                                                                      |
-| `Where`     | Where a lecture is, as written. Optional.                                                                                                   |
-| `Recording` | For a lecture with a recording: its link, or `yes`. Optional.                                                                               |
-| `For`       | The name of a deadline of the same course the item works towards. Optional.                                                                 |
-| `DOI`       | For a reading: its DOI, as `10.1017/S0140525X12000477`. Optional. **Add to Binder** looks the reading up by it.                             |
-| `ISBN`      | For a reading: its ISBN, when it has no DOI. Optional. **Add to Binder** looks the reading up by it.                                        |
-| `Binder`    | For a reading: the Binder item it is, in your Scholarkit account, as `<binder id>/<item id> · <item path>`. Optional.                       |
-| `Done`      | The day it was done, as `YYYY-MM-DD`. Without it, it isn't done yet.                                                                        |
+| Key          | Value                                                                                                                                       |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Kind`       | `reading`, `exercise` or `lecture`. Anything else reads as `reading`.                                                                       |
+| `On`         | The day it is planned for, as `YYYY-MM-DD`, and optionally the time, as `HH:MM`. An item without a day Outline can read is kept, not shown. |
+| `Pages`      | For a reading: pages read `of` pages, as `12 of 24`, or only the pages, as `24`. Optional.                                                  |
+| `Questions`  | For an exercise: questions done `of` questions, as `3 of 6`, or only the questions. Optional.                                               |
+| `Takes`      | About how long it takes, as `40 min`, `2 h` or `1 h 35 min`. Optional.                                                                      |
+| `Where`      | Where a lecture is, as written. Optional.                                                                                                   |
+| `Recording`  | For a lecture with a recording: its link, or `yes`. Optional.                                                                               |
+| `For`        | The name of a deadline of the same course the item works towards. Optional.                                                                 |
+| `DOI`        | For a reading: its DOI, as `10.1017/S0140525X12000477`. Optional. **Add to Binder** looks the reading up by it.                             |
+| `ISBN`       | For a reading: its ISBN, when it has no DOI. Optional. **Add to Binder** looks the reading up by it.                                        |
+| `Binder`     | For a reading: the Binder item it is, in your Scholarkit account, as `<binder id>/<item id> · <item path>`. Optional.                       |
+| `Notes page` | For a lecture: its page in the course's `notes`, as `<file id> · <page path>`. Outline writes it on **Take notes**. Optional.               |
+| `Done`       | The day it was done, as `YYYY-MM-DD`. Without it, it isn't done yet.                                                                        |
 
 The paragraphs after the list are the item's notes. Lines Outline
 doesn't know are kept as written.
@@ -228,6 +232,13 @@ binder's project id, the item's file id in the binder, which stays when
 the item is renamed, and the item's path then, which finds it again when
 its id changed. Outline shows how far you are with it in Binder and opens
 it there. It changes nothing in the binder.
+
+`Notes page` links a lecture to its page in the course's notes in
+Cursive in the same way: the page's file id, which stays when the page is
+renamed, and its path then. **Take notes** makes the page with the
+course, the lecture's day and its place among the notes as properties,
+and a `##` heading for each topic of the lecture, then opens it in
+Cursive. Outline reads the page to show your notes on those topics.
 
 ### Topics
 
@@ -301,3 +312,7 @@ write down it works out each time:
   (`2,500 to 3,000 words` reads as 3,000), and when it was last edited.
   A deadline not started is set to in progress once its document has
   words.
+- The topics of a lecture: those whose `Lecture` is the number in the
+  lecture's name (`Lecture 7: Predictive coding` taught the topics of
+  lecture `7`). A topic shows what its lecture's notes page says under a
+  `##` heading with the topic's name, or else the start of the page.

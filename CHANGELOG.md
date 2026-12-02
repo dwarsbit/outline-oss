@@ -5,6 +5,7 @@
 - **Grades** shows your grade so far in each course and what you need on the rest to pass it or to reach your goal. Add a grade to a deadline once it is marked, on a scale of 1 to 10, as a percentage, in US letters or in UK classes. It also counts the credits you earned this year.
 - **Add to Binder** in the tracker puts a course's readings in a binder of your Scholarkit account, or in a new one named after the course. Readings with a DOI or ISBN are looked up first, and a syllabus import finds them in the guide. After an import, Outline offers to add the new readings straight away. From then on, a reading you finish in Outline is Processed in Binder, and one you process in Binder is done in Outline.
 - **Start writing** on a hand-in or presentation makes its document in Cursive or Polemic, in your Scholarkit account, with the brief from the deadline. In Polemic, the course's binder becomes its bibliography. You can also link a document you already have. The deadline then shows how many words you wrote against its length, and moves to In progress once you start.
+- **Take notes** on a lecture opens its page in Cursive, in one notebook per course in your Scholarkit account, with a heading for each topic the lecture taught. In the audit, a topic shows what you wrote under its heading.
 
 ## 0.1.1 (2026-12-01)
 

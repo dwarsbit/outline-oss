@@ -16,6 +16,7 @@ import {
   type CoursePeriods,
   type Day,
   type Deadline,
+  type NotesPageRef,
   type Scale,
   type Topic,
   type TrackerItem,
@@ -259,6 +260,14 @@ export function useDegree(store: DegreeStore) {
       changeCourse(path, (course) => ({
         ...course,
         items: course.items.map((item) => (item.id === id ? change(item) : item)),
+      })),
+
+    /** Take notes: the course's notes project, and the lecture's page in it. */
+    linkNotes: (path: string, id: string, project: string, page: NotesPageRef) =>
+      changeCourse(path, (course) => ({
+        ...course,
+        notes: project,
+        items: course.items.map((item) => (item.id === id ? { ...item, page } : item)),
       })),
 
     /** Moves items, by course and id, to another day. */

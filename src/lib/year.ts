@@ -334,6 +334,8 @@ export interface Course {
   goal?: string;
   /** What passing it is worth, such as 6 (ECTS); null or absent when unknown. */
   credits?: number | null;
+  /** Its notes: a Cursive project in the account, by id, with a page per lecture. */
+  notes?: string | null;
   deadlines: Deadline[];
   /** Its readings, exercises and lectures, as the file has them. */
   items: TrackerItem[];
@@ -425,10 +427,32 @@ export interface TrackerItem {
   /** For a reading: its DOI or ISBN, as written, to look it up when it goes to Binder. */
   doi?: string;
   isbn?: string;
+  /** For a lecture: its page in the course's notes, by file id and where it was. */
+  page?: NotesPageRef | null;
   /** The day it was done; null while it isn't. */
   done: Day | null;
   notes: string;
   otherLines: string[];
+}
+
+/** A page of a course's notes: its file id, and its path then, which finds it when its id changed. */
+export interface NotesPageRef {
+  id: string;
+  path: string;
+}
+
+/** "<file id> · <path>", as the `Notes page` key holds it. */
+export function readNotesPageRef(value: string): NotesPageRef | null {
+  const found = /^([^\s·]{1,200})(?:[ \t]+·[ \t]+(.+))?$/.exec(value.trim());
+  return found ? { id: found[1], path: found[2]?.trim() ?? "" } : null;
+}
+
+export const writeNotesPageRef = (ref: NotesPageRef) =>
+  `${ref.id}${ref.path ? ` · ${ref.path}` : ""}`;
+
+/** "cursive/<project>", as a course's `notes` holds it: the project's id, or null. */
+export function readNotesProject(value: string): string | null {
+  return /^cursive\/([A-Za-z0-9_-]{1,64})$/i.exec(value.trim())?.[1] ?? null;
 }
 
 /** A document in the account: the app it is written in and its project id. */
@@ -601,6 +625,7 @@ const ITEM_KEYS: Record<string, keyof TrackerItem> = {
   binder: "binder",
   doi: "doi",
   isbn: "isbn",
+  "notes page": "page",
   done: "done",
 };
 
@@ -670,6 +695,8 @@ function readItem(title: string, lines: string[]): Omit<TrackerItem, "id"> | nul
         else if (key === "done") item.done = isDay(value) ? value : null;
         else if (key === "binder" && readBinderRef(value))
           item.binder = readBinderRef(value);
+        else if (key === "page" && readNotesPageRef(value))
+          item.page = readNotesPageRef(value);
         else if (key === "where" || key === "recording" || key === "for")
           item[key] = value;
         else if ((key === "doi" || key === "isbn") && value) item[key] = value;
@@ -702,6 +729,7 @@ function writeItem(item: TrackerItem): string {
     ...(item.doi?.trim() ? [`- DOI: ${item.doi.trim()}`] : []),
     ...(item.isbn?.trim() ? [`- ISBN: ${item.isbn.trim()}`] : []),
     ...(item.binder ? [`- Binder: ${writeBinderRef(item.binder)}`] : []),
+    ...(item.page ? [`- Notes page: ${writeNotesPageRef(item.page)}`] : []),
     ...(item.done ? [`- Done: ${item.done}`] : []),
     ...item.otherLines,
   ];
@@ -863,6 +891,7 @@ export function readCourse(path: string, source: string): Course {
   let pass = "";
   let goal = "";
   let credits: number | null = null;
+  let notes: string | null = null;
   const properties: string[] = [];
   const known = (key: string, line: string) =>
     new RegExp(`^${key}:[ \\t]*["']?(.*?)["']?[ \\t]*$`, "i").exec(line)?.[1];
@@ -873,11 +902,14 @@ export function readCourse(path: string, source: string): Course {
     const passing = known("pass", line);
     const aim = known("goal", line);
     const worth = known("credits", line);
+    const notesAt = known("notes", line);
     if (grading !== undefined && readScale(grading)) scale = readScale(grading);
     else if (passing !== undefined && passing.trim()) pass = passing.trim();
     else if (aim !== undefined && aim.trim()) goal = aim.trim();
     else if (worth !== undefined && /^\d+(?:[.,]\d+)?$/.test(worth.trim()))
       credits = Number(worth.trim().replace(",", "."));
+    else if (notesAt !== undefined && readNotesProject(notesAt))
+      notes = readNotesProject(notesAt);
     else if (found) {
       if ((COLORS as readonly string[]).includes(found[1].toLowerCase()))
         color = found[1].toLowerCase() as CourseColor;
@@ -937,6 +969,7 @@ export function readCourse(path: string, source: string): Course {
     pass,
     goal,
     credits,
+    notes,
     deadlines: withIds(deadlines),
     items: withIds(items),
     properties: properties.join("\n"),
@@ -996,6 +1029,7 @@ export function writeCourse(course: Course): string {
     ...(course.credits != null && course.credits > 0
       ? [`credits: ${course.credits}`]
       : []),
+    ...(course.notes ? [`notes: cursive/${course.notes}`] : []),
     ...(course.properties ? [course.properties] : []),
   ];
   // Deadlines always has its section; Tracker once it has something, right after Deadlines.

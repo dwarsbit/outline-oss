@@ -11,6 +11,7 @@ import {
   type ItemKind,
   type Rating,
   type Topic,
+  type TrackerItem,
 } from "./year";
 
 /** What a self-rating counts for, from 0 to 1. */
@@ -186,6 +187,29 @@ const lectureNumber = (topic: Topic) => {
   return found ? Number(found[1]) : null;
 };
 
+/** Whether a lecture's title names lecture `number`: "Lecture 5", "lecture 05: Dopamine". */
+const isLecture = (title: string, number: number) =>
+  new RegExp(`\\blecture\\s*0*${number}\\b`, "i").test(title);
+
+/** The lecture a topic was taught in, by its number: the first in the tracker. */
+export function lectureOf(course: Course, topic: Topic): DatedItem | null {
+  const number = lectureNumber(topic);
+  if (number === null) return null;
+  return (
+    itemsOf([course]).find(
+      (entry) => entry.item.kind === "lecture" && isLecture(entry.item.title, number),
+    ) ?? null
+  );
+}
+
+/** The topics a lecture taught: those whose lecture its title names. */
+export function topicsOfLecture(course: Course, lecture: TrackerItem): Topic[] {
+  return course.topics.filter((topic) => {
+    const number = lectureNumber(topic);
+    return number !== null && isLecture(lecture.title, number);
+  });
+}
+
 /**
  * What closes the gap on a topic: the readings of the week of its lecture, the scores
  * below full to redo, and the lecture's recording to watch again.
@@ -193,15 +217,7 @@ const lectureNumber = (topic: Topic) => {
 export function gapSteps(course: Course, topic: Topic): GapStep[] {
   const steps: GapStep[] = [];
   const all = itemsOf([course]);
-  const number = lectureNumber(topic);
-  const lecture =
-    number === null
-      ? null
-      : (all.find(
-          (entry) =>
-            entry.item.kind === "lecture" &&
-            new RegExp(`\\blecture\\s*0*${number}\\b`, "i").test(entry.item.title),
-        ) ?? null);
+  const lecture = lectureOf(course, topic);
   if (lecture) {
     const monday = mondayOf(lecture.item.on);
     for (const entry of all)

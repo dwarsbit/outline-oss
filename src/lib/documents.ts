@@ -6,11 +6,14 @@ import {
   useSyncExternalStore,
 } from "react";
 import type {
+  NotesPage,
   OutlineDocumentRequest,
   OutlineDocumentResponse,
+  OutlineNotesRequest,
+  OutlineNotesResponse,
   ProjectProgress,
 } from "@scholarkit/contracts";
-import type { Course, Deadline, DocumentRef } from "./year";
+import type { Course, Deadline, DocumentRef, NotesPageRef } from "./year";
 
 /**
  * Start writing: a deadline's work as a document in Cursive or Polemic, in the account. A
@@ -27,6 +30,24 @@ export interface DocumentSource {
   progress(projects: string[]): Promise<ProjectProgress[]>;
   /** Opens a document in its app, in the browser. */
   open(ref: DocumentRef): void;
+  /** Take notes: adds a lecture's page to the course's notes in Cursive. */
+  takeNotes(request: OutlineNotesRequest): Promise<OutlineNotesResponse>;
+  /** Notes pages as they are now. */
+  readNotes(project: string, pages: NotesPageRef[]): Promise<NotesPage[]>;
+  /** Opens one page of a Cursive project, in the browser. */
+  openPage(project: string, path: string): void;
+  /**
+   * Holds a tab for what a click opens once the server answers: a browser opens a tab only
+   * while it counts the click, and Safari stops counting at the first wait.
+   */
+  hold(): Opener;
+}
+
+/** A held tab: it opens a document or a page, or closes when there is nothing to open. */
+export interface Opener {
+  document(ref: DocumentRef): void;
+  page(project: string, path: string): void;
+  cancel(): void;
 }
 
 /** A document of the account, to link. */
@@ -69,18 +90,57 @@ interface ServerLike {
   startDocument(request: OutlineDocumentRequest): Promise<OutlineDocumentResponse>;
   writingProjects(): Promise<AccountDocument[]>;
   projectsProgress(projects: string[]): Promise<ProjectProgress[]>;
+  takeNotes(request: OutlineNotesRequest): Promise<OutlineNotesResponse>;
+  readNotes(project: string, pages: NotesPageRef[]): Promise<NotesPage[]>;
 }
 
-/** Documents through the app's server; `openPage` opens one of its pages in the browser. */
+/**
+ * Documents through the app's server; `openPage` opens one of its pages in the browser, and
+ * `holdPage` holds a tab for one, as a browser needs (the desktop app opens them itself).
+ */
 export const serverDocumentSource = (
   server: ServerLike,
   openPage: (path: string) => void,
+  holdPage: () => (path: string | null) => void = () => (path) =>
+    path && openPage(path),
 ): DocumentSource => ({
   start: (request) => server.startDocument(request),
   list: () => server.writingProjects(),
   progress: (projects) => server.projectsProgress(projects),
   open: (ref) => openPage(documentAddress(ref)),
+  takeNotes: (request) => server.takeNotes(request),
+  readNotes: (project, pages) => server.readNotes(project, pages),
+  openPage: (project, path) => openPage(notesAddress(project, path)),
+  hold: () => {
+    const go = holdPage();
+    return {
+      document: (ref) => go(documentAddress(ref)),
+      page: (project, path) => go(notesAddress(project, path)),
+      cancel: () => go(null),
+    };
+  },
 });
+
+/** Opens a page of the server in a new tab. */
+export const openTab = (path: string) => void window.open(path, "_blank", "noopener");
+
+/** Holds a new tab, empty until the server answers, and closes it when nothing opens. */
+export const holdTab = () => {
+  const tab = window.open("", "_blank");
+  return (path: string | null) => {
+    if (!tab || tab.closed) {
+      if (path) openTab(path);
+      return;
+    }
+    if (!path) return tab.close();
+    tab.opener = null;
+    tab.location.href = path;
+  };
+};
+
+/** One page of a Cursive project: Cursive opens the page `page` names. */
+export const notesAddress = (project: string, path: string) =>
+  `${documentAddress({ app: "cursive", project })}?${new URLSearchParams({ page: path })}`;
 
 /**
  * The most words a deadline's length asks for: "2,500 to 3,000 words" is 3,000, "max 1500

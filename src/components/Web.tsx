@@ -14,7 +14,12 @@ import {
 import { serverStore, whenSaved } from "@/lib/store";
 import { webAddresses } from "@/lib/web-address";
 import { serverBinderWriter, setBinderWriter } from "@/lib/binder-writes";
-import { serverDocumentSource, setDocumentSource } from "@/lib/documents";
+import {
+  holdTab,
+  openTab,
+  serverDocumentSource,
+  setDocumentSource,
+} from "@/lib/documents";
 import { t } from "@scholarkit/i18n";
 import { AccountMenu } from "./AccountMenu";
 import { Mark } from "./Mark";
@@ -214,9 +219,7 @@ export function Web() {
       accountBinderSource(server, (page) => window.open(page, "_blank", "noopener")),
     );
     setBinderWriter(serverBinderWriter(server));
-    setDocumentSource(
-      serverDocumentSource(server, (page) => window.open(page, "_blank", "noopener")),
-    );
+    setDocumentSource(serverDocumentSource(server, openTab, holdTab));
     return () => {
       setBinderSource(null);
       setBinderWriter(null);

@@ -16,11 +16,15 @@ import type {
   OutlineDocumentRequest,
   OutlineDocumentResponse,
   OutlineReadingsRequest,
+  OutlineNotesRequest,
+  OutlineNotesResponse,
   OutlineReadingsResponse,
+  NotesPage,
   ProjectProgress,
   ProjectsResponse,
 } from "@scholarkit/contracts";
 import type { AccountDocument } from "./documents";
+import type { NotesPageRef } from "./year";
 
 export {
   browserTransport,
@@ -110,6 +114,21 @@ export class OutlineServer extends AccountServer {
       { json: { projects } },
     );
     return answer.projects;
+  }
+
+  /** Take notes: a page for the lecture in the course's notes, made when there are none. */
+  takeNotes(request: OutlineNotesRequest): Promise<OutlineNotesResponse> {
+    return this.call("POST", "/api/outline/notes", { json: request });
+  }
+
+  /** Notes pages as they are now: title, words and the start of their text. */
+  async readNotes(project: string, pages: NotesPageRef[]): Promise<NotesPage[]> {
+    const answer = await this.call<{ pages: NotesPage[] }>(
+      "POST",
+      "/api/outline/notes/read",
+      { json: { project, pages } },
+    );
+    return answer.pages;
   }
 
   /** A degree's calendar feed for the signed-in person, and whether the plan has it. */
