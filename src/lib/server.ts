@@ -13,9 +13,14 @@ import type {
   OutlineFeedResponse,
   OutlineImportRequest,
   OutlineImportResponse,
+  OutlineDocumentRequest,
+  OutlineDocumentResponse,
   OutlineReadingsRequest,
   OutlineReadingsResponse,
+  ProjectProgress,
+  ProjectsResponse,
 } from "@scholarkit/contracts";
+import type { AccountDocument } from "./documents";
 
 export {
   browserTransport,
@@ -72,6 +77,39 @@ export class OutlineServer extends AccountServer {
     items: BinderItemsStatusRequest["items"],
   ): Promise<BinderItemsStatusResponse> {
     return this.call("POST", "/api/binders/items/status", { json: { items } });
+  }
+
+  /** Start writing: the deadline's document in Cursive or Polemic, made in the account. */
+  startDocument(request: OutlineDocumentRequest): Promise<OutlineDocumentResponse> {
+    return this.call("POST", "/api/outline/documents", { json: request });
+  }
+
+  /** The account's Cursive and Polemic projects you can write in, newest first, to link one. */
+  async writingProjects(): Promise<AccountDocument[]> {
+    const list = await this.call<ProjectsResponse>("GET", "/api/projects?app=all");
+    return list.projects.flatMap((project) =>
+      (project.app === "cursive" || project.app === "polemic") && project.writable
+        ? [
+            {
+              app: project.app,
+              id: project.id,
+              name: project.name,
+              owner: project.role === "owner" ? null : project.owner.name,
+              updatedAt: project.updatedAt,
+            },
+          ]
+        : [],
+    );
+  }
+
+  /** How far documents are: their words and when they were last edited. */
+  async projectsProgress(projects: string[]): Promise<ProjectProgress[]> {
+    const answer = await this.call<{ projects: ProjectProgress[] }>(
+      "POST",
+      "/api/projects/progress",
+      { json: { projects } },
+    );
+    return answer.projects;
   }
 
   /** A degree's calendar feed for the signed-in person, and whether the plan has it. */

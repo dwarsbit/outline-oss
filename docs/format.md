@@ -112,6 +112,7 @@ Anything you like about the course: Outline keeps it.
 - Status: in progress
 - Length: 2,500 to 3,000 words, APA 7
 - Hand in: PDF via the course page
+- Document: cursive/3yRk0TqPz8VbX2mLwA9cHd
 
 Your own notes on the deadline: Outline keeps them.
 
@@ -178,15 +179,16 @@ the deadline's name. A list of `Key: value` lines follows it, in any
 order. Outline reads the keys without regard to case and writes them as
 in the table.
 
-| Key       | Value                                                                                                                                                    |
-| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Kind`    | `exam`, `hand-in` or `presentation`. Anything else reads as `hand-in`.                                                                                   |
-| `Due`     | The day, as `YYYY-MM-DD`, and optionally the time, as `HH:MM` in 24 hours. A deadline without a day Outline can read is kept, but not shown.             |
-| `Weight`  | What the deadline counts for, as written: `25%`, `pass or fail`. Optional. A weight with a percentage above zero is graded.                              |
-| `Grade`   | The grade it got, as written on the course's scale: `7.8`, `82%`, `B+`, `68` or `2:1`. `41 of 50` and `41/50` work on every scale but letters. Optional. |
-| `Status`  | `not started`, `in progress`, `ready` or `handed in`. Without it, `not started`.                                                                         |
-| `Length`  | How long the work should be, as written. Optional.                                                                                                       |
-| `Hand in` | Where or how it is handed in, as written. Optional.                                                                                                      |
+| Key        | Value                                                                                                                                                                              |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Kind`     | `exam`, `hand-in` or `presentation`. Anything else reads as `hand-in`.                                                                                                             |
+| `Due`      | The day, as `YYYY-MM-DD`, and optionally the time, as `HH:MM` in 24 hours. A deadline without a day Outline can read is kept, but not shown.                                       |
+| `Weight`   | What the deadline counts for, as written: `25%`, `pass or fail`. Optional. A weight with a percentage above zero is graded.                                                        |
+| `Grade`    | The grade it got, as written on the course's scale: `7.8`, `82%`, `B+`, `68` or `2:1`. `41 of 50` and `41/50` work on every scale but letters. Optional.                           |
+| `Status`   | `not started`, `in progress`, `ready` or `handed in`. Without it, `not started`.                                                                                                   |
+| `Length`   | How long the work should be, as written. Optional.                                                                                                                                 |
+| `Hand in`  | Where or how it is handed in, as written. Optional.                                                                                                                                |
+| `Document` | The document it is written in, in the Scholarkit account: `cursive/` or `polemic/` and the project's id. Outline writes it on **Start writing** and **Link a document**. Optional. |
 
 The paragraphs after the list are the deadline's notes.
 
@@ -294,3 +296,8 @@ write down it works out each time:
   processed in Binder (and back to to read when it is ticked off again),
   and one that becomes processed in Binder is done in Outline, on the
   day Outline sees it.
+- How far a deadline's document is: its words, counted as Cursive or
+  Polemic counts them, against the most words its `Length` names
+  (`2,500 to 3,000 words` reads as 3,000), and when it was last edited.
+  A deadline not started is set to in progress once its document has
+  words.

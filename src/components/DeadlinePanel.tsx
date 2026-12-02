@@ -7,10 +7,12 @@ import { courseColor, kindLabel, longDay, monthDay, statusLabel } from "@/lib/la
 import { canDraft } from "@/lib/plan";
 import { isDay, type Course, type Day, type Deadline, type Step } from "@/lib/year";
 import { BOX } from "./Forms";
+import { YourWork } from "./YourWork";
 
 /**
  * One deadline, beside the list: what it is, when, how much it counts and
- * how to hand it in, its notes, and the work-back plan you fill in by hand.
+ * how to hand it in, its notes, the work-back plan you fill in by hand, and
+ * the document you write it in.
  */
 export function DeadlinePanel({
   course,
@@ -199,6 +201,12 @@ export function DeadlinePanel({
           }
         />
       </section>
+      <YourWork
+        course={course}
+        deadline={deadline}
+        today={today}
+        onLink={(document) => onChange((current) => ({ ...current, document }))}
+      />
     </aside>
   );
 }

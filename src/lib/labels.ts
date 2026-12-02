@@ -1,7 +1,8 @@
-import { formatDate, formatRelative, msg, t, tn } from "@scholarkit/i18n";
+import { formatDate, formatNumber, formatRelative, msg, t, tn } from "@scholarkit/i18n";
 import {
   daysBetween,
   dateOf,
+  dayOf,
   type CourseColor,
   type Day,
   type DeadlineKind,
@@ -149,4 +150,19 @@ export function ago(day: Day, today: Day): string {
   if (day >= today) return t("Today");
   const said = fromToday(day, today);
   return said.charAt(0).toLocaleUpperCase() + said.slice(1);
+}
+
+/** "1,840 of 3,000 words", or "1,840 words" when the length names no words. */
+export const wordsLabel = (words: number, target: number | null) =>
+  target
+    ? t("{words} of {target} words", {
+        words: formatNumber(words),
+        target: formatNumber(target),
+      })
+    : tn(words, "{count} word", "{count} words", { count: formatNumber(words) });
+
+/** "edited today", "edited 3 days ago": when a document last changed. */
+export function editedLabel(iso: string, today: Day): string {
+  const day = dayOf(new Date(iso));
+  return t("edited {when}", { when: fromToday(day > today ? today : day, today) });
 }

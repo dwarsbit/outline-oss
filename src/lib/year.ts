@@ -280,6 +280,8 @@ export interface Deadline {
   status: DeadlineStatus;
   length: string;
   handIn: string;
+  /** The document it is written in, in Cursive or Polemic in the account; absent for none. */
+  document?: DocumentRef | null;
   /** The paragraphs after the list, as Markdown. */
   notes: string;
   steps: Step[];
@@ -429,6 +431,22 @@ export interface TrackerItem {
   otherLines: string[];
 }
 
+/** A document in the account: the app it is written in and its project id. */
+export interface DocumentRef {
+  app: "cursive" | "polemic";
+  project: string;
+}
+
+/** "<app>/<project>", as the `Document` key holds it: `cursive/Ab12…`. */
+export function readDocumentRef(value: string): DocumentRef | null {
+  const found = /^(cursive|polemic)\/([A-Za-z0-9_-]{1,64})$/i.exec(value.trim());
+  return found
+    ? { app: found[1].toLowerCase() as DocumentRef["app"], project: found[2] }
+    : null;
+}
+
+export const writeDocumentRef = (ref: DocumentRef) => `${ref.app}/${ref.project}`;
+
 /** A Binder item in the account: its binder's project id, its file id and its path then. */
 export interface BinderRef {
   binder: string;
@@ -468,6 +486,7 @@ const KEYS: Record<string, keyof Deadline> = {
   length: "length",
   "hand in": "handIn",
   grade: "grade",
+  document: "document",
 };
 
 const KIND_OF: Record<string, DeadlineKind> = {
@@ -545,6 +564,8 @@ function readDeadline(title: string, lines: string[]): Omit<Deadline, "id"> | nu
         } else if (key === "weight" || key === "length" || key === "handIn")
           deadline[key] = value;
         else if (key === "grade") deadline.grade = value;
+        else if (key === "document" && readDocumentRef(value))
+          deadline.document = readDocumentRef(value);
         else deadline.otherLines.push(line);
         continue;
       }
@@ -938,6 +959,9 @@ function writeDeadline(deadline: Deadline): string {
     `- Status: ${STATUS_TEXT[deadline.status]}`,
     ...(deadline.length.trim() ? [`- Length: ${deadline.length.trim()}`] : []),
     ...(deadline.handIn.trim() ? [`- Hand in: ${deadline.handIn.trim()}`] : []),
+    ...(deadline.document
+      ? [`- Document: ${writeDocumentRef(deadline.document)}`]
+      : []),
     ...deadline.otherLines,
   ];
   const parts = [`### ${deadline.title.trim()}`, list.join("\n")];

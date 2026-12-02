@@ -1,12 +1,14 @@
 import { Check, FileText, GraduationCap, Presentation, X } from "lucide-react";
 import { cn } from "@scholarkit/editor/lib/cn";
-import { t } from "@scholarkit/i18n";
+import { formatNumber, t } from "@scholarkit/i18n";
+import { useDocumentState, wordTarget } from "@/lib/documents";
 import {
   courseColor,
   fromToday,
   kindPlural,
   shortDay,
   statusLabel,
+  wordsLabel,
 } from "@/lib/labels";
 import {
   groupOf,
@@ -289,8 +291,13 @@ function DeadlineRow({
 export const PILL =
   "inline-flex h-5 items-center rounded-[5px] px-1.5 text-2xs font-semibold";
 
-/** How far a deadline is: handed in, ready, behind its plan, its steps done, or its status. */
+/**
+ * How far a deadline is: handed in, ready, behind its plan, the words of its document, its
+ * steps done, or its status.
+ */
 export function StatusCell({ deadline, today }: { deadline: Deadline; today: Day }) {
+  const document = useDocumentState(deadline);
+  const target = wordTarget(deadline.length);
   if (deadline.status === "handed-in")
     return (
       <span className={cn(PILL, "gap-1 bg-muted text-muted-foreground")}>
@@ -307,6 +314,37 @@ export function StatusCell({ deadline, today }: { deadline: Deadline; today: Day
   if (isBehind(deadline, today))
     return (
       <span className={cn(PILL, "bg-warning/14 text-warning")}>{t("Behind plan")}</span>
+    );
+  if (document?.state === "found" && (document.words > 0 || target !== null))
+    return (
+      <span className="flex items-center gap-2">
+        {target !== null && (
+          <span
+            className="h-1 w-16 flex-none overflow-hidden rounded-full bg-muted"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={target}
+            aria-valuenow={Math.min(document.words, target)}
+            aria-label={t("Words written")}
+          >
+            <span
+              className="block h-full rounded-full bg-primary-fill"
+              style={{ width: `${Math.min(1, document.words / target) * 100}%` }}
+            />
+          </span>
+        )}
+        <span
+          className="text-xs whitespace-nowrap text-muted-foreground"
+          title={wordsLabel(document.words, target)}
+        >
+          {target === null
+            ? wordsLabel(document.words, null)
+            : t("{done} of {count}", {
+                done: formatNumber(document.words),
+                count: formatNumber(target),
+              })}
+        </span>
+      </span>
     );
   if (deadline.steps.length > 0) {
     const done = deadline.steps.filter((step) => step.done).length;

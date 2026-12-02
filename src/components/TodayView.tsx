@@ -10,7 +10,9 @@ import {
   nearDay,
   ratingLabel,
   ratingTone,
+  wordsLabel,
 } from "@/lib/labels";
+import { useDocumentState, wordTarget } from "@/lib/documents";
 import { ConfidenceBars, TONE_TEXT } from "./AuditView";
 import type { WeakSpot } from "@/lib/audit";
 import { minutesLeft, onDay, type DatedItem } from "@/lib/tracker";
@@ -380,6 +382,8 @@ function ComingUp({
   const date = dateOf(deadline.due);
   const soon = deadline.due <= addDays(today, 3);
   const stepsDone = deadline.steps.filter((step) => step.done).length;
+  const document = useDocumentState(deadline);
+  const target = wordTarget(deadline.length);
   return (
     <li>
       <button
@@ -423,18 +427,27 @@ function ComingUp({
               {[kindLabel(deadline.kind), deadline.weight].filter(Boolean).join(" · ")}
             </span>
           </span>
-          {deadline.steps.length > 0 && (
+          {document?.state === "found" && (document.words > 0 || target !== null) ? (
             <span className="mt-1.5 flex items-center gap-2 text-2xs text-muted-foreground">
-              <Bar done={stepsDone} total={deadline.steps.length} className="w-16" />
-              {tn(
-                deadline.steps.length,
-                "{done} of {count} step",
-                "{done} of {count} steps",
-                {
-                  done: stepsDone,
-                },
+              {target !== null && (
+                <Bar done={document.words} total={target} className="w-16" />
               )}
+              {wordsLabel(document.words, target)}
             </span>
+          ) : (
+            deadline.steps.length > 0 && (
+              <span className="mt-1.5 flex items-center gap-2 text-2xs text-muted-foreground">
+                <Bar done={stepsDone} total={deadline.steps.length} className="w-16" />
+                {tn(
+                  deadline.steps.length,
+                  "{done} of {count} step",
+                  "{done} of {count} steps",
+                  {
+                    done: stepsDone,
+                  },
+                )}
+              </span>
+            )
           )}
         </span>
       </button>
