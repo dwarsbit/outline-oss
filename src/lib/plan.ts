@@ -207,6 +207,10 @@ export async function draftPlan(
 export const canDraft = (deadline: Deadline, today: Day) =>
   deadline.status !== "handed-in" && deadline.due >= addDays(today, 1);
 
+/** Whether a plan failed because the plan has no assistant: Free. */
+export const planNeedsPlan = (error: unknown) =>
+  error instanceof AssistantError && error.code === "plus_needed";
+
 /** Why a plan couldn't be drafted, for the person. */
 export function planProblem(error: unknown): string {
   if (error instanceof PlanError)

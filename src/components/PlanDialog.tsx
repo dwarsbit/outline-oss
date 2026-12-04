@@ -5,13 +5,13 @@ import { BUTTON, Dialog, PRIMARY_BUTTON } from "@scholarkit/editor/components/Di
 import { cn } from "@scholarkit/editor/lib/cn";
 import { currentLanguage, t, tn } from "@scholarkit/i18n";
 import { longDay } from "@/lib/labels";
-import { draftPlan, planProblem } from "@/lib/plan";
+import { draftPlan, planNeedsPlan, planProblem } from "@/lib/plan";
 import { isDay, type Course, type Day, type Deadline, type Step } from "@/lib/year";
 import { BOX } from "./Forms";
 
 type Stage =
   | { kind: "writing" }
-  | { kind: "failed"; problem: string }
+  | { kind: "failed"; problem: string; plans?: boolean }
   | { kind: "review"; steps: Array<Step & { include: boolean }> };
 
 /**
@@ -25,6 +25,7 @@ export function PlanDialog({
   others,
   today,
   send,
+  onPlans,
   onSave,
   onClose,
 }: {
@@ -35,6 +36,8 @@ export function PlanDialog({
   today: Day;
   /** Our model; none where there is no account, as in the demo. */
   send?: SendTurn;
+  /** Opens the plans of the account, for Free; none without an account. */
+  onPlans?: () => void;
   onSave: (steps: Step[]) => void;
   onClose: () => void;
 }) {
@@ -71,7 +74,11 @@ export function PlanDialog({
       },
       (error: unknown) => {
         if (!stop.signal.aborted)
-          setStage({ kind: "failed", problem: planProblem(error) });
+          setStage({
+            kind: "failed",
+            problem: planProblem(error),
+            plans: planNeedsPlan(error),
+          });
       },
     );
     return () => stop.abort();
@@ -123,18 +130,24 @@ export function PlanDialog({
               <button type="button" className={BUTTON} onClick={onClose}>
                 {t("Close")}
               </button>
-              {send && (
-                <button
-                  type="button"
-                  className={PRIMARY_BUTTON}
-                  onClick={() => {
-                    setStage({ kind: "writing" });
-                    setAttempt((n) => n + 1);
-                  }}
-                >
-                  {t("Try again")}
-                </button>
-              )}
+              {stage.plans
+                ? onPlans && (
+                    <button type="button" className={PRIMARY_BUTTON} onClick={onPlans}>
+                      {t("See plans")}
+                    </button>
+                  )
+                : send && (
+                    <button
+                      type="button"
+                      className={PRIMARY_BUTTON}
+                      onClick={() => {
+                        setStage({ kind: "writing" });
+                        setAttempt((n) => n + 1);
+                      }}
+                    >
+                      {t("Try again")}
+                    </button>
+                  )}
             </div>
           </>
         )}

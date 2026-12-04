@@ -23,6 +23,7 @@ import {
   fromLabel,
   quizCandidates,
   quizCheck,
+  quizNeedsPlan,
   quizProblem,
   quizQuestions,
   quizTopic,
@@ -46,7 +47,7 @@ type Stage =
   | { kind: "looking" }
   | { kind: "picking"; states: Map<string, OutlineQuizSourceState>; picked: string[] }
   | { kind: "writing"; sources: QuizCandidate[] }
-  | { kind: "failed"; problem: string; retry: (() => void) | null }
+  | { kind: "failed"; problem: string; retry: (() => void) | null; plans?: boolean }
   | { kind: "asking"; quiz: Quiz; at: number; answers: number[] }
   | { kind: "done"; quiz: Quiz; answers: number[] };
 
@@ -61,6 +62,7 @@ export function QuizDialog({
   today,
   server,
   onAddReadings,
+  onPlans,
   onSave,
   onClose,
 }: {
@@ -71,6 +73,8 @@ export function QuizDialog({
   server?: QuizServer;
   /** Adds the course's readings to Binder; none when there are none to add, or no account. */
   onAddReadings?: () => void;
+  /** Opens the plans of the account, for Free; none without an account. */
+  onPlans?: () => void;
   onSave: (check: Check) => void;
   onClose: () => void;
 }) {
@@ -121,6 +125,7 @@ export function QuizDialog({
             setStage({
               kind: "failed",
               problem: quizProblem(error),
+              plans: quizNeedsPlan(error),
               retry: () => {
                 setStage({ kind: "looking" });
                 setAttempt((n) => n + 1);
@@ -162,6 +167,7 @@ export function QuizDialog({
             setStage({
               kind: "failed",
               problem: quizProblem(error),
+              plans: quizNeedsPlan(error),
               retry: () => {
                 setStage({ kind: "writing", sources: writing });
                 setAttempt((n) => n + 1);
@@ -245,11 +251,21 @@ export function QuizDialog({
               <button type="button" className={BUTTON} onClick={onClose}>
                 {t("Close")}
               </button>
-              {stage.retry && (
-                <button type="button" className={PRIMARY_BUTTON} onClick={stage.retry}>
-                  {t("Try again")}
-                </button>
-              )}
+              {stage.plans
+                ? onPlans && (
+                    <button type="button" className={PRIMARY_BUTTON} onClick={onPlans}>
+                      {t("See plans")}
+                    </button>
+                  )
+                : stage.retry && (
+                    <button
+                      type="button"
+                      className={PRIMARY_BUTTON}
+                      onClick={stage.retry}
+                    >
+                      {t("Try again")}
+                    </button>
+                  )}
             </div>
           </>
         )}

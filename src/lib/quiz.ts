@@ -277,6 +277,10 @@ export function fromLabel(title: string, page: number | null): string {
 export const quizQuestions = (answer: OutlineQuizResponse): QuizQuestion[] =>
   answer.questions.map((question) => shuffled(question));
 
+/** Whether a quiz failed because the plan has no Quiz me: Free. */
+export const quizNeedsPlan = (error: unknown) =>
+  error instanceof ServerError && error.code === "plus_needed";
+
 /** Why a quiz couldn't be written, for the person. */
 export function quizProblem(error: unknown): string {
   if (!(error instanceof ServerError)) return t("The assistant stopped. Try again.");

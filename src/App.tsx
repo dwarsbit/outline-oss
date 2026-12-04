@@ -166,6 +166,7 @@ export default function App({
   week,
   notify,
   memory,
+  onPlans,
   today: fixedToday,
 }: {
   store: DegreeStore;
@@ -195,6 +196,8 @@ export default function App({
   notify?: Notifier;
   /** The assistant's memory, which Quiz me reads: with the account. None in the demo. */
   memory?: OutlineMemory;
+  /** Opens the plans of the account, where Free meets a Plus feature. None in the demo. */
+  onPlans?: () => void;
   /** The day it is; the computer's today by default. */
   today?: Day;
 }) {
@@ -1214,6 +1217,7 @@ export default function App({
                       others={all}
                       today={today}
                       send={ask}
+                      onPlans={onPlans}
                       onClose={() => setDialog(null)}
                       onSave={(steps) => {
                         degree.changeDeadline(course.path, found.id, (current) => ({
@@ -1299,6 +1303,7 @@ export default function App({
                       topic={found}
                       today={today}
                       server={quiz}
+                      onPlans={onPlans}
                       onAddReadings={
                         binderWriter && unlinkedReadings(course).length > 0
                           ? () => setDialog({ kind: "readings", course: course.path })

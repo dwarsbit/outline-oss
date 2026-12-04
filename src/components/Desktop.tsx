@@ -129,6 +129,7 @@ function OpenDegree({
       calendar={(url) => server.fetchCalendar(url)}
       notify={notify}
       memory={memory}
+      onPlans={memory?.onPlans}
     />
   );
 }

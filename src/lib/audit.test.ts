@@ -14,6 +14,7 @@ import { ServerError } from "@scholarkit/editor/lib/account";
 import {
   quizCandidates,
   quizCheck,
+  quizNeedsPlan,
   quizProblem,
   quizTopic,
   shuffled,
@@ -336,6 +337,9 @@ describe("Quiz me", () => {
       "Sign in to your Scholarkit account to use Quiz me.",
     );
     expect(quizProblem(new Error("boom"))).toBe("The assistant stopped. Try again.");
+    // Free gets the plans instead of Try again.
+    expect(quizNeedsPlan(new ServerError(403, "plus_needed", "x"))).toBe(true);
+    expect(quizNeedsPlan(new ServerError(429, "rate_limited", "x"))).toBe(false);
   });
 
   it("keeps the right answer when it shuffles the choices", () => {

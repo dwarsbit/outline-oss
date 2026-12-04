@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { splitWorkId } from "@/components/ItemDialog";
 import { linkedRefs, refKey } from "./binder-links";
 import { doiIn } from "./ics";
-import { canDraft, PlanError, planMessages, readPlan } from "./plan";
+import { AssistantError } from "@scholarkit/assistant";
+import { canDraft, PlanError, planMessages, planNeedsPlan, readPlan } from "./plan";
 import {
   newCourse,
   readBinderRef,
@@ -171,5 +172,13 @@ describe("drafting a plan", () => {
     expect(canDraft(deadline(), "2027-03-01")).toBe(true);
     expect(canDraft(deadline({ status: "handed-in" }), "2027-03-01")).toBe(false);
     expect(canDraft(deadline(), "2027-03-26")).toBe(false);
+  });
+});
+
+describe("planNeedsPlan", () => {
+  it("is true only where the plan has no assistant", () => {
+    expect(planNeedsPlan(new AssistantError("plus_needed", "x"))).toBe(true);
+    expect(planNeedsPlan(new AssistantError("used_up", "x"))).toBe(false);
+    expect(planNeedsPlan(new PlanError())).toBe(false);
   });
 });

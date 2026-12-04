@@ -203,6 +203,7 @@ function OpenDegreePage({ id, account }: { id: string; account: Account }) {
       feed={feed}
       week={week}
       memory={memory}
+      onPlans={memory.onPlans}
     />
   );
 }
