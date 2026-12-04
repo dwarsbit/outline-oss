@@ -26,7 +26,7 @@ import {
 const notify = (title: string, body: string) => invoke<void>("notify", { title, body });
 
 const server = new OutlineServer(desktopTransport);
-/** Our model, for Quiz me. */
+/** Our model, for a deadline's work-back plan. */
 const ask = quizTurn();
 
 /** The account's usage for the account menu. */
@@ -114,6 +114,7 @@ function OpenDegree({
       account={account}
       accountSettings={accountSettings}
       ask={ask}
+      quiz={server}
       read={(request) => server.importSyllabus(request)}
       calendar={(url) => server.fetchCalendar(url)}
       notify={notify}

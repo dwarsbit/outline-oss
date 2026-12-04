@@ -45,6 +45,7 @@ import { itemKey, SlippedBanner } from "@/components/ItemParts";
 import { Mark } from "@/components/Mark";
 import { PlanDialog } from "@/components/PlanDialog";
 import { QuizDialog } from "@/components/QuizDialog";
+import type { QuizServer } from "@/lib/quiz";
 import { ReadingsDialog, unlinkedReadings } from "@/components/ReadingsDialog";
 import { ScoreDialog, TopicDialog } from "@/components/TopicDialog";
 import { gapText, TopicPanel } from "@/components/TopicPanel";
@@ -158,6 +159,7 @@ export default function App({
   account,
   accountSettings,
   ask,
+  quiz,
   read,
   calendar,
   feed,
@@ -176,8 +178,10 @@ export default function App({
   account?: ReactNode;
   /** The Account section of the settings. None in the demo. */
   accountSettings?: ReactNode;
-  /** Our model, for Quiz me. None in the demo. */
+  /** Our model, for a deadline's work-back plan. None in the demo. */
   ask?: SendTurn;
+  /** Our server, for Quiz me. None in the demo. */
+  quiz?: QuizServer;
   /** Our server, for reading a syllabus. None in the demo, which imports calendars only. */
   read?: Importer;
   /** Our server, for the learning platform's calendar. None in the demo. */
@@ -1290,7 +1294,12 @@ export default function App({
                       course={course}
                       topic={found}
                       today={today}
-                      send={ask}
+                      server={quiz}
+                      onAddReadings={
+                        binderWriter && unlinkedReadings(course).length > 0
+                          ? () => setDialog({ kind: "readings", course: course.path })
+                          : undefined
+                      }
                       onClose={() => setDialog(null)}
                       onSave={addCheck}
                     />

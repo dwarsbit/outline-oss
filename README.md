@@ -36,7 +36,8 @@ warns you about busy weeks.
 **Audit** shows the topics of each course with how sure you are of each
 one, from your scores and how you rate yourself, so you know what to
 review before an exam. With Plus or Pro, **Quiz me** has the assistant
-write a few questions on a topic, or draft the plan of steps towards a
+write a few questions on a topic from your lecture notes and readings, with
+the passage each answer comes from, or draft the plan of steps towards a
 deadline. A reading can be an item in
 [Binder](https://github.com/dwarsbit/binder-oss), and the tracker shows how
 far you are with it there, both ways.

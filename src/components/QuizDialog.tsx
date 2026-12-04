@@ -1,91 +1,209 @@
-import { useEffect, useState } from "react";
-import { Check as CheckIcon, LoaderCircle, Sparkles, X } from "lucide-react";
-import type { SendTurn } from "@scholarkit/assistant";
+import { useEffect, useMemo, useState } from "react";
+import {
+  ArrowUpRight,
+  BookOpen,
+  BookPlus,
+  Check as CheckIcon,
+  FileText,
+  LoaderCircle,
+  Sparkles,
+  Target,
+  X,
+} from "lucide-react";
+import type { OutlineQuizSourceState } from "@scholarkit/contracts";
 import { BUTTON, Dialog, PRIMARY_BUTTON } from "@scholarkit/editor/components/Dialog";
 import { cn } from "@scholarkit/editor/lib/cn";
 import { currentLanguage, t } from "@scholarkit/i18n";
+import { lectureOf } from "@/lib/audit";
+import { openInBinder } from "@/lib/binder-links";
+import { useDocumentSource } from "@/lib/documents";
 import {
+  MOST_PICKED,
   QUIZ_LENGTH,
+  fromLabel,
+  quizCandidates,
   quizCheck,
   quizProblem,
-  writeQuiz,
+  quizQuestions,
+  quizTopic,
+  sourceLine,
+  type QuizCandidate,
   type QuizQuestion,
+  type QuizServer,
 } from "@/lib/quiz";
-import type { Check, Course, Day, Topic } from "@/lib/year";
+import type { Check, Course, Day, Topic, TrackerItem } from "@/lib/year";
+import { TakeNotesButton } from "./LectureNotes";
+
+/** A quiz as it was written: its questions, and the sources their `from` counts in. */
+interface Quiz {
+  questions: QuizQuestion[];
+  sources: QuizCandidate[];
+  /** False when the material had too little on the topic and the topic alone was used. */
+  fromMaterial: boolean;
+}
 
 type Stage =
-  | { kind: "writing" }
-  | { kind: "failed"; problem: string }
-  | { kind: "asking"; questions: QuizQuestion[]; at: number; answers: number[] }
-  | { kind: "done"; questions: QuizQuestion[]; answers: number[] };
+  | { kind: "looking" }
+  | { kind: "picking"; states: Map<string, OutlineQuizSourceState>; picked: string[] }
+  | { kind: "writing"; sources: QuizCandidate[] }
+  | { kind: "failed"; problem: string; retry: (() => void) | null }
+  | { kind: "asking"; quiz: Quiz; at: number; answers: number[] }
+  | { kind: "done"; quiz: Quiz; answers: number[] };
 
 /**
- * Quiz me on a topic: the assistant writes a few questions, one comes at a time with
- * why the answer is right, and the score is saved as a check of the topic.
+ * Quiz me on a topic: pick the lecture notes and readings to quiz from (our pick ticked),
+ * the server writes a few questions from them, one comes at a time with why the answer is
+ * right and the passage it comes from, and the score is saved as a check of the topic.
  */
 export function QuizDialog({
   course,
   topic,
   today,
-  send,
+  server,
+  onAddReadings,
   onSave,
   onClose,
 }: {
   course: Course;
   topic: Topic;
   today: Day;
-  /** Our model; none where there is no account, as in the demo. */
-  send?: SendTurn;
+  /** Our server; none where there is no account, as in the demo. */
+  server?: QuizServer;
+  /** Adds the course's readings to Binder; none when there are none to add, or no account. */
+  onAddReadings?: () => void;
   onSave: (check: Check) => void;
   onClose: () => void;
 }) {
+  // The topic as it was when the quiz opened: a check it adds doesn't start again.
+  const [asked] = useState(() => ({ course, topic }));
+  const candidates = useMemo(() => quizCandidates(asked.course, asked.topic), [asked]);
+  const lecture = lectureOf(asked.course, asked.topic)?.item ?? null;
   const [stage, setStage] = useState<Stage>(() =>
-    send
-      ? { kind: "writing" }
-      : {
+    !server
+      ? {
           kind: "failed",
           problem: t("Sign in to your Scholarkit account to use Quiz me."),
-        },
+          retry: null,
+        }
+      : candidates.length === 0
+        ? { kind: "picking", states: new Map(), picked: [] }
+        : { kind: "looking" },
   );
   const [attempt, setAttempt] = useState(0);
-  // The topic as it was when the quiz opened: a check it adds doesn't write a new quiz.
-  const [asked] = useState(() => ({ course, topic }));
+  const [writing, setWriting] = useState<QuizCandidate[] | null>(null);
 
+  // What each source has on the topic.
   useEffect(() => {
-    if (!send) return;
-    const stop = new AbortController();
-    writeQuiz(send, asked.course, asked.topic, currentLanguage(), stop.signal).then(
-      (questions) => {
-        if (!stop.signal.aborted)
-          setStage({ kind: "asking", questions, at: 0, answers: [] });
-      },
-      (error: unknown) => {
-        if (!stop.signal.aborted)
-          setStage({ kind: "failed", problem: quizProblem(error) });
-      },
-    );
-    return () => stop.abort();
-  }, [send, asked, attempt]);
+    if (!server || candidates.length === 0 || writing) return;
+    let current = true;
+    server
+      .quizSources({
+        topic: quizTopic(asked.course, asked.topic),
+        sources: candidates.map((one) => one.source),
+      })
+      .then(
+        (answer) => {
+          if (!current) return;
+          const states = new Map(
+            candidates.map((one, n) => [one.key, answer.sources[n]] as const),
+          );
+          setStage({
+            kind: "picking",
+            states,
+            picked: candidates
+              .filter((one) => one.picked && states.get(one.key)?.state === "ready")
+              .slice(0, MOST_PICKED)
+              .map((one) => one.key),
+          });
+        },
+        (error: unknown) => {
+          if (current)
+            setStage({
+              kind: "failed",
+              problem: quizProblem(error),
+              retry: () => {
+                setStage({ kind: "looking" });
+                setAttempt((n) => n + 1);
+              },
+            });
+        },
+      );
+    return () => {
+      current = false;
+    };
+  }, [server, asked, candidates, attempt, writing]);
 
-  const finish = (questions: QuizQuestion[], answers: number[]) => {
-    onSave(quizCheck(questions, answers, today));
-    setStage({ kind: "done", questions, answers });
+  // The quiz, from the sources picked.
+  useEffect(() => {
+    if (!server || !writing) return;
+    let current = true;
+    server
+      .quiz({
+        topic: quizTopic(asked.course, asked.topic),
+        language: currentLanguage(),
+        sources: writing.map((one) => one.source),
+      })
+      .then(
+        (answer) => {
+          if (current)
+            setStage({
+              kind: "asking",
+              quiz: {
+                questions: quizQuestions(answer),
+                sources: writing,
+                fromMaterial: answer.fromMaterial,
+              },
+              at: 0,
+              answers: [],
+            });
+        },
+        (error: unknown) => {
+          if (current)
+            setStage({
+              kind: "failed",
+              problem: quizProblem(error),
+              retry: () => {
+                setStage({ kind: "writing", sources: writing });
+                setAttempt((n) => n + 1);
+              },
+            });
+        },
+      );
+    return () => {
+      current = false;
+    };
+  }, [server, asked, writing, attempt]);
+
+  const write = (sources: QuizCandidate[]) => {
+    setStage({ kind: "writing", sources });
+    setWriting(sources);
+  };
+
+  const finish = (quiz: Quiz, answers: number[]) => {
+    onSave(quizCheck(quiz.questions, answers, today));
+    setStage({ kind: "done", quiz, answers });
   };
 
   return (
     <Dialog title={t("Quiz me: {topic}", { topic: topic.title })} onClose={onClose}>
       <div className="quiz mt-3 text-[13px]">
-        {stage.kind === "writing" && (
+        {(stage.kind === "looking" || stage.kind === "writing") && (
           <>
             <p
               className="flex items-center gap-2 py-6 text-muted-foreground"
               role="status"
             >
               <LoaderCircle className="size-4 animate-spin" aria-hidden />
-              {t("Writing {count} questions on {topic}…", {
-                count: QUIZ_LENGTH,
-                topic: topic.title,
-              })}
+              {stage.kind === "looking"
+                ? t("Looking at your notes and readings…")
+                : stage.sources.length > 0
+                  ? t("Writing {count} questions from what you picked…", {
+                      count: QUIZ_LENGTH,
+                    })
+                  : t("Writing {count} questions on {topic}…", {
+                      count: QUIZ_LENGTH,
+                      topic: topic.title,
+                    })}
             </p>
             <div className="flex justify-end">
               <button type="button" className={BUTTON} onClick={onClose}>
@@ -94,6 +212,29 @@ export function QuizDialog({
             </div>
           </>
         )}
+
+        {stage.kind === "picking" &&
+          (candidates.length === 0 ? (
+            <NothingToRead
+              course={asked.course}
+              lecture={lecture}
+              onAddReadings={onAddReadings}
+              onWrite={() => write([])}
+              onClose={onClose}
+            />
+          ) : (
+            <Pick
+              candidates={candidates}
+              states={stage.states}
+              picked={stage.picked}
+              topic={asked.topic}
+              onPick={(picked) => setStage({ ...stage, picked })}
+              onWrite={() =>
+                write(candidates.filter((one) => stage.picked.includes(one.key)))
+              }
+              onClose={onClose}
+            />
+          ))}
 
         {stage.kind === "failed" && (
           <>
@@ -104,15 +245,8 @@ export function QuizDialog({
               <button type="button" className={BUTTON} onClick={onClose}>
                 {t("Close")}
               </button>
-              {send && (
-                <button
-                  type="button"
-                  className={PRIMARY_BUTTON}
-                  onClick={() => {
-                    setStage({ kind: "writing" });
-                    setAttempt((n) => n + 1);
-                  }}
-                >
+              {stage.retry && (
+                <button type="button" className={PRIMARY_BUTTON} onClick={stage.retry}>
                   {t("Try again")}
                 </button>
               )}
@@ -121,24 +255,36 @@ export function QuizDialog({
         )}
 
         {stage.kind === "asking" && (
-          <Question
-            key={stage.at}
-            question={stage.questions[stage.at]}
-            number={stage.at + 1}
-            count={stage.questions.length}
-            last={stage.at === stage.questions.length - 1}
-            onNext={(answer) => {
-              const answers = [...stage.answers, answer];
-              if (stage.at === stage.questions.length - 1)
-                finish(stage.questions, answers);
-              else setStage({ ...stage, at: stage.at + 1, answers });
-            }}
-          />
+          <>
+            {stage.at === 0 &&
+              !stage.quiz.fromMaterial &&
+              stage.quiz.sources.length > 0 && (
+                <p className="mb-3 rounded-md bg-muted px-3 py-2 text-muted-foreground">
+                  {t(
+                    "What you picked has too little on this topic, so these questions come from the topic's name and what it covers.",
+                  )}
+                </p>
+              )}
+            <Question
+              key={stage.at}
+              question={stage.quiz.questions[stage.at]}
+              sources={stage.quiz.sources}
+              number={stage.at + 1}
+              count={stage.quiz.questions.length}
+              last={stage.at === stage.quiz.questions.length - 1}
+              onNext={(answer) => {
+                const answers = [...stage.answers, answer];
+                if (stage.at === stage.quiz.questions.length - 1)
+                  finish(stage.quiz, answers);
+                else setStage({ ...stage, at: stage.at + 1, answers });
+              }}
+            />
+          </>
         )}
 
         {stage.kind === "done" && (
           <Result
-            questions={stage.questions}
+            quiz={stage.quiz}
             answers={stage.answers}
             topic={topic}
             onClose={onClose}
@@ -149,21 +295,179 @@ export function QuizDialog({
   );
 }
 
+/** The sources to quiz from, our pick ticked; those without text on the topic can't be. */
+function Pick({
+  candidates,
+  states,
+  picked,
+  topic,
+  onPick,
+  onWrite,
+  onClose,
+}: {
+  candidates: QuizCandidate[];
+  states: Map<string, OutlineQuizSourceState>;
+  picked: string[];
+  topic: Topic;
+  onPick: (picked: string[]) => void;
+  onWrite: () => void;
+  onClose: () => void;
+}) {
+  const ready = candidates.filter((one) => states.get(one.key)?.state === "ready");
+  const full = picked.length >= MOST_PICKED;
+  return (
+    <div>
+      <p className="text-muted-foreground">
+        {ready.length > 0
+          ? t("Questions come from what you pick. We picked what fits this topic.")
+          : t(
+              "None of these has text on this topic yet, so the questions will come from the topic's name and what it covers.",
+            )}
+      </p>
+      <ul className="mt-3 flex flex-col gap-1.5">
+        {candidates.map((candidate) => {
+          const state = states.get(candidate.key);
+          const usable = state?.state === "ready";
+          const on = picked.includes(candidate.key);
+          const Icon = candidate.kind === "notes" ? FileText : BookOpen;
+          return (
+            <li key={candidate.key}>
+              <label
+                className={cn(
+                  "flex items-center gap-3 rounded-lg border px-3 py-2",
+                  usable ? "cursor-pointer hover:bg-muted/50" : "opacity-60",
+                )}
+              >
+                <input
+                  type="checkbox"
+                  checked={on}
+                  disabled={!usable || (!on && full)}
+                  onChange={(event) =>
+                    onPick(
+                      event.target.checked
+                        ? [...picked, candidate.key]
+                        : picked.filter((key) => key !== candidate.key),
+                    )
+                  }
+                  className="size-4 flex-none accent-[var(--primary-fill)]"
+                />
+                <span className="flex size-7 flex-none items-center justify-center rounded-md bg-muted text-muted-foreground">
+                  <Icon className="size-3.5" aria-hidden />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-medium">{candidate.title}</span>
+                  <span className="block truncate text-xs text-muted-foreground">
+                    {sourceLine(candidate, state, topic)}
+                  </span>
+                </span>
+              </label>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
+        <Target className="size-3.5 flex-none" aria-hidden />
+        {t("What the topic covers and where it went wrong before always count.")}
+      </p>
+      <div className="mt-4 flex justify-end gap-2">
+        <button type="button" className={BUTTON} onClick={onClose}>
+          {t("Cancel")}
+        </button>
+        <button type="button" className={PRIMARY_BUTTON} onClick={onWrite}>
+          {picked.length > 0
+            ? t("Write {count} questions", { count: QUIZ_LENGTH })
+            : t("Write {count} questions anyway", { count: QUIZ_LENGTH })}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** A topic with no notes page and no readings in Binder: how to add them, or quiz anyway. */
+function NothingToRead({
+  course,
+  lecture,
+  onAddReadings,
+  onWrite,
+  onClose,
+}: {
+  course: Course;
+  lecture: TrackerItem | null;
+  onAddReadings?: () => void;
+  onWrite: () => void;
+  onClose: () => void;
+}) {
+  return (
+    <div>
+      <div className="rounded-lg bg-muted px-4 py-3">
+        <p className="font-medium">{t("No notes or readings for this topic yet")}</p>
+        <p className="mt-1 text-muted-foreground">
+          {lecture
+            ? t(
+                "The questions will come from the topic's name and what it covers. For questions on what your course taught, take notes on {lecture} or add its readings to Binder.",
+                { lecture: lecture.title },
+              )
+            : t(
+                "The questions will come from the topic's name and what it covers. For questions on what your course taught, take notes on its lecture or add its readings to Binder.",
+              )}
+        </p>
+        {(lecture || onAddReadings) && (
+          <div className="mt-3 flex flex-wrap gap-2">
+            {lecture && <TakeNotesButton course={course} lecture={lecture} />}
+            {onAddReadings && (
+              <button
+                type="button"
+                className={cn(BUTTON, "inline-flex items-center gap-1.5")}
+                onClick={onAddReadings}
+              >
+                <BookPlus className="size-3.5" aria-hidden />
+                {t("Add readings to Binder")}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+      <div className="mt-4 flex justify-end gap-2">
+        <button type="button" className={BUTTON} onClick={onClose}>
+          {t("Cancel")}
+        </button>
+        <button type="button" className={PRIMARY_BUTTON} onClick={onWrite}>
+          {t("Write {count} questions anyway", { count: QUIZ_LENGTH })}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** Opens where a question comes from: the notes page in Cursive, or the reading in Binder. */
+function useOpenSource() {
+  const documents = useDocumentSource();
+  return (source: QuizCandidate) => {
+    if (source.kind === "reading") openInBinder(source.binder);
+    else documents?.openPage(source.source.project, source.source.path ?? "");
+  };
+}
+
 function Question({
   question,
+  sources,
   number,
   count,
   last,
   onNext,
 }: {
   question: QuizQuestion;
+  sources: QuizCandidate[];
   number: number;
   count: number;
   last: boolean;
   onNext: (answer: number) => void;
 }) {
   const [picked, setPicked] = useState<number | null>(null);
+  const open = useOpenSource();
   const answered = picked !== null;
+  const from = question.from ?? null;
+  const source = from ? sources[from.source] : undefined;
   return (
     <div>
       <p className="text-xs text-muted-foreground">
@@ -215,6 +519,31 @@ function Question({
           {picked === question.answer ? t("Right.") : t("Not quite.")} {question.why}
         </p>
       )}
+      {answered && from && source && (
+        <figure className="mt-3 rounded-r-md border-l-2 border-[var(--tint)] bg-[var(--tint-soft)] px-3 py-2">
+          <figcaption className="flex items-center gap-1.5 text-xs text-[var(--tint-foreground)]">
+            {source.kind === "notes" ? (
+              <FileText className="size-3.5 flex-none" aria-hidden />
+            ) : (
+              <BookOpen className="size-3.5 flex-none" aria-hidden />
+            )}
+            <span className="min-w-0 flex-1 truncate">
+              {source.kind === "notes"
+                ? t("From your notes on {lecture}", { lecture: source.lecture })
+                : t("From {source}", { source: fromLabel(source.title, from.page) })}
+            </span>
+            <button
+              type="button"
+              className="inline-flex flex-none items-center gap-0.5 underline-offset-2 hover:underline"
+              onClick={() => open(source)}
+            >
+              {source.kind === "notes" ? t("Open in Cursive") : t("Open in Binder")}
+              <ArrowUpRight className="size-3" aria-hidden />
+            </button>
+          </figcaption>
+          <blockquote className="mt-1 italic">“{from.quote}”</blockquote>
+        </figure>
+      )}
       <div className="mt-4 flex justify-end">
         <button
           type="button"
@@ -230,16 +559,18 @@ function Question({
 }
 
 function Result({
-  questions,
+  quiz,
   answers,
   topic,
   onClose,
 }: {
-  questions: QuizQuestion[];
+  quiz: Quiz;
   answers: number[];
   topic: Topic;
   onClose: () => void;
 }) {
+  const open = useOpenSource();
+  const { questions } = quiz;
   const right = questions.filter(
     (question, n) => answers[n] === question.answer,
   ).length;
@@ -256,9 +587,26 @@ function Result({
             {t("To look at again")}
           </p>
           <ul className="mt-1 list-disc pl-5">
-            {missed.map((question, n) => (
-              <li key={n}>{question.point || question.question}</li>
-            ))}
+            {missed.map((question, n) => {
+              const source = question.from ? quiz.sources[question.from.source] : null;
+              return (
+                <li key={n}>
+                  {question.point || question.question}
+                  {source && question.from && (
+                    <button
+                      type="button"
+                      className="ml-2 inline-flex items-center gap-0.5 text-[var(--tint-foreground)] underline underline-offset-2"
+                      onClick={() => open(source)}
+                    >
+                      {source.kind === "notes"
+                        ? t("your notes")
+                        : fromLabel(source.title, question.from.page)}
+                      <ArrowUpRight className="size-3" aria-hidden />
+                    </button>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         </>
       )}

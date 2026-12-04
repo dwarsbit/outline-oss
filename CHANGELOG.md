@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0 (unreleased)
+
+- **Quiz me** now asks from your own material: your notes on the topic's lecture in Cursive and its readings in Binder. Outline ticks what fits the topic, and you can change it. After each answer you see the passage it comes from, with its page, and can open it in Cursive or Binder. A reading without text, like a scanned PDF, says so; with nothing to read, Quiz me offers to take notes or add the readings to Binder.
+
 ## 0.2.0 (2026-12-03)
 
 - **Grades** shows your grade so far in each course and what you need on the rest to pass it or to reach your goal. Add a grade to a deadline once it is marked, on a scale of 1 to 10, as a percentage, in US letters or in UK classes. It also counts the credits you earned this year.

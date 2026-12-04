@@ -21,6 +21,10 @@ import type {
   OutlineNotesRequest,
   OutlineNotesResponse,
   OutlineReadingsResponse,
+  OutlineQuizRequest,
+  OutlineQuizResponse,
+  OutlineQuizSourcesRequest,
+  OutlineQuizSourcesResponse,
   NotesPage,
   ProjectProgress,
   ProjectsResponse,
@@ -131,6 +135,16 @@ export class OutlineServer extends AccountServer {
       { json: { project, pages } },
     );
     return answer.pages;
+  }
+
+  /** Quiz me: what each source has on a topic, before the quiz (Plus and Pro). */
+  quizSources(request: OutlineQuizSourcesRequest): Promise<OutlineQuizSourcesResponse> {
+    return this.call("POST", "/api/outline/quiz/sources", { json: request });
+  }
+
+  /** Quiz me: questions on a topic from the sources picked, written by our model. */
+  quiz(request: OutlineQuizRequest): Promise<OutlineQuizResponse> {
+    return this.call("POST", "/api/outline/quiz", { json: request });
   }
 
   /** A learning platform's calendar, fetched by the server from its link. */

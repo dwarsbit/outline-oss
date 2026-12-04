@@ -32,7 +32,7 @@ import {
 } from "@scholarkit/editor/references/binders";
 
 const server = new OutlineServer(browserTransport);
-/** Our model, for Quiz me. */
+/** Our model, for a deadline's work-back plan. */
 const ask = quizTurn();
 
 /** The app's name, which no language translates. */
@@ -191,6 +191,7 @@ function OpenDegreePage({ id, account }: { id: string; account: Account }) {
       account={accountMenu(account)}
       accountSettings={accountMenu(account, "settings")}
       ask={ask}
+      quiz={server}
       read={(request) => server.importSyllabus(request)}
       calendar={(url) => server.fetchCalendar(url)}
       feed={feed}

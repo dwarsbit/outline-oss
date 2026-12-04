@@ -219,3 +219,27 @@ function LectureNotesCard({
     </section>
   );
 }
+
+/** Take notes on a lecture, as a button: Quiz me offers it when a topic has nothing to read. */
+export function TakeNotesButton({
+  course,
+  lecture,
+}: {
+  course: Course;
+  lecture: TrackerItem;
+}) {
+  const notes = useTakeNotes(course, lecture);
+  if (!notes.source) return null;
+  return (
+    <button
+      type="button"
+      className={cn(BUTTON, "inline-flex items-center gap-1.5")}
+      disabled={notes.busy}
+      title={notes.problem ?? undefined}
+      onClick={notes.take}
+    >
+      <NotebookPen className="size-3.5" aria-hidden />
+      {notes.busy ? t("Opening Cursive…") : t("Take notes")}
+    </button>
+  );
+}

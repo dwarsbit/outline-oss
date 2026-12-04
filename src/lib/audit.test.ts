@@ -10,7 +10,15 @@ import {
   topicsFor,
   weakSpots,
 } from "./audit";
-import { QuizError, quizCheck, readQuiz, shuffled } from "./quiz";
+import { ServerError } from "@scholarkit/editor/lib/account";
+import {
+  quizCandidates,
+  quizCheck,
+  quizProblem,
+  quizTopic,
+  shuffled,
+  sourceLine,
+} from "./quiz";
 import { itemsOf } from "./tracker";
 import {
   newCourse,
@@ -218,44 +226,116 @@ describe("the audit", () => {
 });
 
 describe("Quiz me", () => {
-  it("reads the quiz from the tool call or the text, and skips what it can't use", () => {
-    const quiz = {
-      questions: [
-        {
-          question: "Q1",
-          choices: ["a", "b", "c", "d"],
-          answer: 2,
-          point: "P1",
-          why: "W",
-        },
-        { question: "Q2", choices: ["a", "b"], answer: 5 },
-        { question: "", choices: ["a", "b"], answer: 0 },
-      ],
-    };
-    const called = readQuiz({
-      role: "assistant",
-      content: "",
-      tool_calls: [
-        {
-          id: "1",
-          type: "function",
-          function: { name: "write_quiz", arguments: JSON.stringify(quiz) },
-        },
-      ],
-    });
-    expect(called).toEqual([
-      {
-        question: "Q1",
-        choices: ["a", "b", "c", "d"],
-        answer: 2,
-        point: "P1",
-        why: "W",
-      },
+  const course = {
+    ...newCourse("Y/Stats.md", "Statistics", "blue"),
+    notes: "notes-project",
+    items: [
+      item("Lecture 6: Linear models", "2027-03-09", {
+        kind: "lecture",
+        page: { id: "p6", path: "Lecture 6.md" },
+      }),
+      item("Field, chapter 8", "2027-03-10", {
+        binder: { binder: "b1", item: "field", path: "field.pdf" },
+      }),
+      item("Gelman, chapter 3", "2027-03-01", {
+        binder: { binder: "b1", item: "gelman", path: "gelman.pdf" },
+      }),
+      item("Slides", "2027-03-11"),
+    ],
+    topics: [],
+  };
+  const regression = topic("Regression assumptions", {
+    lecture: "Lecture 6",
+    covers: "Linearity, equal variance",
+    checks: [
+      check("2027-03-01", "2 of 5"),
+      { ...check("2027-03-02", "3 of 5"), note: "Mixed up equal variance" },
+    ],
+  });
+
+  it("offers the lecture's notes and the readings in Binder, those of its week ticked", () => {
+    const found = quizCandidates(course, regression);
+    expect(found.map((one) => [one.key, one.picked])).toEqual([
+      ["notes:p6", true],
+      ["reading:b1/field", true],
+      ["reading:b1/gelman", false],
     ]);
+    expect(found[0].source).toEqual({
+      kind: "notes",
+      project: "notes-project",
+      page: "p6",
+      path: "Lecture 6.md",
+    });
+    // Without notes in Cursive, a topic with no lecture has only readings, none ticked.
     expect(
-      readQuiz({ role: "assistant", content: `Here: ${JSON.stringify(quiz)}` }),
-    ).toEqual(called);
-    expect(() => readQuiz({ role: "assistant", content: "Sorry." })).toThrow(QuizError);
+      quizCandidates({ ...course, notes: null }, topic("Other")).map((one) => [
+        one.key,
+        one.picked,
+      ]),
+    ).toEqual([
+      ["reading:b1/field", false],
+      ["reading:b1/gelman", false],
+    ]);
+  });
+
+  it("sends the topic with where it went wrong before", () => {
+    expect(quizTopic(course, regression)).toEqual({
+      course: "Statistics",
+      title: "Regression assumptions",
+      lecture: "Lecture 6",
+      covers: "Linearity, equal variance",
+      notes: "",
+      missed: ["Problem set: Mixed up equal variance"],
+    });
+  });
+
+  it("says what a quiz would read of each source", () => {
+    const [notes, field] = quizCandidates(course, regression);
+    expect(
+      sourceLine(
+        notes,
+        {
+          state: "ready",
+          title: "Lecture 6",
+          words: 410,
+          part: "section",
+          passages: 0,
+          pages: null,
+        },
+        regression,
+      ),
+    ).toBe("Cursive · the part under “Regression assumptions” · 410 words");
+    expect(
+      sourceLine(
+        field,
+        {
+          state: "ready",
+          title: "Field",
+          words: 2000,
+          part: "passages",
+          passages: 8,
+          pages: { first: 309, last: 318 },
+        },
+        regression,
+      ),
+    ).toBe("Binder · 8 passages on this topic, pages 309 to 318");
+    expect(
+      sourceLine(
+        field,
+        { state: "no_text", title: "Field", reason: "no text" },
+        regression,
+      ),
+    ).toBe("Binder · no text yet: run Recognize the text in Binder");
+  });
+
+  it("says why the server wrote no quiz", () => {
+    expect(quizProblem(new ServerError(403, "plus_needed", "x"))).toBe(
+      "Quiz me comes with Plus and Pro.",
+    );
+    expect(quizProblem(new ServerError(401, "unauthorized", "x"))).toBe(
+      "Sign in to your Scholarkit account to use Quiz me.",
+    );
+    expect(quizProblem(new Error("boom"))).toBe("The assistant stopped. Try again.");
   });
 
   it("keeps the right answer when it shuffles the choices", () => {
