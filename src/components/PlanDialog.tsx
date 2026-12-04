@@ -1,17 +1,23 @@
 import { useEffect, useState } from "react";
 import { LoaderCircle, Sparkles } from "lucide-react";
 import type { SendTurn } from "@scholarkit/assistant";
+import {
+  moreAssistantOffer,
+  useAccountPlan,
+  useUpgrade,
+} from "@scholarkit/account-menu";
 import { BUTTON, Dialog, PRIMARY_BUTTON } from "@scholarkit/editor/components/Dialog";
 import { cn } from "@scholarkit/editor/lib/cn";
 import { currentLanguage, t, tn } from "@scholarkit/i18n";
 import { longDay } from "@/lib/labels";
-import { draftPlan, planNeedsPlan, planProblem } from "@/lib/plan";
+import { draftPlan, planNeedsPlan, planUsedUp, planProblem } from "@/lib/plan";
 import { isDay, type Course, type Day, type Deadline, type Step } from "@/lib/year";
+import { planOffer } from "@/lib/upgrade-offers";
 import { BOX } from "./Forms";
 
 type Stage =
   | { kind: "writing" }
-  | { kind: "failed"; problem: string; plans?: boolean }
+  | { kind: "failed"; problem: string; plans?: boolean; usedUp?: boolean }
   | { kind: "review"; steps: Array<Step & { include: boolean }> };
 
 /**
@@ -50,6 +56,14 @@ export function PlanDialog({
         },
   );
   const [attempt, setAttempt] = useState(0);
+
+  // On Free, the upgrade dialog opens over the failed draft; See plans opens it again.
+  const upgrade = useUpgrade();
+  const accountPlan = useAccountPlan();
+  const seePlans = upgrade ? () => upgrade(planOffer()) : onPlans;
+  useEffect(() => {
+    if (stage.kind === "failed" && stage.plans) upgrade?.(planOffer());
+  }, [stage, upgrade]);
   // As it was when the dialog opened: saving the plan doesn't draft another.
   const [asked] = useState(() => ({ course, deadline, others }));
 
@@ -78,6 +92,7 @@ export function PlanDialog({
             kind: "failed",
             problem: planProblem(error),
             plans: planNeedsPlan(error),
+            usedUp: planUsedUp(error),
           });
       },
     );
@@ -130,24 +145,38 @@ export function PlanDialog({
               <button type="button" className={BUTTON} onClick={onClose}>
                 {t("Close")}
               </button>
-              {stage.plans
-                ? onPlans && (
-                    <button type="button" className={PRIMARY_BUTTON} onClick={onPlans}>
-                      {t("See plans")}
-                    </button>
-                  )
-                : send && (
+              {stage.usedUp && accountPlan === "plus"
+                ? upgrade && (
                     <button
                       type="button"
                       className={PRIMARY_BUTTON}
-                      onClick={() => {
-                        setStage({ kind: "writing" });
-                        setAttempt((n) => n + 1);
-                      }}
+                      onClick={() => upgrade(moreAssistantOffer())}
                     >
-                      {t("Try again")}
+                      {t("Get more with Pro")}
                     </button>
-                  )}
+                  )
+                : stage.plans
+                  ? seePlans && (
+                      <button
+                        type="button"
+                        className={PRIMARY_BUTTON}
+                        onClick={seePlans}
+                      >
+                        {t("See plans")}
+                      </button>
+                    )
+                  : send && (
+                      <button
+                        type="button"
+                        className={PRIMARY_BUTTON}
+                        onClick={() => {
+                          setStage({ kind: "writing" });
+                          setAttempt((n) => n + 1);
+                        }}
+                      >
+                        {t("Try again")}
+                      </button>
+                    )}
             </div>
           </>
         )}

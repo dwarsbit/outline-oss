@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useUpgrade } from "@scholarkit/account-menu";
 import { Check, Copy } from "lucide-react";
 import type { OutlineFeedResponse } from "@scholarkit/contracts";
 import {
@@ -10,6 +11,7 @@ import { cn } from "@scholarkit/editor/lib/cn";
 import { t } from "@scholarkit/i18n";
 import { SettingsRow } from "@scholarkit/settings";
 import type { FeedControl } from "@/lib/server";
+import { feedOffer } from "@/lib/upgrade-offers";
 
 const SMALL = "h-7 px-2.5 text-xs";
 
@@ -56,6 +58,7 @@ export function FeedSettings({ feed }: { feed: FeedControl }) {
     "Your deadlines in Google Calendar, Apple Calendar or Outlook, kept up to date. Calendar apps check the feed every few hours.",
   );
   const shown = state?.feed ?? null;
+  const upgrade = useUpgrade();
 
   return (
     <>
@@ -72,7 +75,17 @@ export function FeedSettings({ feed }: { feed: FeedControl }) {
             <span className="text-xs text-muted-foreground">
               {problem ? null : t("Loading…")}
             </span>
-          ) : state.allowed && !shown ? (
+          ) : !state.allowed ? (
+            upgrade && (
+              <button
+                type="button"
+                className={cn(BUTTON, SMALL)}
+                onClick={() => upgrade(feedOffer())}
+              >
+                {t("See plans")}
+              </button>
+            )
+          ) : !shown ? (
             <button
               type="button"
               className={cn(PRIMARY_BUTTON, SMALL)}

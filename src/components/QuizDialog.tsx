@@ -11,6 +11,11 @@ import {
   X,
 } from "lucide-react";
 import type { OutlineQuizSourceState } from "@scholarkit/contracts";
+import {
+  moreAssistantOffer,
+  useAccountPlan,
+  useUpgrade,
+} from "@scholarkit/account-menu";
 import { BUTTON, Dialog, PRIMARY_BUTTON } from "@scholarkit/editor/components/Dialog";
 import { cn } from "@scholarkit/editor/lib/cn";
 import { currentLanguage, t } from "@scholarkit/i18n";
@@ -24,6 +29,7 @@ import {
   quizCandidates,
   quizCheck,
   quizNeedsPlan,
+  quizUsedUp,
   quizProblem,
   quizQuestions,
   quizTopic,
@@ -33,6 +39,7 @@ import {
   type QuizServer,
 } from "@/lib/quiz";
 import type { Check, Course, Day, Topic, TrackerItem } from "@/lib/year";
+import { quizOffer } from "@/lib/upgrade-offers";
 import { TakeNotesButton } from "./LectureNotes";
 
 /** A quiz as it was written: its questions, and the sources their `from` counts in. */
@@ -47,7 +54,13 @@ type Stage =
   | { kind: "looking" }
   | { kind: "picking"; states: Map<string, OutlineQuizSourceState>; picked: string[] }
   | { kind: "writing"; sources: QuizCandidate[] }
-  | { kind: "failed"; problem: string; retry: (() => void) | null; plans?: boolean }
+  | {
+      kind: "failed";
+      problem: string;
+      retry: (() => void) | null;
+      plans?: boolean;
+      usedUp?: boolean;
+    }
   | { kind: "asking"; quiz: Quiz; at: number; answers: number[] }
   | { kind: "done"; quiz: Quiz; answers: number[] };
 
@@ -96,6 +109,14 @@ export function QuizDialog({
   const [attempt, setAttempt] = useState(0);
   const [writing, setWriting] = useState<QuizCandidate[] | null>(null);
 
+  // On Free, the upgrade dialog opens over the failed step; See plans opens it again.
+  const upgrade = useUpgrade();
+  const accountPlan = useAccountPlan();
+  const seePlans = upgrade ? () => upgrade(quizOffer()) : onPlans;
+  useEffect(() => {
+    if (stage.kind === "failed" && stage.plans) upgrade?.(quizOffer());
+  }, [stage, upgrade]);
+
   // What each source has on the topic.
   useEffect(() => {
     if (!server || candidates.length === 0 || writing) return;
@@ -126,6 +147,7 @@ export function QuizDialog({
               kind: "failed",
               problem: quizProblem(error),
               plans: quizNeedsPlan(error),
+              usedUp: quizUsedUp(error),
               retry: () => {
                 setStage({ kind: "looking" });
                 setAttempt((n) => n + 1);
@@ -168,6 +190,7 @@ export function QuizDialog({
               kind: "failed",
               problem: quizProblem(error),
               plans: quizNeedsPlan(error),
+              usedUp: quizUsedUp(error),
               retry: () => {
                 setStage({ kind: "writing", sources: writing });
                 setAttempt((n) => n + 1);
@@ -251,21 +274,35 @@ export function QuizDialog({
               <button type="button" className={BUTTON} onClick={onClose}>
                 {t("Close")}
               </button>
-              {stage.plans
-                ? onPlans && (
-                    <button type="button" className={PRIMARY_BUTTON} onClick={onPlans}>
-                      {t("See plans")}
-                    </button>
-                  )
-                : stage.retry && (
+              {stage.usedUp && accountPlan === "plus"
+                ? upgrade && (
                     <button
                       type="button"
                       className={PRIMARY_BUTTON}
-                      onClick={stage.retry}
+                      onClick={() => upgrade(moreAssistantOffer())}
                     >
-                      {t("Try again")}
+                      {t("Get more with Pro")}
                     </button>
-                  )}
+                  )
+                : stage.plans
+                  ? seePlans && (
+                      <button
+                        type="button"
+                        className={PRIMARY_BUTTON}
+                        onClick={seePlans}
+                      >
+                        {t("See plans")}
+                      </button>
+                    )
+                  : stage.retry && (
+                      <button
+                        type="button"
+                        className={PRIMARY_BUTTON}
+                        onClick={stage.retry}
+                      >
+                        {t("Try again")}
+                      </button>
+                    )}
             </div>
           </>
         )}

@@ -22,6 +22,7 @@ import {
   setDocumentSource,
 } from "@/lib/documents";
 import { t } from "@scholarkit/i18n";
+import { UpgradeProvider } from "@scholarkit/account-menu";
 import { AccountMenu } from "./AccountMenu";
 import { Mark } from "./Mark";
 import { NewDegree } from "./NewDegree";
@@ -274,9 +275,16 @@ export function Web() {
   }
 
   const id = ADDRESS.idIn(path);
-  return id ? (
-    <OpenDegreePage key={id} id={id} account={account} />
-  ) : (
-    <NewDegreePage account={account} />
+  return (
+    <UpgradeProvider
+      onUpgrade={(page) => window.location.assign(page)}
+      plan={account.plan}
+    >
+      {id ? (
+        <OpenDegreePage key={id} id={id} account={account} />
+      ) : (
+        <NewDegreePage account={account} />
+      )}
+    </UpgradeProvider>
   );
 }

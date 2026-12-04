@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
+import { useUpgrade } from "@scholarkit/account-menu";
 import type { OutlineWeekResponse } from "@scholarkit/contracts";
-import { messageOf } from "@scholarkit/editor/components/Dialog";
+import { BUTTON, messageOf } from "@scholarkit/editor/components/Dialog";
+import { cn } from "@scholarkit/editor/lib/cn";
+import { mondayOffer } from "@/lib/upgrade-offers";
 import { Select } from "@scholarkit/editor/components/Select";
 import { t } from "@scholarkit/i18n";
 import { SettingsRow, Switch } from "@scholarkit/settings";
@@ -79,6 +82,7 @@ export function WeekEmailSettings({ week }: { week: WeekEmailControl }) {
     };
   }, [week]);
 
+  const upgrade = useUpgrade();
   const label = t("Your week, every Monday at 07:00");
   return (
     <SettingsRow
@@ -119,6 +123,15 @@ export function WeekEmailSettings({ week }: { week: WeekEmailControl }) {
         <p className="mt-2 text-xs text-destructive" role="alert">
           {problem}
         </p>
+      )}
+      {state && !state.allowed && upgrade && (
+        <button
+          type="button"
+          className={cn(BUTTON, "mt-2 mb-1 h-7 px-2.5 text-xs")}
+          onClick={() => upgrade(mondayOffer())}
+        >
+          {t("See plans")}
+        </button>
       )}
       {state?.allowed && (
         <p className="mt-2 text-xs text-muted-foreground">

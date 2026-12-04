@@ -1,4 +1,6 @@
 import { useRef, useState } from "react";
+import { useUpgrade } from "@scholarkit/account-menu";
+import { ServerError } from "@scholarkit/editor/lib/account";
 import {
   CalendarDays,
   FileText,
@@ -45,6 +47,7 @@ import {
   type Year,
 } from "@/lib/year";
 import { ITEM_ICONS } from "./ItemParts";
+import { importOffer } from "@/lib/upgrade-offers";
 import { INPUT } from "./Forms";
 
 /** How long a promise takes to settle, in whole seconds, at least one. */
@@ -172,6 +175,7 @@ export function ImportDialog({
     open.current = false;
     onClose();
   };
+  const upgrade = useUpgrade();
   const failed = (problem: string) => {
     if (open.current) setStage({ kind: "start", problem });
   };
@@ -215,6 +219,8 @@ export function ImportDialog({
       });
     } catch (error) {
       failed(messageOf(error));
+      if (error instanceof ServerError && error.code === "plus_needed")
+        upgrade?.(importOffer());
     }
   };
 
@@ -373,9 +379,23 @@ export function ImportDialog({
           )}
           <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
             <Sparkles className="mt-px size-3.5 flex-none" aria-hidden />
-            {t(
-              "Reading PDFs and links comes with Plus and Pro. Calendar files (.ics) are free.",
-            )}
+            <span>
+              {t(
+                "Reading PDFs and links comes with Plus and Pro. Calendar files (.ics) are free.",
+              )}
+              {upgrade && (
+                <>
+                  {" "}
+                  <button
+                    type="button"
+                    className="font-medium text-foreground underline-offset-2 hover:underline"
+                    onClick={() => upgrade(importOffer())}
+                  >
+                    {t("See plans")}
+                  </button>
+                </>
+              )}
+            </span>
           </p>
         </div>
       )}

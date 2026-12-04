@@ -3,6 +3,7 @@ import { FolderOpen } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import App from "@/App";
 import { AccountDialog } from "@/components/AccountDialog";
+import { UpgradeProvider } from "@scholarkit/account-menu";
 import { AccountMenu } from "@/components/AccountMenu";
 import { START_LINK, StartSection } from "@scholarkit/editor/components/StartPage";
 import {
@@ -317,7 +318,11 @@ export function Desktop() {
 
   const header = signedIn === null ? undefined : accountMenu("header");
   return (
-    <>
+    <UpgradeProvider
+      onUpgrade={account ? openAccountPage : null}
+      openLink={openExternal}
+      plan={account?.plan}
+    >
       {!started ? null : degree ? (
         <OpenDegree
           key={degree.path}
@@ -353,6 +358,6 @@ export function Desktop() {
           }}
         />
       )}
-    </>
+    </UpgradeProvider>
   );
 }

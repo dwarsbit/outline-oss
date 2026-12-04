@@ -6,6 +6,7 @@
 - **Quiz me** keeps in mind what the assistant remembers about you, with Plus or Pro and assistant memory on in your account: how you like to be asked, or what you study. It doesn't add to it. **Settings**, **Account**, **Memory** sets Outline apart, or clears what the assistant remembers.
 - On Free, **Quiz me** and **Draft a plan** offer **See plans** instead of Try again.
 - **Upgrade to Plus** and **Upgrade to Pro** in the account menu now show what the plan adds and its price, monthly or yearly, with the student price on Plus. **Get Plus** or **Get Pro** opens your account with that choice made, ready to pay.
+- **See plans** on Quiz me, Draft a plan, syllabus import, the calendar feed and the Monday email now shows what Plus adds for that feature and its price, in the same window as the account menu. When Quiz me or Draft a plan needs Plus, that window opens by itself. On Plus, when this month's assistant is used up, **Get more with Pro** shows what Pro adds.
 
 ## 0.2.0 (2026-12-03)
 

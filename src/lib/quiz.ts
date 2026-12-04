@@ -306,3 +306,7 @@ export function quizProblem(error: unknown): string {
       return t("The assistant stopped. Try again.");
   }
 }
+
+/** Whether a quiz failed because this month's assistant is used up: on Plus, Pro has more. */
+export const quizUsedUp = (error: unknown) =>
+  error instanceof ServerError && error.code === "assistant_used_up";
