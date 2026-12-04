@@ -17,6 +17,7 @@ export function AccountMenu({
   onSignIn,
   onManage,
   onUpgrade,
+  openLink,
   external = true,
   onSignOut,
   place = "header",
@@ -30,8 +31,10 @@ export function AccountMenu({
   loadUsage?: () => Promise<Usage | null>;
   onSignIn?: () => void;
   onManage: () => void;
-  /** Opens the plan on the account page. */
-  onUpgrade?: () => void;
+  /** Opens the account page at this path: the plan, with what the upgrade dialog picked. */
+  onUpgrade?: (path: string) => void;
+  /** Opens a web address in the browser, such as the pricing page. */
+  openLink?: (url: string) => void;
   /** Whether the account page opens in the browser, outside the app. */
   external?: boolean;
   onSignOut: () => Promise<void>;
@@ -50,6 +53,7 @@ export function AccountMenu({
     loadUsage,
     onManage,
     onUpgrade,
+    openLink,
     external,
     onSignOut,
   };

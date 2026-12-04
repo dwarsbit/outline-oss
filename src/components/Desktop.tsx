@@ -9,6 +9,7 @@ import {
   dragWindow,
   formatOpened,
   hasWindowButtons,
+  openExternal,
 } from "@scholarkit/editor/lib/platform";
 import { serverBinderWriter, setBinderWriter } from "@/lib/binder-writes";
 import { serverDocumentSource, setDocumentSource } from "@/lib/documents";
@@ -308,7 +309,8 @@ export function Desktop() {
       loadUsage={loadUsage}
       onSignIn={() => setSigningIn(true)}
       onManage={() => openAccountPage("/account")}
-      onUpgrade={() => openAccountPage("/account#plan")}
+      onUpgrade={openAccountPage}
+      openLink={openExternal}
       onSignOut={signOut}
     />
   );

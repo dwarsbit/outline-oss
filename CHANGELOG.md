@@ -5,6 +5,7 @@
 - **Quiz me** now asks from your own material: your notes on the topic's lecture in Cursive and its readings in Binder. Outline ticks what fits the topic, and you can change it. After each answer you see the passage it comes from, with its page, and can open it in Cursive or Binder. A reading without text, like a scanned PDF, says so; with nothing to read, Quiz me offers to take notes or add the readings to Binder.
 - **Quiz me** keeps in mind what the assistant remembers about you, with Plus or Pro and assistant memory on in your account: how you like to be asked, or what you study. It doesn't add to it. **Settings**, **Account**, **Memory** sets Outline apart, or clears what the assistant remembers.
 - On Free, **Quiz me** and **Draft a plan** offer **See plans** instead of Try again.
+- **Upgrade to Plus** and **Upgrade to Pro** in the account menu now show what the plan adds and its price, monthly or yearly, with the student price on Plus. **Get Plus** or **Get Pro** opens your account with that choice made, ready to pay.
 
 ## 0.2.0 (2026-12-03)
 
