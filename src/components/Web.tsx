@@ -26,12 +26,18 @@ import { AccountMenu } from "./AccountMenu";
 import { Mark } from "./Mark";
 import { NewDegree } from "./NewDegree";
 import { quizTurn } from "@/lib/quiz";
+import { memoryAt } from "@scholarkit/editor/lib/memory";
 import {
   accountBinderSource,
   setBinderSource,
 } from "@scholarkit/editor/references/binders";
 
 const server = new OutlineServer(browserTransport);
+/** The assistant's memory in Outline: Quiz me reads it, the settings change it. */
+const memory = {
+  here: memoryAt(server, "Outline", {}),
+  onPlans: () => window.location.assign("/account#plan"),
+};
 /** Our model, for a deadline's work-back plan. */
 const ask = quizTurn();
 
@@ -196,6 +202,7 @@ function OpenDegreePage({ id, account }: { id: string; account: Account }) {
       calendar={(url) => server.fetchCalendar(url)}
       feed={feed}
       week={week}
+      memory={memory}
     />
   );
 }

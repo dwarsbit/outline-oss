@@ -17,6 +17,8 @@ import { NewDegree } from "@/components/NewDegree";
 import { desktopStore } from "@/lib/store";
 import { OutlineServer, desktopTransport, type Account } from "@/lib/server";
 import { quizTurn } from "@/lib/quiz";
+import { memoryAt } from "@scholarkit/editor/lib/memory";
+import type { OutlineMemory } from "@/components/SettingsDialog";
 import {
   accountBinderSource,
   setBinderSource,
@@ -37,6 +39,12 @@ const openAccountPage = (path: string) =>
   void invoke<string>("account_server").then((url) =>
     invoke("open_in_browser", { url: `${url}${path}` }),
   );
+
+/** The assistant's memory in Outline, with the account: Quiz me reads it, the settings change it. */
+const outlineMemory: OutlineMemory = {
+  here: memoryAt(server, "Outline", {}),
+  onPlans: () => openAccountPage("/account#plan"),
+};
 
 const fail = (error: unknown): never => {
   throw new Error(typeof error === "string" ? error : String(error));
@@ -97,12 +105,14 @@ function OpenDegree({
   onHome,
   account,
   accountSettings,
+  memory,
 }: {
   dir: string;
   name: string;
   onHome: () => void;
   account?: React.ReactNode;
   accountSettings?: React.ReactNode;
+  memory?: OutlineMemory;
 }) {
   const store = useMemo(() => desktopStore(dir), [dir]);
   return (
@@ -118,6 +128,7 @@ function OpenDegree({
       read={(request) => server.importSyllabus(request)}
       calendar={(url) => server.fetchCalendar(url)}
       notify={notify}
+      memory={memory}
     />
   );
 }
@@ -315,6 +326,7 @@ export function Desktop() {
           }}
           account={header}
           accountSettings={signedIn === null ? undefined : accountMenu("settings")}
+          memory={account ? outlineMemory : undefined}
         />
       ) : (
         <DegreePicker

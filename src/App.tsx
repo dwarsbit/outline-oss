@@ -51,7 +51,7 @@ import { ScoreDialog, TopicDialog } from "@/components/TopicDialog";
 import { gapText, TopicPanel } from "@/components/TopicPanel";
 import { TodayView } from "@/components/TodayView";
 import { TrackerView, type Grouping } from "@/components/TrackerView";
-import { SettingsDialog } from "@/components/SettingsDialog";
+import { SettingsDialog, type OutlineMemory } from "@/components/SettingsDialog";
 import { creditsOf, standingOf } from "@/lib/grades";
 import { confidenceOf, gapSteps, nextExam, roomyDays, weakSpots } from "@/lib/audit";
 import { courseColor, dayRange, longDay } from "@/lib/labels";
@@ -165,6 +165,7 @@ export default function App({
   feed,
   week,
   notify,
+  memory,
   today: fixedToday,
 }: {
   store: DegreeStore;
@@ -192,6 +193,8 @@ export default function App({
   week?: WeekEmailControl;
   /** Shows a reminder: the desktop app's notifications. None in the browser. */
   notify?: Notifier;
+  /** The assistant's memory, which Quiz me reads: with the account. None in the demo. */
+  memory?: OutlineMemory;
   /** The day it is; the computer's today by default. */
   today?: Day;
 }) {
@@ -1074,6 +1077,7 @@ export default function App({
                   platform={platform}
                   reminders={reminders}
                   week={week}
+                  memory={memory}
                   onClose={() => setDialog(null)}
                 />
               )}

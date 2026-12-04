@@ -17,6 +17,9 @@ import {
   type Theme,
 } from "@scholarkit/settings";
 import { UpdatesSettings } from "@scholarkit/updates/components/UpdatesSettings";
+import { Select } from "@scholarkit/editor/components/Select";
+import type { MemoryHere } from "@scholarkit/editor/lib/memory";
+import { MemorySettings } from "@scholarkit/settings";
 import { languageCodes } from "@/lib/languages";
 import { reportsBuiltIn } from "@/lib/monitoring";
 import type { FeedControl, WeekEmailControl } from "@/lib/server";
@@ -30,6 +33,12 @@ import type { PlatformSync } from "@/lib/use-platform";
 import { LanguageSettings } from "./LanguageSettings";
 import { Mark } from "./Mark";
 
+/** The assistant's memory in Outline, and where the plans are. */
+export interface OutlineMemory {
+  here: MemoryHere;
+  onPlans: () => void;
+}
+
 /** The app's settings: one dialog with a list of sections, as in Polemic, Cursive and Binder. */
 export function SettingsDialog({
   onClose,
@@ -39,6 +48,7 @@ export function SettingsDialog({
   platform,
   reminders,
   week,
+  memory,
 }: {
   onClose: () => void;
   /** Light, dark or the system's, kept on this device. */
@@ -53,6 +63,8 @@ export function SettingsDialog({
   reminders?: Reminders | null;
   /** The degree's Monday email: only for a degree in the account. */
   week?: WeekEmailControl;
+  /** The assistant's memory in Outline, which Quiz me reads: with the account. */
+  memory?: OutlineMemory;
 }) {
   const [section, setSection] = useState("general");
   const mode = useTheme(theme);
@@ -207,6 +219,37 @@ export function SettingsDialog({
             },
           ],
           content: accountCard,
+        },
+        {
+          title: t("Memory"),
+          hidden: !memory,
+          rows: [
+            {
+              id: "assistant-memory",
+              label: t("Memory"),
+              keywords: t("assistant memory remember forget clear notes quiz"),
+              control: null,
+            },
+          ],
+          content: memory ? (
+            <MemorySettings
+              memory={memory.here}
+              appName="Outline"
+              onPlans={memory.onPlans}
+              select={(props) => (
+                <Select
+                  id={props.id}
+                  aria-label={props.label}
+                  className="h-7 w-56 rounded-md border bg-background px-2 text-[13px] outline-none focus:border-ring"
+                  value={props.value}
+                  disabled={props.disabled}
+                  options={props.options}
+                  onChange={(value) => props.onChange(value as typeof props.value)}
+                />
+              )}
+            />
+          ) : null,
+          bare: true,
         },
       ],
     },
