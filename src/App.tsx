@@ -168,6 +168,7 @@ export default function App({
   memory,
   onPlans,
   today: fixedToday,
+  year: openYear,
 }: {
   store: DegreeStore;
   /** The degree's name. */
@@ -200,6 +201,8 @@ export default function App({
   onPlans?: () => void;
   /** The day it is; the computer's today by default. */
   today?: Day;
+  /** The folder of the year to open on, as the Scholarkit home links it; today's year otherwise. */
+  year?: string;
 }) {
   const degree = useDegree(store);
   const today = fixedToday ?? dayOf(new Date());
@@ -213,7 +216,7 @@ export default function App({
   const [grouping, setGrouping] = useState<Grouping>("kind");
   const [dismissed, setDismissed] = useState(readDismissed);
   const [navOpen, setNavOpen] = useState(false);
-  const [chosenYear, setChosenYear] = useState<string | null>(null);
+  const [chosenYear, setChosenYear] = useState<string | null>(openYear ?? null);
   // The period the strip shows, by name; "" for the whole year; null for today's.
   const [chosenScope, setChosenScope] = useState<string | null>(null);
   const [filter, setFilter] = useState<DeadlineFilter>({

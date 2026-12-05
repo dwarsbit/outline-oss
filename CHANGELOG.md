@@ -2,6 +2,7 @@
 
 ## 0.3.0 (unreleased)
 
+- In the browser, the Scholarkit home shows your degrees on top, apart from your projects: each with its years, where you are in the year and this week's deadlines. A year there opens Outline on that year. Without a degree, one line starts one.
 - **Quiz me** now asks from your own material: your notes on the topic's lecture in Cursive and its readings in Binder. Outline ticks what fits the topic, and you can change it. After each answer you see the passage it comes from, with its page, and can open it in Cursive or Binder. A reading without text, like a scanned PDF, says so; with nothing to read, Quiz me offers to take notes or add the readings to Binder.
 - **Quiz me** keeps in mind what the assistant remembers about you, with Plus or Pro and assistant memory on in your account: how you like to be asked, or what you study. It doesn't add to it. **Settings**, **Account**, **Memory** sets Outline apart, or clears what the assistant remembers.
 - On Free, **Quiz me** and **Draft a plan** offer **See plans** instead of Try again.

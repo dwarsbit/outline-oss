@@ -142,8 +142,27 @@ function NewDegreePage({ account }: { account: Account }) {
 // comes straight back (as React does in development) keeps it.
 const closing = new WeakMap<object, ReturnType<typeof setTimeout>>();
 
+/** The year in the address, `?year=<folder>`, as the Scholarkit home links one. */
+const yearInAddress = () =>
+  new URLSearchParams(window.location.search).get("year") || undefined;
+
+/** Takes the year out of the address: the app keeps the year from then on. */
+function dropYearFromAddress() {
+  const params = new URLSearchParams(window.location.search);
+  if (!params.has("year")) return;
+  params.delete("year");
+  const rest = params.toString();
+  window.history.replaceState(
+    window.history.state,
+    "",
+    window.location.pathname + (rest ? `?${rest}` : "") + window.location.hash,
+  );
+}
+
 /** One degree of the account, open. */
 function OpenDegreePage({ id, account }: { id: string; account: Account }) {
+  const [year] = useState(yearInAddress);
+  useEffect(dropYearFromAddress, []);
   const store = useMemo(() => serverStore(id, connectToServer), [id]);
   const feed = useMemo(() => feedControl(server, id), [id]);
   const week = useMemo(() => weekEmailControl(server, id), [id]);
@@ -205,6 +224,7 @@ function OpenDegreePage({ id, account }: { id: string; account: Account }) {
       week={week}
       memory={memory}
       onPlans={memory.onPlans}
+      year={year}
     />
   );
 }
