@@ -175,6 +175,7 @@ The front matter:
 | `credits`  | What the course is worth, such as `6` or `7.5`. Optional.                                                                                                                                                                                                |
 | `notes`    | Its notes, in the Scholarkit account: `cursive/` and the id of the Cursive project with a page for each lecture. Outline writes it on the course's first **Take notes**. Optional.                                                                       |
 | `platform` | The learning platform's name for the course, quoted, as its calendar labels its events: `"PSY4012"`. Optional. Outline writes it when you say which course a platform's events are for.                                                                  |
+| `subject`  | How Quiz me asks its questions: `maths`, `physics`, `chemistry`, `biology`, `social`, `economics`, `law`, `humanities` or `general`. Optional. Without it, or with another value, Quiz me picks it from the degree's and the course's names.             |
 
 The file's name is the course's name when the course is made. Renaming
 the course in Outline changes `title`, not the file's name. Renaming a

@@ -284,6 +284,22 @@ describe("a course", () => {
     expect(written.endsWith("### Unplanned\n\n- Kind: exercise\n")).toBe(true);
   });
 
+  it("reads and writes the subject Quiz me asks in, and keeps one it doesn't know", () => {
+    const withSubject = COURSE.replace("teacher: Dr. Vos", "subject: Social");
+    const course = readCourse("courses/Cognitive neuroscience.md", withSubject);
+    expect(course.subject).toBe("social");
+    expect(writeCourse(course)).toContain("subject: social\n");
+    expect(
+      readCourse(course.path, writeCourse({ ...course, subject: null })).subject,
+    ).toBe(null);
+    const unknown = readCourse(
+      course.path,
+      COURSE.replace("teacher: Dr. Vos", "subject: astrology"),
+    );
+    expect(unknown.subject).toBe(null);
+    expect(unknown.properties).toBe("subject: astrology");
+  });
+
   it("reads its tracker: readings, exercises and lectures", () => {
     const course = readCourse("courses/Cognitive neuroscience.md", COURSE);
     expect(course.items.map((item) => item.id)).toEqual([

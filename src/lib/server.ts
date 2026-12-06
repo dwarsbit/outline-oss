@@ -25,6 +25,12 @@ import type {
   OutlineQuizResponse,
   OutlineQuizSourcesRequest,
   OutlineQuizSourcesResponse,
+  QuizMasterAnswerRequest,
+  QuizMasterAnswerResponse,
+  QuizMasterAskRequest,
+  QuizMasterAskResponse,
+  QuizMasterPlanRequest,
+  QuizMasterPlanResponse,
   NotesPage,
   ProjectProgress,
   ProjectsResponse,
@@ -145,6 +151,23 @@ export class OutlineServer extends AccountServer {
   /** Quiz me: questions on a topic from the sources picked, written by our model. */
   quiz(request: OutlineQuizRequest): Promise<OutlineQuizResponse> {
     return this.call("POST", "/api/outline/quiz", { json: request });
+  }
+
+  /** Quiz me's quiz master: writes a quiz and seals its answers into a token. */
+  quizMasterPlan(request: QuizMasterPlanRequest): Promise<QuizMasterPlanResponse> {
+    return this.call("POST", "/api/outline/quiz-master/plan", { json: request });
+  }
+
+  /** Quiz me's quiz master: marks answers. */
+  quizMasterAnswer(
+    request: QuizMasterAnswerRequest,
+  ): Promise<QuizMasterAnswerResponse> {
+    return this.call("POST", "/api/outline/quiz-master/answer", { json: request });
+  }
+
+  /** Quiz me's quiz master: answers a question about one question. */
+  quizMasterAsk(request: QuizMasterAskRequest): Promise<QuizMasterAskResponse> {
+    return this.call("POST", "/api/outline/quiz-master/ask", { json: request });
   }
 
   /** A learning platform's calendar, fetched by the server from its link. */

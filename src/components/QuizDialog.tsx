@@ -8,9 +8,15 @@ import {
   LoaderCircle,
   Sparkles,
   Target,
+  Timer,
   X,
+  Zap,
 } from "lucide-react";
-import type { OutlineQuizSourceState } from "@scholarkit/contracts";
+import type {
+  OutlineQuizSourceState,
+  QuizKind,
+  QuizMasterPart,
+} from "@scholarkit/contracts";
 import {
   moreAssistantOffer,
   useAccountPlan,
@@ -18,10 +24,10 @@ import {
 } from "@scholarkit/account-menu";
 import { BUTTON, Dialog, PRIMARY_BUTTON } from "@scholarkit/editor/components/Dialog";
 import { cn } from "@scholarkit/editor/lib/cn";
-import { currentLanguage, t } from "@scholarkit/i18n";
-import { lectureOf } from "@/lib/audit";
-import { openInBinder } from "@/lib/binder-links";
-import { useDocumentSource } from "@/lib/documents";
+import { currentLanguage, t, tn } from "@scholarkit/i18n";
+import { KIND_ORDER, KINDS } from "@scholarkit/quiz";
+import { confidenceOf, lectureOf } from "@/lib/audit";
+import { ratingLabel } from "@/lib/labels";
 import {
   MOST_PICKED,
   QUIZ_LENGTH,
@@ -38,9 +44,21 @@ import {
   type QuizQuestion,
   type QuizServer,
 } from "@/lib/quiz";
-import type { Check, Course, Day, Topic, TrackerItem } from "@/lib/year";
+import {
+  EXAM_MINUTES,
+  PRACTICE_LENGTH,
+  answerableKinds,
+  examFor,
+  examMaterial,
+  examTopics,
+  markedWork,
+  type QuizStyle,
+} from "@/lib/quiz-master";
+import type { Check, Course, Day, Deadline, Topic, TrackerItem } from "@/lib/year";
 import { quizOffer } from "@/lib/upgrade-offers";
+import { useOpenSource } from "@/lib/use-open-source";
 import { TakeNotesButton } from "./LectureNotes";
+import { QuizMaster } from "./QuizMaster";
 
 /** A quiz as it was written: its questions, and the sources their `from` counts in. */
 interface Quiz {
@@ -62,16 +80,30 @@ type Stage =
       usedUp?: boolean;
     }
   | { kind: "asking"; quiz: Quiz; at: number; answers: number[] }
-  | { kind: "done"; quiz: Quiz; answers: number[] };
+  | { kind: "done"; quiz: Quiz; answers: number[] }
+  | { kind: "master"; run: MasterRun };
+
+/** A practice quiz or an exam rehearsal: its topics and the material picked for each. */
+interface MasterRun {
+  style: "practice" | "exam";
+  topics: Topic[];
+  parts: QuizMasterPart[];
+  sources: QuizCandidate[][];
+  /** Counts up for Practice what I missed: a new quiz. */
+  n: number;
+}
 
 /**
- * Quiz me on a topic: pick the lecture notes and readings to quiz from (our pick ticked),
- * the server writes a few questions from them, one comes at a time with why the answer is
- * right and the passage it comes from, and the score is saved as a check of the topic.
+ * Quiz me on a topic: pick how (practice, an exam rehearsal or a quick check), the kinds of
+ * question and the lecture notes and readings to quiz from (our pick ticked). A quick check is
+ * a few multiple-choice questions, one at a time with why the answer is right and the passage
+ * it comes from; practice and exam rehearsals are the quiz master's (QuizMaster). The score is
+ * saved as a check of the topic.
  */
 export function QuizDialog({
   course,
   topic,
+  degree,
   today,
   server,
   onAddReadings,
@@ -81,6 +113,8 @@ export function QuizDialog({
 }: {
   course: Course;
   topic: Topic;
+  /** The degree's name: with the course's, it says which subject the questions are in. */
+  degree: string;
   today: Day;
   /** Our server; none where there is no account, as in the demo. */
   server?: QuizServer;
@@ -88,7 +122,7 @@ export function QuizDialog({
   onAddReadings?: () => void;
   /** Opens the plans of the account, for Free; none without an account. */
   onPlans?: () => void;
-  onSave: (check: Check) => void;
+  onSave: (checks: Array<{ topic: string; check: Check }>) => void;
   onClose: () => void;
 }) {
   // The topic as it was when the quiz opened: a check it adds doesn't start again.
@@ -108,6 +142,13 @@ export function QuizDialog({
   );
   const [attempt, setAttempt] = useState(0);
   const [writing, setWriting] = useState<QuizCandidate[] | null>(null);
+  const [style, setStyle] = useState<QuizStyle>("practice");
+  const [kinds, setKinds] = useState<QuizKind[]>(() => answerableKinds());
+  const exam = useMemo(() => examFor(asked.course, asked.topic, today), [asked, today]);
+  const examList = useMemo(
+    () => (exam ? examTopics(asked.course, exam, asked.topic) : []),
+    [asked, exam],
+  );
 
   // On Free, the upgrade dialog opens over the failed step; See plans opens it again.
   const upgrade = useUpgrade();
@@ -209,12 +250,68 @@ export function QuizDialog({
   };
 
   const finish = (quiz: Quiz, answers: number[]) => {
-    onSave(quizCheck(quiz.questions, answers, today));
+    onSave([
+      { topic: asked.topic.id, check: quizCheck(quiz.questions, answers, today) },
+    ]);
     setStage({ kind: "done", quiz, answers });
   };
 
+  /** Starts the style picked, from the sources picked (an exam rehearsal from our pick). */
+  const start = (picked: QuizCandidate[]) => {
+    if (style === "quick") return write(picked);
+    if (style === "exam") {
+      const { parts, sources } = examMaterial(asked.course, examList);
+      return setStage({
+        kind: "master",
+        run: { style, topics: examList, parts, sources, n: 0 },
+      });
+    }
+    practice(asked.topic, picked, 0);
+  };
+
+  const practice = (topic: Topic, picked: QuizCandidate[], n: number) =>
+    setStage({
+      kind: "master",
+      run: {
+        style: "practice",
+        topics: [topic],
+        parts: [
+          {
+            topic: quizTopic(asked.course, topic),
+            sources: picked.map((one) => one.source),
+          },
+        ],
+        sources: [picked],
+        n,
+      },
+    });
+
+  const startLabel =
+    style === "quick"
+      ? t("Write {count} questions", { count: QUIZ_LENGTH })
+      : style === "exam"
+        ? t("Start the rehearsal")
+        : t("Start");
+  const options = (
+    <StartOptions
+      style={style}
+      onStyle={setStyle}
+      kinds={kinds}
+      onKinds={setKinds}
+      exam={exam}
+      examTopics={examList.length}
+    />
+  );
+
   return (
-    <Dialog title={t("Quiz me: {topic}", { topic: topic.title })} onClose={onClose}>
+    <Dialog
+      title={
+        stage.kind === "master" && stage.run.style === "exam" && exam
+          ? t("Exam rehearsal: {exam}", { exam: exam.title })
+          : t("Quiz me: {topic}", { topic: asked.topic.title })
+      }
+      onClose={onClose}
+    >
       <div className="quiz mt-3 text-[13px]">
         {(stage.kind === "looking" || stage.kind === "writing") && (
           <>
@@ -243,27 +340,64 @@ export function QuizDialog({
         )}
 
         {stage.kind === "picking" &&
-          (candidates.length === 0 ? (
-            <NothingToRead
-              course={asked.course}
-              lecture={lecture}
-              onAddReadings={onAddReadings}
-              onWrite={() => write([])}
-              onClose={onClose}
-            />
+          (style === "exam" && exam ? (
+            <>
+              {options}
+              <ExamMaterial
+                course={asked.course}
+                topics={examList}
+                onStart={() => start([])}
+                onClose={onClose}
+              />
+            </>
+          ) : candidates.length === 0 ? (
+            <>
+              {options}
+              <NothingToRead
+                course={asked.course}
+                lecture={lecture}
+                label={startLabel}
+                onAddReadings={onAddReadings}
+                onWrite={() => start([])}
+                onClose={onClose}
+              />
+            </>
           ) : (
-            <Pick
-              candidates={candidates}
-              states={stage.states}
-              picked={stage.picked}
-              topic={asked.topic}
-              onPick={(picked) => setStage({ ...stage, picked })}
-              onWrite={() =>
-                write(candidates.filter((one) => stage.picked.includes(one.key)))
-              }
-              onClose={onClose}
-            />
+            <>
+              {options}
+              <Pick
+                candidates={candidates}
+                states={stage.states}
+                picked={stage.picked}
+                topic={asked.topic}
+                label={startLabel}
+                onPick={(picked) => setStage({ ...stage, picked })}
+                onWrite={() =>
+                  start(candidates.filter((one) => stage.picked.includes(one.key)))
+                }
+                onClose={onClose}
+              />
+            </>
           ))}
+
+        {stage.kind === "master" && server && (
+          <QuizMaster
+            key={stage.run.n}
+            server={server}
+            style={stage.run.style}
+            topics={stage.run.topics}
+            parts={stage.run.parts}
+            sources={stage.run.sources}
+            kinds={kinds}
+            subject={asked.course.subject ?? null}
+            degree={degree}
+            markedWork={markedWork(asked.course)}
+            today={today}
+            onSave={onSave}
+            onAgain={(topic, picked) => practice(topic, picked, stage.run.n + 1)}
+            onClose={onClose}
+          />
+        )}
 
         {stage.kind === "failed" && (
           <>
@@ -339,7 +473,7 @@ export function QuizDialog({
           <Result
             quiz={stage.quiz}
             answers={stage.answers}
-            topic={topic}
+            topic={asked.topic}
             onClose={onClose}
           />
         )}
@@ -354,6 +488,7 @@ function Pick({
   states,
   picked,
   topic,
+  label,
   onPick,
   onWrite,
   onClose,
@@ -362,6 +497,8 @@ function Pick({
   states: Map<string, OutlineQuizSourceState>;
   picked: string[];
   topic: Topic;
+  /** The button that starts the quiz. */
+  label: string;
   onPick: (picked: string[]) => void;
   onWrite: () => void;
   onClose: () => void;
@@ -370,7 +507,8 @@ function Pick({
   const full = picked.length >= MOST_PICKED;
   return (
     <div>
-      <p className="text-muted-foreground">
+      <p className="mt-4 font-medium">{t("Quiz me from")}</p>
+      <p className="mt-0.5 text-muted-foreground">
         {ready.length > 0
           ? t("Questions come from what you pick. We picked what fits this topic.")
           : t(
@@ -427,9 +565,7 @@ function Pick({
           {t("Cancel")}
         </button>
         <button type="button" className={PRIMARY_BUTTON} onClick={onWrite}>
-          {picked.length > 0
-            ? t("Write {count} questions", { count: QUIZ_LENGTH })
-            : t("Write {count} questions anyway", { count: QUIZ_LENGTH })}
+          {picked.length > 0 ? label : t("{start} anyway", { start: label })}
         </button>
       </div>
     </div>
@@ -440,19 +576,22 @@ function Pick({
 function NothingToRead({
   course,
   lecture,
+  label,
   onAddReadings,
   onWrite,
   onClose,
 }: {
   course: Course;
   lecture: TrackerItem | null;
+  /** The button that starts the quiz. */
+  label: string;
   onAddReadings?: () => void;
   onWrite: () => void;
   onClose: () => void;
 }) {
   return (
     <div>
-      <div className="rounded-lg bg-muted px-4 py-3">
+      <div className="mt-4 rounded-lg bg-muted px-4 py-3">
         <p className="font-medium">{t("No notes or readings for this topic yet")}</p>
         <p className="mt-1 text-muted-foreground">
           {lecture
@@ -485,20 +624,188 @@ function NothingToRead({
           {t("Cancel")}
         </button>
         <button type="button" className={PRIMARY_BUTTON} onClick={onWrite}>
-          {t("Write {count} questions anyway", { count: QUIZ_LENGTH })}
+          {t("{start} anyway", { start: label })}
         </button>
       </div>
     </div>
   );
 }
 
-/** Opens where a question comes from: the notes page in Cursive, or the reading in Binder. */
-function useOpenSource() {
-  const documents = useDocumentSource();
-  return (source: QuizCandidate) => {
-    if (source.kind === "reading") openInBinder(source.binder);
-    else documents?.openPage(source.source.project, source.source.path ?? "");
-  };
+/** How to be quizzed, and on which kinds of question. */
+function StartOptions({
+  style,
+  onStyle,
+  kinds,
+  onKinds,
+  exam,
+  examTopics,
+}: {
+  style: QuizStyle;
+  onStyle: (style: QuizStyle) => void;
+  kinds: QuizKind[];
+  onKinds: (kinds: QuizKind[]) => void;
+  exam: Deadline | null;
+  examTopics: number;
+}) {
+  const styles: Array<{
+    style: QuizStyle;
+    icon: typeof Target;
+    title: string;
+    text: string;
+    off?: boolean;
+  }> = [
+    {
+      style: "practice",
+      icon: Target,
+      title: t("Practice"),
+      text: t(
+        "About {count} questions that get harder as you go, with a hint and a second try.",
+        { count: PRACTICE_LENGTH },
+      ),
+    },
+    {
+      style: "exam",
+      icon: Timer,
+      title: t("Exam rehearsal"),
+      text: exam
+        ? tn(
+            examTopics,
+            "{exam}: this topic, {minutes} minutes, no hints, marks at the end.",
+            "{exam}: its {count} topics mixed, {minutes} minutes, no hints, marks at the end.",
+            { exam: exam.title, minutes: EXAM_MINUTES },
+          )
+        : t("No exam covers this topic yet. Add one under Deadlines."),
+      off: !exam,
+    },
+    {
+      style: "quick",
+      icon: Zap,
+      title: t("Quick check"),
+      text: t("{count} multiple-choice questions, quick to answer.", {
+        count: QUIZ_LENGTH,
+      }),
+    },
+  ];
+  return (
+    <div>
+      <p className="font-medium">{t("How do you want to practice?")}</p>
+      <div role="radiogroup" className="mt-2 grid grid-cols-3 gap-2 max-sm:grid-cols-1">
+        {styles.map((one) => {
+          const Icon = one.icon;
+          const on = style === one.style;
+          return (
+            <button
+              key={one.style}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              disabled={one.off}
+              onClick={() => onStyle(one.style)}
+              className={cn(
+                "rounded-lg border px-3 py-2 text-left disabled:opacity-60",
+                on
+                  ? "border-[var(--tint)] bg-[var(--tint-soft)] ring-1 ring-[var(--tint)]"
+                  : "hover:bg-muted/50",
+              )}
+            >
+              <span className="flex items-center gap-1.5 font-medium">
+                <Icon className="size-3.5" aria-hidden />
+                {one.title}
+              </span>
+              <span className="mt-0.5 block text-xs leading-snug text-muted-foreground">
+                {one.text}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      {style !== "quick" && (
+        <>
+          <p className="mt-4 font-medium">{t("Kinds of question")}</p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {KIND_ORDER.map((kind) => {
+              const { label, icon: Icon } = KINDS[kind];
+              const on = kinds.includes(kind);
+              return (
+                <button
+                  key={kind}
+                  type="button"
+                  aria-pressed={on}
+                  // At least one kind stays on.
+                  disabled={on && kinds.length === 1}
+                  onClick={() =>
+                    onKinds(on ? kinds.filter((one) => one !== kind) : [...kinds, kind])
+                  }
+                  className={cn(
+                    "inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium",
+                    on
+                      ? "border-[var(--tint-edge)] bg-[var(--tint-soft)] text-[var(--tint-foreground)]"
+                      : "text-muted-foreground hover:bg-muted",
+                  )}
+                >
+                  <Icon className="size-3.5" aria-hidden />
+                  {t(label)}
+                </button>
+              );
+            })}
+          </div>
+          <p className="mt-1.5 text-xs text-muted-foreground">
+            {t(
+              "Quiz me picks what fits the topic. Turn off what you can't answer right now, such as sketches without a pen or mouse.",
+            )}
+          </p>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** What an exam rehearsal reads: our pick of notes and readings for each of its topics. */
+function ExamMaterial({
+  course,
+  topics,
+  onStart,
+  onClose,
+}: {
+  course: Course;
+  topics: Topic[];
+  onStart: () => void;
+  onClose: () => void;
+}) {
+  const { sources } = examMaterial(course, topics);
+  return (
+    <div>
+      <p className="mt-4 font-medium">{t("Quiz me from")}</p>
+      <p className="mt-0.5 text-muted-foreground">
+        {t("Your notes and readings for each topic, as we picked them.")}
+      </p>
+      <ul className="mt-3 divide-y rounded-lg border">
+        {topics.map((topic, n) => (
+          <li key={topic.id} className="flex items-center gap-3 px-3 py-2">
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-medium">{topic.title}</span>
+              <span className="block truncate text-xs text-muted-foreground">
+                {sources[n].length > 0
+                  ? sources[n].map((one) => one.title).join(" · ")
+                  : t("No notes or readings: from what it covers")}
+              </span>
+            </span>
+            <span className="flex-none text-xs text-muted-foreground">
+              {ratingLabel(confidenceOf(topic).rating)}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-4 flex justify-end gap-2">
+        <button type="button" className={BUTTON} onClick={onClose}>
+          {t("Cancel")}
+        </button>
+        <button type="button" className={PRIMARY_BUTTON} onClick={onStart}>
+          {t("Start the rehearsal")}
+        </button>
+      </div>
+    </div>
+  );
 }
 
 function Question({

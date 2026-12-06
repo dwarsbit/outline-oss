@@ -1304,6 +1304,7 @@ export default function App({
                     <QuizDialog
                       course={course}
                       topic={found}
+                      degree={name}
                       today={today}
                       server={quiz}
                       onPlans={onPlans}
@@ -1313,7 +1314,14 @@ export default function App({
                           : undefined
                       }
                       onClose={() => setDialog(null)}
-                      onSave={addCheck}
+                      onSave={(checks) =>
+                        checks.forEach(({ topic, check }) =>
+                          degree.changeTopic(course.path, topic, (current) => ({
+                            ...current,
+                            checks: [...current.checks, check],
+                          })),
+                        )
+                      }
                     />
                   );
                 })()}
@@ -1330,10 +1338,16 @@ export default function App({
                   }
                   periods={year.periods.map((one) => one.name)}
                   onClose={() => setDialog(null)}
-                  onSave={(title, color, periods) => {
+                  onSave={(title, color, periods, subject) => {
                     if (editingCourse)
-                      degree.editCourse(editingCourse.path, title, color, periods);
-                    else degree.addCourse(year.folder, title, color, periods);
+                      degree.editCourse(
+                        editingCourse.path,
+                        title,
+                        color,
+                        periods,
+                        subject,
+                      );
+                    else degree.addCourse(year.folder, title, color, periods, subject);
                     setDialog(null);
                   }}
                   extra={

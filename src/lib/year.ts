@@ -1,4 +1,5 @@
 import { readPage, writePage } from "@scholarkit/editor/lib/page-file";
+import { quizSubjects, type QuizSubject } from "@scholarkit/contracts";
 
 /**
  * A degree as files, as docs/format.md specifies: `degree.md`, and a folder
@@ -397,6 +398,8 @@ export interface Course {
   notes?: string | null;
   /** The learning platform's name for it, as its calendar labels its events; empty for none. */
   platform?: string;
+  /** How Quiz me asks its questions: a subject pack; null or absent picks it from the names. */
+  subject?: QuizSubject | null;
   deadlines: Deadline[];
   /** Its readings, exercises and lectures, as the file has them. */
   items: TrackerItem[];
@@ -1034,6 +1037,7 @@ export function readCourse(path: string, source: string): Course {
   let credits: number | null = null;
   let notes: string | null = null;
   let platform = "";
+  let subject: QuizSubject | null = null;
   const properties: string[] = [];
   const known = (key: string, line: string) =>
     new RegExp(`^${key}:[ \\t]*["']?(.*?)["']?[ \\t]*$`, "i").exec(line)?.[1];
@@ -1046,6 +1050,7 @@ export function readCourse(path: string, source: string): Course {
     const worth = known("credits", line);
     const notesAt = known("notes", line);
     const platformAt = /^platform:[ \t]*(.*?)[ \t]*$/i.exec(line)?.[1];
+    const subjectAt = known("subject", line)?.trim().toLowerCase();
     if (grading !== undefined && readScale(grading)) scale = readScale(grading);
     else if (passing !== undefined && passing.trim()) pass = passing.trim();
     else if (aim !== undefined && aim.trim()) goal = aim.trim();
@@ -1055,6 +1060,11 @@ export function readCourse(path: string, source: string): Course {
       notes = readNotesProject(notesAt);
     else if (platformAt !== undefined && unquote(platformAt))
       platform = unquote(platformAt);
+    else if (
+      subjectAt !== undefined &&
+      (quizSubjects as readonly string[]).includes(subjectAt)
+    )
+      subject = subjectAt as QuizSubject;
     else if (found) {
       if ((COLORS as readonly string[]).includes(found[1].toLowerCase()))
         color = found[1].toLowerCase() as CourseColor;
@@ -1116,6 +1126,7 @@ export function readCourse(path: string, source: string): Course {
     credits,
     notes,
     platform,
+    subject,
     deadlines: withIds(deadlines),
     items: withIds(items),
     properties: properties.join("\n"),
@@ -1180,6 +1191,7 @@ export function writeCourse(course: Course): string {
     ...(course.platform?.trim()
       ? [`platform: ${JSON.stringify(course.platform.trim())}`]
       : []),
+    ...(course.subject ? [`subject: ${course.subject}`] : []),
     ...(course.properties ? [course.properties] : []),
   ];
   // Deadlines always has its section; Tracker once it has something, right after Deadlines.

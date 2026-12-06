@@ -11,6 +11,12 @@ import type {
   OutlineQuizSourcesRequest,
   OutlineQuizSourcesResponse,
   OutlineQuizTopic,
+  QuizMasterAnswerRequest,
+  QuizMasterAnswerResponse,
+  QuizMasterAskRequest,
+  QuizMasterAskResponse,
+  QuizMasterPlanRequest,
+  QuizMasterPlanResponse,
   QuizNoText,
 } from "@scholarkit/contracts";
 import { lectureOf } from "./audit";
@@ -112,6 +118,9 @@ export function quizCheck(
 export interface QuizServer {
   quizSources(request: OutlineQuizSourcesRequest): Promise<OutlineQuizSourcesResponse>;
   quiz(request: OutlineQuizRequest): Promise<OutlineQuizResponse>;
+  quizMasterPlan(request: QuizMasterPlanRequest): Promise<QuizMasterPlanResponse>;
+  quizMasterAnswer(request: QuizMasterAnswerRequest): Promise<QuizMasterAnswerResponse>;
+  quizMasterAsk(request: QuizMasterAskRequest): Promise<QuizMasterAskResponse>;
 }
 
 /** The most sources the server looks at, and the most a quiz reads. */
@@ -299,6 +308,12 @@ export function quizProblem(error: unknown): string {
       return t("The assistant's quiz couldn't be read. Try again.");
     case "offline":
       return t("The server can't be reached. Check your connection.");
+    case "quiz_expired":
+      return t("This quiz has run out of time. Start a new one.");
+    case "quiz_broken":
+      return t("This quiz can't be read any more. Start a new one.");
+    case "asks_used_up":
+      return t("That's all the questions about this one. Go on to the next.");
     case "assistant_off":
     case "model_unavailable":
       return t("The assistant isn't available right now. Try again later.");

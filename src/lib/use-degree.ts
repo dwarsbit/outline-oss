@@ -1,3 +1,4 @@
+import type { QuizSubject } from "@scholarkit/contracts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { messageOf } from "@scholarkit/editor/components/Dialog";
 import type { DegreeStore } from "./store";
@@ -142,9 +143,10 @@ export function useDegree(store: DegreeStore) {
       title: string,
       color: CourseColor,
       periods: CoursePeriods | null,
+      subject: QuizSubject | null = null,
     ): string => {
       const path = coursePathFor(folder, title, Object.keys(latest.current));
-      writeCourseFile(newCourse(path, title.trim(), color, periods));
+      writeCourseFile({ ...newCourse(path, title.trim(), color, periods), subject });
       return path;
     },
 
@@ -153,12 +155,14 @@ export function useDegree(store: DegreeStore) {
       title: string,
       color: CourseColor,
       periods: CoursePeriods | null,
+      subject: QuizSubject | null,
     ) =>
       changeCourse(path, (course) => ({
         ...course,
         title: title.trim(),
         color,
         periods,
+        subject,
       })),
 
     /** Sets how a course is graded: its scale, pass mark, goal and credits. */

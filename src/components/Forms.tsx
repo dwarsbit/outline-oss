@@ -4,7 +4,9 @@ import { BUTTON, Dialog, PRIMARY_BUTTON } from "@scholarkit/editor/components/Di
 import { Select } from "@scholarkit/editor/components/Select";
 import { cn } from "@scholarkit/editor/lib/cn";
 import { t } from "@scholarkit/i18n";
+import type { QuizSubject } from "@scholarkit/contracts";
 import { colorLabel, courseColor } from "@/lib/labels";
+import { SUBJECTS, SUBJECT_LABELS } from "@/lib/quiz-master";
 import {
   COLORS,
   isDay,
@@ -129,10 +131,20 @@ export function CourseDialog({
 }: {
   title: string;
   label: string;
-  initial: { title: string; color: CourseColor; periods: CoursePeriods | null };
+  initial: {
+    title: string;
+    color: CourseColor;
+    periods: CoursePeriods | null;
+    subject?: QuizSubject | null;
+  };
   /** The year's periods, by name: the course runs over some of them, or all year. */
   periods: string[];
-  onSave: (title: string, color: CourseColor, periods: CoursePeriods | null) => void;
+  onSave: (
+    title: string,
+    color: CourseColor,
+    periods: CoursePeriods | null,
+    subject: QuizSubject | null,
+  ) => void;
   onClose: () => void;
   /** At the foot, on the left: Delete for a course that exists. */
   extra?: ReactNode;
@@ -143,6 +155,7 @@ export function CourseDialog({
     name !== undefined && periods.includes(name) ? name : ALL_YEAR;
   const [from, setFrom] = useState(known(initial.periods?.from));
   const [to, setTo] = useState(known(initial.periods?.to));
+  const [subject, setSubject] = useState(initial.subject ?? null);
   const [problem, setProblem] = useState<string | null>(null);
   const options = [
     { value: ALL_YEAR, label: t("All year") },
@@ -155,10 +168,10 @@ export function CourseDialog({
         onSubmit={(event) => {
           event.preventDefault();
           if (!name.trim()) return setProblem(t("Give the course a name."));
-          if (from === ALL_YEAR) return onSave(name.trim(), color, null);
+          if (from === ALL_YEAR) return onSave(name.trim(), color, null, subject);
           const last =
             to === ALL_YEAR || periods.indexOf(to) < periods.indexOf(from) ? from : to;
-          onSave(name.trim(), color, { from, to: last });
+          onSave(name.trim(), color, { from, to: last }, subject);
         }}
       >
         <Field label={t("Name")}>
@@ -211,6 +224,18 @@ export function CourseDialog({
             )}
           </div>
         )}
+        <Field label={t("Subject, for Quiz me")}>
+          <Select
+            value={subject ?? ""}
+            onChange={(next) => setSubject(next ? (next as QuizSubject) : null)}
+            aria-label={t("Subject, for Quiz me")}
+            className="w-full"
+            options={[
+              { value: "", label: t("From the course's name") },
+              ...SUBJECTS.map((one) => ({ value: one, label: t(SUBJECT_LABELS[one]) })),
+            ]}
+          />
+        </Field>
         <DialogButtons label={label} onCancel={onClose} problem={problem}>
           {extra}
         </DialogButtons>
