@@ -878,7 +878,7 @@ function Exam({
             disabled={marking}
             onClick={() => setAt(at - 1)}
           >
-            {t("Back")}
+            {t("Previous question")}
           </button>
         )}
         {at < questions.length - 1 && (

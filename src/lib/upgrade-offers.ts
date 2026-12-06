@@ -7,7 +7,7 @@ export const quizOffer = (): UpgradeOffer => ({
   plan: "plus",
   feature: t("Quiz me"),
   sentence: t(
-    "Quiz me writes questions on a topic from your lecture notes and readings, and shows where each answer comes from.",
+    "Quiz me asks you about a topic from your lecture notes and readings, in practice or an exam rehearsal, and shows the passage each mark rests on.",
   ),
   highlight: t("Quiz me in Outline, from your notes and readings"),
   replaces: "outline",

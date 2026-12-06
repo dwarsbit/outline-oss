@@ -292,6 +292,10 @@ export function QuizDialog({
       : style === "exam"
         ? t("Start the rehearsal")
         : t("Start");
+  const anywayLabel =
+    style === "quick"
+      ? t("Write {count} questions anyway", { count: QUIZ_LENGTH })
+      : t("Start anyway");
   const options = (
     <StartOptions
       style={style}
@@ -356,7 +360,7 @@ export function QuizDialog({
               <NothingToRead
                 course={asked.course}
                 lecture={lecture}
-                label={startLabel}
+                anyway={anywayLabel}
                 onAddReadings={onAddReadings}
                 onWrite={() => start([])}
                 onClose={onClose}
@@ -371,6 +375,7 @@ export function QuizDialog({
                 picked={stage.picked}
                 topic={asked.topic}
                 label={startLabel}
+                anyway={anywayLabel}
                 onPick={(picked) => setStage({ ...stage, picked })}
                 onWrite={() =>
                   start(candidates.filter((one) => stage.picked.includes(one.key)))
@@ -489,6 +494,7 @@ function Pick({
   picked,
   topic,
   label,
+  anyway,
   onPick,
   onWrite,
   onClose,
@@ -497,8 +503,9 @@ function Pick({
   states: Map<string, OutlineQuizSourceState>;
   picked: string[];
   topic: Topic;
-  /** The button that starts the quiz. */
+  /** The button that starts the quiz, and the same with nothing picked. */
   label: string;
+  anyway: string;
   onPick: (picked: string[]) => void;
   onWrite: () => void;
   onClose: () => void;
@@ -565,7 +572,7 @@ function Pick({
           {t("Cancel")}
         </button>
         <button type="button" className={PRIMARY_BUTTON} onClick={onWrite}>
-          {picked.length > 0 ? label : t("{start} anyway", { start: label })}
+          {picked.length > 0 ? label : anyway}
         </button>
       </div>
     </div>
@@ -576,15 +583,15 @@ function Pick({
 function NothingToRead({
   course,
   lecture,
-  label,
+  anyway,
   onAddReadings,
   onWrite,
   onClose,
 }: {
   course: Course;
   lecture: TrackerItem | null;
-  /** The button that starts the quiz. */
-  label: string;
+  /** The button that starts the quiz with nothing to read. */
+  anyway: string;
   onAddReadings?: () => void;
   onWrite: () => void;
   onClose: () => void;
@@ -624,7 +631,7 @@ function NothingToRead({
           {t("Cancel")}
         </button>
         <button type="button" className={PRIMARY_BUTTON} onClick={onWrite}>
-          {t("{start} anyway", { start: label })}
+          {anyway}
         </button>
       </div>
     </div>

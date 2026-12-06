@@ -35,10 +35,12 @@ warns you about busy weeks.
 **Tracker** keeps the readings, exercises and lectures of each week, and
 **Audit** shows the topics of each course with how sure you are of each
 one, from your scores and how you rate yourself, so you know what to
-review before an exam. With Plus or Pro, **Quiz me** has the assistant
-write a few questions on a topic from your lecture notes and readings, with
-the passage each answer comes from, or draft the plan of steps towards a
-deadline. A reading can be an item in
+review before an exam. With Plus or Pro, **Quiz me** asks you about a
+topic from your lecture notes and readings: practice that gets harder as you
+go, an exam rehearsal against the clock, or a quick check. Questions can ask
+for an equation, a sketch, a number, labels on a diagram or a short answer,
+and each mark shows the passage it rests on. With Plus or Pro, the assistant
+also drafts the plan of steps towards a deadline. A reading can be an item in
 [Binder](https://github.com/dwarsbit/binder-oss), and the tracker shows how
 far you are with it there, both ways.
 
