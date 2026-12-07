@@ -7,15 +7,26 @@ mod notify;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_notification::init());
+
+    // The desktop app keeps its window's size and place, and updates itself. The phone app is
+    // updated by the store, and sign-in comes back to it through its own link.
+    #[cfg(desktop)]
+    let builder = builder
         .plugin(tauri_plugin_window_state::Builder::default().build())
         .plugin(tauri_plugin_updater::Builder::new().build())
-        .plugin(tauri_plugin_process::init())
-        .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_process::init());
+    #[cfg(mobile)]
+    let builder = builder.plugin(tauri_plugin_deep_link::init());
+
+    builder
         .setup(|app| {
             crash::install(app.handle());
+            #[cfg(mobile)]
+            account::mobile::install(app.handle());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -37,6 +48,8 @@ pub fn run() {
             account::server_request,
             links::open_in_browser,
             notify::notify,
+            notify::notify_at,
+            notify::notify_cancel_all,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Outline");

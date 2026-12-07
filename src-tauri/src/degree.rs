@@ -132,7 +132,11 @@ pub fn remove(degree_dir: &str, path: &str, removal: Removal) -> Result<(), Stri
     }
     match removal {
         Removal::Trash => {
-            trash::delete(&target).map_err(|e| format!("can't move {path} to the trash: {e}"))?
+            #[cfg(desktop)]
+            trash::delete(&target).map_err(|e| format!("can't move {path} to the trash: {e}"))?;
+            // A phone has no trash, and keeps no degree in a folder.
+            #[cfg(mobile)]
+            fs::remove_file(&target).map_err(|e| e.to_string())?;
         }
         #[cfg(test)]
         Removal::Delete => fs::remove_file(&target).map_err(|e| e.to_string())?,

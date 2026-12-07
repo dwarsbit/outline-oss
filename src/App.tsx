@@ -73,7 +73,7 @@ import { useBinderWriter } from "@/lib/binder-writes";
 import type { FeedControl, WeekEmailControl } from "@/lib/server";
 import { useDegree, type OpenDegree } from "@/lib/use-degree";
 import { usePlatformSync, type CalendarFetcher } from "@/lib/use-platform";
-import { useReminders, type Notifier } from "@/lib/use-reminders";
+import { useReminders, type Notifier, type Scheduler } from "@/lib/use-reminders";
 import { markSeen, platformName } from "@/lib/platform";
 import { PlacementDialog, PlatformBanner, PlatformName } from "@/components/Platform";
 import {
@@ -166,6 +166,7 @@ export default function App({
   feed,
   week,
   notify,
+  schedule,
   memory,
   onPlans,
   today: fixedToday,
@@ -196,6 +197,8 @@ export default function App({
   week?: WeekEmailControl;
   /** Shows a reminder: the desktop app's notifications. None in the browser. */
   notify?: Notifier;
+  /** Sets the coming reminders with the system: the phone app's, so they come while it is closed. */
+  schedule?: Scheduler;
   /** The assistant's memory, which Quiz me reads: with the account. None in the demo. */
   memory?: OutlineMemory;
   /** Opens the plans of the account, where Free meets a Plus feature. None in the demo. */
@@ -208,7 +211,7 @@ export default function App({
   const degree = useDegree(store);
   const today = fixedToday ?? dayOf(new Date());
   const platform = usePlatformSync(degree, calendar, fixedToday);
-  const reminders = useReminders(degree.allCourses, notify);
+  const reminders = useReminders(degree.allCourses, notify, schedule);
   // Asked once a session: Later leaves the events out until Outline opens again.
   const [placeLater, setPlaceLater] = useState(false);
   const [view, setView] = useState<View>("today");

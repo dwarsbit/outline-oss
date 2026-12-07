@@ -219,6 +219,7 @@ pub fn degrees_opened(app: tauri::AppHandle, dir: String) -> Result<Recent, Stri
 
 /// Asks for a folder in the system's dialog and opens it as a degree,
 /// which puts it on the list. None when the reader closed the dialog.
+#[cfg(desktop)]
 #[tauri::command]
 pub async fn degrees_pick(app: tauri::AppHandle) -> Result<Option<Recent>, String> {
     use tauri_plugin_dialog::DialogExt;
@@ -237,6 +238,13 @@ pub async fn degrees_pick(app: tauri::AppHandle) -> Result<Option<Recent>, Strin
     };
     let dir = picked.into_path().map_err(|e| e.to_string())?;
     opened(&recent_file(&app)?, &dir.to_string_lossy()).map(Some)
+}
+
+/// The phone app keeps its degrees in the account, never in a folder.
+#[cfg(mobile)]
+#[tauri::command]
+pub async fn degrees_pick(_app: tauri::AppHandle) -> Result<Option<Recent>, String> {
+    Err("A phone keeps degrees in your account, not in a folder.".into())
 }
 
 /// Renames a degree's folder. Its place in the list moves with it.
@@ -270,7 +278,10 @@ pub fn degrees_trash(app: tauri::AppHandle, dir: String) -> Result<(), String> {
         return Err("that degree is not on the list".into());
     }
     if Path::new(&dir).exists() {
+        #[cfg(desktop)]
         trash::delete(&dir).map_err(|e| format!("can't move the degree to the trash: {e}"))?;
+        #[cfg(mobile)]
+        std::fs::remove_dir_all(&dir).map_err(|e| e.to_string())?;
     }
     recent.retain(|entry| entry.path != dir);
     write_recent(&file, &recent)
