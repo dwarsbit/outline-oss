@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.1 (unreleased)
+## 0.3.1 (2026-12-07)
 
 - The macOS and Windows apps build again. Outline 0.3.0 was never published because those builds failed, so 0.3.1 brings everything listed under 0.3.0.
 
