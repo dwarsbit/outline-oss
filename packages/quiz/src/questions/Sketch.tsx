@@ -21,7 +21,7 @@ import {
 } from "react";
 import { useDiagram } from "../Diagram";
 import { Axes, GraphMarks } from "../Graph";
-import type { Box } from "../graph";
+import type { Box } from "../plot";
 import {
   arrowHead,
   BOARD,

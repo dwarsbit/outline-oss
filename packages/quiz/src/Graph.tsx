@@ -10,7 +10,7 @@ import {
   tickLabel,
   type Box,
   type Curve,
-} from "./graph";
+} from "./plot";
 
 /** The curves of a graph, once Compute Engine has read them. */
 function useCurves(latexes: string[]): Array<Curve | null> | null {

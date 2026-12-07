@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1 (unreleased)
+
+- The macOS and Windows apps build again. Outline 0.3.0 was never published because those builds failed, so 0.3.1 brings everything listed under 0.3.0.
+
 ## 0.3.0 (2026-12-07)
 
 - **Contact support**: ask a question, report a problem or share an idea from inside Outline. Click the question mark next to **Settings**, or the account menu, and choose **Contact support…**. The message says which version and system you use unless you turn that off, and we reply by email, usually within two working days. You don't need to be signed in. The question mark also opens **Outline on scholarkit.app**.

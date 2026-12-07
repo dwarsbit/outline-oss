@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { answerOf, emptyDraft, parseNumber } from "./answers";
-import { curvePath, curvesOf, rightSide, tickLabel, ticks } from "./graph";
+import { curvePath, curvesOf, rightSide, tickLabel, ticks } from "./plot";
 import { empty, place } from "./questions/Placer";
 import { hitStroke, penPath, type Stroke } from "./sketch";
 import { splitMath } from "./Tex";
