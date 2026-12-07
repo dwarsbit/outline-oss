@@ -3,7 +3,12 @@ import { FolderOpen } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import App from "@/App";
 import { AccountDialog } from "@/components/AccountDialog";
-import { UpgradeProvider } from "@scholarkit/account-menu";
+import {
+  SupportProvider,
+  systemDetails,
+  UpgradeProvider,
+} from "@scholarkit/account-menu";
+import { contactSupportSignedOut } from "@scholarkit/editor/lib/account";
 import { AccountMenu } from "@/components/AccountMenu";
 import { START_LINK, StartSection } from "@scholarkit/editor/components/StartPage";
 import {
@@ -323,41 +328,54 @@ export function Desktop() {
       openLink={openExternal}
       plan={account?.plan}
     >
-      {!started ? null : degree ? (
-        <OpenDegree
-          key={degree.path}
-          dir={degree.path}
-          name={degree.name}
-          onHome={() => {
-            remember(null);
-            setDegree(null);
-          }}
-          account={header}
-          accountSettings={signedIn === null ? undefined : accountMenu("settings")}
-          memory={account ? outlineMemory : undefined}
-        />
-      ) : (
-        <DegreePicker
-          account={header}
-          onOpen={(opened) => {
-            remember(opened.path);
-            setDegree(opened);
-          }}
-        />
-      )}
-      {signingIn && (
-        <AccountDialog
-          onSignIn={async (create) => {
-            await signIn(create);
-            setSigningIn(false);
-          }}
-          onCancelSignIn={() => void invoke("account_cancel_sign_in")}
-          onClose={() => {
-            void invoke("account_cancel_sign_in");
-            setSigningIn(false);
-          }}
-        />
-      )}
+      <SupportProvider
+        app="outline"
+        account={account}
+        plan={account?.plan}
+        details={systemDetails(__APP_VERSION__, "desktop")}
+        send={async (message) =>
+          account
+            ? server.contactSupport(message)
+            : contactSupportSignedOut(await invoke<string>("account_server"), message)
+        }
+        openLink={openExternal}
+      >
+        {!started ? null : degree ? (
+          <OpenDegree
+            key={degree.path}
+            dir={degree.path}
+            name={degree.name}
+            onHome={() => {
+              remember(null);
+              setDegree(null);
+            }}
+            account={header}
+            accountSettings={signedIn === null ? undefined : accountMenu("settings")}
+            memory={account ? outlineMemory : undefined}
+          />
+        ) : (
+          <DegreePicker
+            account={header}
+            onOpen={(opened) => {
+              remember(opened.path);
+              setDegree(opened);
+            }}
+          />
+        )}
+        {signingIn && (
+          <AccountDialog
+            onSignIn={async (create) => {
+              await signIn(create);
+              setSigningIn(false);
+            }}
+            onCancelSignIn={() => void invoke("account_cancel_sign_in")}
+            onClose={() => {
+              void invoke("account_cancel_sign_in");
+              setSigningIn(false);
+            }}
+          />
+        )}
+      </SupportProvider>
     </UpgradeProvider>
   );
 }

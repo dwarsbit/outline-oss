@@ -23,6 +23,7 @@ import {
   PRIMARY_BUTTON,
 } from "@scholarkit/editor/components/Dialog";
 import { Select } from "@scholarkit/editor/components/Select";
+import { HelpMenu } from "@scholarkit/account-menu";
 import { cn } from "@scholarkit/editor/lib/cn";
 import { dragWindow } from "@scholarkit/editor/lib/platform";
 import { formatNumber, t, tn } from "@scholarkit/i18n";
@@ -936,14 +937,24 @@ export default function App({
                       }}
                     />
                   )}
-                  <NavRow
-                    icon={<Settings className={ICON} aria-hidden />}
-                    label={t("Settings")}
-                    onClick={() => {
-                      setNavOpen(false);
-                      setDialog({ kind: "settings" });
-                    }}
-                  />
+                  <div className="flex items-center gap-1">
+                    <div className="min-w-0 flex-1">
+                      <NavRow
+                        icon={<Settings className={ICON} aria-hidden />}
+                        label={t("Settings")}
+                        onClick={() => {
+                          setNavOpen(false);
+                          setDialog({ kind: "settings" });
+                        }}
+                      />
+                    </div>
+                    <HelpMenu
+                      guide={{
+                        label: t("Outline on scholarkit.app"),
+                        url: "https://scholarkit.app/outline",
+                      }}
+                    />
+                  </div>
                 </div>
               </aside>
               <div className="scrim" onClick={() => setNavOpen(false)} />
