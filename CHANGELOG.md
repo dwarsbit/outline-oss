@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.0 (unreleased)
+## 0.3.0 (2026-12-07)
 
 - **Contact support**: ask a question, report a problem or share an idea from inside Outline. Click the question mark next to **Settings**, or the account menu, and choose **Contact support…**. The message says which version and system you use unless you turn that off, and we reply by email, usually within two working days. You don't need to be signed in. The question mark also opens **Outline on scholarkit.app**.
 - In the browser, the Scholarkit home shows your degrees on top, apart from your projects: each with its years, where you are in the year and this week's deadlines. A year there opens Outline on that year. Without a degree, one line starts one.

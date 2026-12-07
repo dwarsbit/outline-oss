@@ -1,6 +1,6 @@
 [package]
 name = "outline"
-version = "0.2.0"
+version = "0.3.0"
 description = "Outline - plan your courses: deadlines, readings and what to review"
 authors = ["Leon"]
 edition = "2021"
