@@ -2,6 +2,7 @@ import { AccountCard, AccountMenu as Menu } from "@scholarkit/account-menu";
 import { BUTTON, HEADER_BUTTON } from "@scholarkit/editor/components/Dialog";
 import type { Account, Usage } from "@scholarkit/editor/lib/account";
 import { cn } from "@scholarkit/editor/lib/cn";
+import { RefreshCw } from "lucide-react";
 import { t } from "@scholarkit/i18n";
 
 /**
@@ -21,6 +22,7 @@ export function AccountMenu({
   external = true,
   onSignOut,
   place = "header",
+  sync,
 }: {
   /** Where it sits: the end of the header, or the Account section of the settings. */
   place?: "header" | "settings";
@@ -38,6 +40,8 @@ export function AccountMenu({
   /** Whether the account page opens in the browser, outside the app. */
   external?: boolean;
   onSignOut: () => Promise<void>;
+  /** Whether this computer's degrees sync with the account: the desktop app's. */
+  sync?: { on: boolean; set: (on: boolean) => void };
 }) {
   if (!signedIn) {
     if (place === "settings") return <SignInCard onSignIn={onSignIn} />;
@@ -51,6 +55,23 @@ export function AccountMenu({
     account: account && { ...account, photo: account.image },
     plan: account?.plan,
     loadUsage,
+    note: sync
+      ? sync.on
+        ? t(
+            "Your degrees sync with your account. They show on your phone and in the browser.",
+          )
+        : t("Syncing is off. Your degrees are only on this computer.")
+      : undefined,
+    actions:
+      sync && !sync.on
+        ? [
+            {
+              label: t("Turn on syncing"),
+              icon: <RefreshCw aria-hidden />,
+              run: async () => sync.set(true),
+            },
+          ]
+        : [],
     onManage,
     onUpgrade,
     openLink,

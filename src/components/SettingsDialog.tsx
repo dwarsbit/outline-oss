@@ -11,6 +11,7 @@ import { isDesktop } from "@scholarkit/editor/lib/platform";
 import {
   Settings,
   SettingsModal,
+  Switch,
   ThemeTiles,
   useTheme,
   type SectionDef,
@@ -49,6 +50,7 @@ export function SettingsDialog({
   reminders,
   week,
   memory,
+  sync,
 }: {
   onClose: () => void;
   /** Light, dark or the system's, kept on this device. */
@@ -65,6 +67,8 @@ export function SettingsDialog({
   week?: WeekEmailControl;
   /** The assistant's memory in Outline, which Quiz me reads: with the account. */
   memory?: OutlineMemory;
+  /** Whether the degrees on this computer sync with the account: the desktop app's, signed in. */
+  sync?: { on: boolean; set: (on: boolean) => void };
 }) {
   const [section, setSection] = useState("general");
   const mode = useTheme(theme);
@@ -204,7 +208,9 @@ export function SettingsDialog({
       hidden: !accountCard,
       label: t("Account"),
       icon: <UserRound />,
-      intro: t("Your Scholarkit account: your plan and how much of it you've used."),
+      intro: t(
+        "Your Scholarkit account: your plan, what you've used, and what Outline keeps in it.",
+      ),
       cards: [
         {
           title: t("Scholarkit account"),
@@ -219,6 +225,27 @@ export function SettingsDialog({
             },
           ],
           content: accountCard,
+        },
+        {
+          title: t("Sync"),
+          hidden: !sync,
+          rows: [
+            {
+              id: "sync",
+              label: t("Sync degrees with your account"),
+              description: t(
+                "Every degree on this computer is kept in your account too, so it shows on your phone and in the browser. Degrees made there show up here.",
+              ),
+              keywords: t("sync account phone browser cloud upload folder"),
+              control: sync ? (
+                <Switch
+                  checked={sync.on}
+                  onChange={sync.set}
+                  label={t("Sync degrees with your account")}
+                />
+              ) : null,
+            },
+          ],
         },
         {
           title: t("Memory"),

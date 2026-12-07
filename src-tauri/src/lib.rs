@@ -1,4 +1,5 @@
 mod account;
+mod account_link;
 mod crash;
 mod degree;
 mod degrees;
@@ -46,6 +47,10 @@ pub fn run() {
             account::account_cancel_sign_in,
             account::account_sign_out,
             account::server_request,
+            account_link::link_load,
+            account_link::link_save,
+            account_link::link_remove,
+            account_link::link_list,
             links::open_in_browser,
             notify::notify,
             notify::notify_at,

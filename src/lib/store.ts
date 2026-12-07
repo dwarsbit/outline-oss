@@ -25,6 +25,15 @@ export interface DegreeStore {
   saved(): boolean;
   onSaved(listener: () => void): () => void;
   close(): void;
+  /** How the degree's sync with the account stands, for a folder that syncs. */
+  syncLine?(): SyncLine;
+  onSyncLine?(listener: () => void): () => void;
+}
+
+/** "Saved and synced" and the like, in place of "Saved on this computer". */
+export interface SyncLine {
+  text: string;
+  warn?: boolean;
 }
 
 /**

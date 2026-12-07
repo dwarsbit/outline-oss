@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.0 (unreleased)
+
+- **Sync**: signed in, your degrees on this computer are kept in your Scholarkit account too, so they show on your phone and in the browser, and what you change there comes back to the folder. Each degree's status line says whether it synced. Degrees in your account that aren't on this computer yet are listed under **Your degrees**, and open in a new folder. Turn it off under **Settings**, **Account**, **Sync**: then your degrees stay only on this computer.
+
 ## 0.3.1 (2026-12-07)
 
 - The macOS and Windows apps build again. Outline 0.3.0 was never published because those builds failed, so 0.3.1 brings everything listed under 0.3.0.

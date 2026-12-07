@@ -1,4 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import {
   BookPlus,
   CalendarClock,
@@ -169,6 +176,7 @@ export default function App({
   schedule,
   memory,
   onPlans,
+  sync,
   today: fixedToday,
   year: openYear,
 }: {
@@ -203,6 +211,8 @@ export default function App({
   memory?: OutlineMemory;
   /** Opens the plans of the account, where Free meets a Plus feature. None in the demo. */
   onPlans?: () => void;
+  /** The switch for syncing this computer's degrees with the account: the desktop app's. */
+  sync?: { on: boolean; set: (on: boolean) => void };
   /** The day it is; the computer's today by default. */
   today?: Day;
   /** The folder of the year to open on, as the Scholarkit home links it; today's year otherwise. */
@@ -465,7 +475,12 @@ export default function App({
     [store],
   );
 
-  const status = saveLine(store.place, degree.save);
+  const synced = useSyncExternalStore(
+    (listener) => store.onSyncLine?.(listener) ?? (() => {}),
+    () => store.syncLine?.() ?? null,
+  );
+  const status =
+    synced && degree.save === "saved" ? synced : saveLine(store.place, degree.save);
   const switchYear = (folder: string) => {
     setChosenYear(folder);
     setChosenScope(null);
@@ -1098,6 +1113,7 @@ export default function App({
                   reminders={reminders}
                   week={week}
                   memory={memory}
+                  sync={sync}
                   onClose={() => setDialog(null)}
                 />
               )}

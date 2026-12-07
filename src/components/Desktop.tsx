@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import { FolderOpen } from "lucide-react";
+import { Cloud, FolderOpen } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import App from "@/App";
 import { AccountDialog } from "@/components/AccountDialog";
@@ -22,7 +22,14 @@ import { serverDocumentSource, setDocumentSource } from "@/lib/documents";
 import { t } from "@scholarkit/i18n";
 import { NewDegree } from "@/components/NewDegree";
 import { desktopStore } from "@/lib/store";
-import { OutlineServer, desktopTransport, type Account } from "@/lib/server";
+import { syncAll, syncedStore } from "@/lib/degree-sync";
+import { useSyncSetting } from "@scholarkit/editor/lib/sync-setting";
+import {
+  OutlineServer,
+  desktopTransport,
+  type Account,
+  type ServerProject,
+} from "@/lib/server";
 import { quizTurn } from "@/lib/quiz";
 import { memoryAt } from "@scholarkit/editor/lib/memory";
 import type { OutlineMemory } from "@/components/SettingsDialog";
@@ -93,6 +100,12 @@ interface Recent {
   openedAt: number;
 }
 
+/** A degree of the account that is on this computer (`link_list`). */
+interface Linked {
+  projectId: string;
+  dir: string;
+}
+
 /** The degree opened last, to open again when the app starts. */
 const LAST = "outline.last-degree";
 
@@ -113,6 +126,7 @@ function OpenDegree({
   account,
   accountSettings,
   memory,
+  sync,
 }: {
   dir: string;
   name: string;
@@ -120,8 +134,17 @@ function OpenDegree({
   account?: React.ReactNode;
   accountSettings?: React.ReactNode;
   memory?: OutlineMemory;
+  /** The switch for syncing with the account, while signed in. */
+  sync?: { on: boolean; set: (on: boolean) => void };
 }) {
-  const store = useMemo(() => desktopStore(dir), [dir]);
+  const syncing = sync?.on === true;
+  const store = useMemo(
+    () => (syncing ? syncedStore(dir, name, server) : desktopStore(dir)),
+    // The name only names a new project in the account: a rename doesn't open the degree anew.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [dir, syncing],
+  );
+  useEffect(() => () => store.close(), [store]);
   return (
     <App
       store={store}
@@ -137,6 +160,7 @@ function OpenDegree({
       notify={notify}
       memory={memory}
       onPlans={memory?.onPlans}
+      sync={sync}
     />
   );
 }
@@ -145,11 +169,17 @@ function OpenDegree({
 function DegreePicker({
   onOpen,
   account,
+  syncing,
 }: {
   onOpen: (recent: Recent) => void;
   account?: React.ReactNode;
+  /** Signed in with sync on: the account's degrees not on this computer show too. */
+  syncing: boolean;
 }) {
   const [recent, setRecent] = useState<Recent[] | null>(null);
+  const [inAccount, setElsewhere] = useState<ServerProject[]>([]);
+  // With sync off, the account's degrees aren't offered.
+  const elsewhere = syncing ? inAccount : [];
   const [problem, setProblem] = useState<string | null>(null);
 
   useEffect(() => {
@@ -158,6 +188,38 @@ function DegreePicker({
       () => setRecent([]),
     );
   }, []);
+
+  useEffect(() => {
+    if (!syncing) return;
+    let current = true;
+    Promise.all([server.projects(), invoke<Linked[]>("link_list")]).then(
+      ([projects, linked]) => {
+        if (!current) return;
+        const here = new Set(linked.map((link) => link.projectId));
+        setElsewhere(projects.filter((project) => !here.has(project.id)));
+      },
+      // Offline: only the degrees on this computer.
+      () => {},
+    );
+    return () => {
+      current = false;
+    };
+  }, [syncing]);
+
+  /** A degree of the account in a new folder here, which its first sync fills. */
+  const bringHere = async (project: ServerProject) => {
+    setProblem(null);
+    try {
+      const dir = await invoke<string>("degrees_create", {
+        name: project.name,
+        unique: true,
+      });
+      await invoke("link_save", { dir, projectId: project.id, state: "" });
+      await open(dir);
+    } catch (error) {
+      setProblem(typeof error === "string" ? error : String(error));
+    }
+  };
 
   const open = async (dir: string) => {
     setProblem(null);
@@ -224,6 +286,32 @@ function DegreePicker({
           </ul>
         </StartSection>
       )}
+      {elsewhere.length > 0 && (
+        <StartSection title={t("In your account, not on this computer yet")}>
+          <ul className="-mx-1 space-y-0.5">
+            {elsewhere.map((project) => (
+              <li key={project.id}>
+                <button
+                  type="button"
+                  onClick={() => void bringHere(project)}
+                  className="flex w-full min-w-0 items-baseline gap-3 rounded-md px-2.5 py-1.5 text-left hover:bg-muted"
+                >
+                  <Cloud
+                    aria-hidden
+                    className="size-3.5 flex-none self-center text-muted-foreground"
+                  />
+                  <span className="min-w-0 flex-1 truncate text-sm">
+                    {project.name}
+                  </span>
+                  <span className="flex-none text-2xs text-muted-foreground">
+                    {t("opens in a new folder")}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </StartSection>
+      )}
     </NewDegree>
   );
 }
@@ -262,6 +350,25 @@ export function Desktop() {
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [account, setAccount] = useState<Account | null>(null);
   const [signingIn, setSigningIn] = useState(false);
+  const [syncOn, setSyncOn] = useSyncSetting("outline");
+  const syncing = signedIn === true && syncOn;
+  const sync = signedIn ? { on: syncOn, set: setSyncOn } : undefined;
+
+  // Sync on, every degree on this computer comes into the account, not only the open one.
+  const openDir = degree?.path;
+  useEffect(() => {
+    if (!syncing) return;
+    let stopped = false;
+    void invoke<{ recent: Recent[] }>("degrees_list").then(
+      (list) => syncAll(list.recent, server, { skip: openDir, stopped: () => stopped }),
+      () => {},
+    );
+    return () => {
+      stopped = true;
+    };
+    // Once each time sync starts: the open degree syncs in its own window.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [syncing]);
 
   useEffect(() => {
     invoke<boolean>("account_signed_in").then(setSignedIn, () => setSignedIn(false));
@@ -318,6 +425,7 @@ export function Desktop() {
       onUpgrade={openAccountPage}
       openLink={openExternal}
       onSignOut={signOut}
+      sync={sync}
     />
   );
 
@@ -340,7 +448,7 @@ export function Desktop() {
         }
         openLink={openExternal}
       >
-        {!started ? null : degree ? (
+        {!started || signedIn === null ? null : degree ? (
           <OpenDegree
             key={degree.path}
             dir={degree.path}
@@ -352,10 +460,12 @@ export function Desktop() {
             account={header}
             accountSettings={signedIn === null ? undefined : accountMenu("settings")}
             memory={account ? outlineMemory : undefined}
+            sync={sync}
           />
         ) : (
           <DegreePicker
             account={header}
+            syncing={syncing}
             onOpen={(opened) => {
               remember(opened.path);
               setDegree(opened);
