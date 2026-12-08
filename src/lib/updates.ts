@@ -1,6 +1,6 @@
 import { isDesktop } from "@scholarkit/editor/lib/platform";
 import { desktopUpdater } from "@scholarkit/updates/tauri";
-import { isPhone } from "./phone";
+import { isPhone } from "@scholarkit/mobile/phone";
 
 /**
  * The desktop app's updater: checks for a new version and installs it. Null in the browser, and

@@ -7,14 +7,27 @@ import {
 } from "@scholarkit/editor/lib/project-doc";
 import type { Connect, Connection } from "@scholarkit/editor/lib/sync";
 import { t } from "@scholarkit/i18n";
-import type { DegreeStore } from "./store";
 
 /**
- * The phone app's degrees: the account's project document, with a copy on the phone. The degree
- * opens from the copy, without a connection, and every change lands in the copy first. While
- * the phone is online the document is kept in step with the server, which merges what the
- * phone changed offline with what changed elsewhere.
+ * A project of the account on the phone: its document (Yjs), with a copy on the phone. The
+ * project opens from the copy, without a connection, and every change lands in the copy first.
+ * While the phone is online the document is kept in step with the server, which merges what the
+ * phone changed offline with what changed elsewhere. Outline keeps its degrees this way; Cursive
+ * and Binder will keep their projects the same way.
  */
+
+/** A project's pages, as the apps' stores give them (Outline's `DegreeStore` is one). */
+export interface PageStore {
+  place: "account";
+  load(): Promise<Record<string, string>>;
+  subscribe(listener: (pages: Record<string, string>) => void): () => void;
+  writePage(path: string, source: string): Promise<void>;
+  remove(path: string): Promise<void>;
+  /** Whether every change is in the phone's copy. */
+  saved(): boolean;
+  onSaved(listener: () => void): () => void;
+  close(): void;
+}
 
 /** Where the phone keeps its copies: one document's state per degree. Tests keep them in memory. */
 export interface DocCache {
@@ -22,15 +35,15 @@ export interface DocCache {
   set(id: string, state: Uint8Array): Promise<void>;
 }
 
-/** A degree on the phone, and whether the server can be reached for it. */
-export interface OfflineStore extends DegreeStore {
+/** A project on the phone, and whether the server can be reached for it. */
+export interface OfflineStore extends PageStore {
   /** Whether the live connection to the server is up. */
   online(): boolean;
   /** Called when the connection comes up or goes down. Returns a function that stops it. */
   onOnline(listener: () => void): () => void;
 }
 
-const LOCAL = "outline";
+const LOCAL = "phone";
 const CACHE = "cache";
 
 export function offlineStore(
@@ -40,11 +53,14 @@ export function offlineStore(
   {
     retryMs = 15_000,
     saveMs = 300,
+    firstOpen = t("Connect to the internet to open this for the first time."),
   }: {
     /** How long after a failed connection it tries again. */
     retryMs?: number;
     /** How long after a change the copy is written. */
     saveMs?: number;
+    /** Why a project never opened on this phone doesn't open offline, in the app's words. */
+    firstOpen?: string;
   } = {},
 ): OfflineStore {
   const doc = new Y.Doc();
@@ -127,7 +143,7 @@ export function offlineStore(
     place: "account",
     load: async () => {
       const kept = await cache.get(id);
-      if (closed) throw new Error(t("The degree was closed."));
+      if (closed) throw new Error(t("It was closed before it opened."));
       if (typeof window !== "undefined") window.addEventListener("online", whenOnline);
       if (kept) {
         Y.applyUpdate(doc, kept, CACHE);
@@ -137,9 +153,7 @@ export function offlineStore(
         try {
           await goOnline();
         } catch {
-          throw new Error(
-            t("Connect to the internet to open this degree for the first time."),
-          );
+          throw new Error(firstOpen);
         }
         await write();
       }
@@ -179,8 +193,8 @@ export function offlineStore(
 }
 
 /** The phone's copies, in the web view's IndexedDB. */
-export function indexedDbCache(name = "outline-offline"): DocCache {
-  const STORE = "degrees";
+export function indexedDbCache(name: string, store = "projects"): DocCache {
+  const STORE = store;
   let opened: Promise<IDBDatabase> | null = null;
   const db = () =>
     (opened ??= new Promise((resolve, reject) => {

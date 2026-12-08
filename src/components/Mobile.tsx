@@ -1,11 +1,7 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import App from "@/App";
-import {
-  BUTTON,
-  PRIMARY_BUTTON,
-  messageOf,
-} from "@scholarkit/editor/components/Dialog";
+import { messageOf } from "@scholarkit/editor/components/Dialog";
 import { AppLoading } from "@scholarkit/editor/components/AppShell";
 import { StartSection } from "@scholarkit/editor/components/StartPage";
 import type { Account } from "@scholarkit/editor/lib/account";
@@ -17,7 +13,15 @@ import {
   feedControl,
   type ServerProject,
 } from "@/lib/server";
-import { indexedDbCache, offlineStore, type OfflineStore } from "@/lib/offline-store";
+import {
+  SignInScreen,
+  UpdateRequired,
+  indexedDbCache,
+  needsUpdate,
+  offlineStore,
+  replaceNotices,
+  type OfflineStore,
+} from "@scholarkit/mobile";
 import type { Scheduler } from "@/lib/use-reminders";
 import { quizTurn } from "@/lib/quiz";
 import { AccountMenu } from "./AccountMenu";
@@ -32,7 +36,8 @@ import { Mark } from "./Mark";
 
 const server = new OutlineServer(desktopTransport);
 const ask = quizTurn();
-const cache = indexedDbCache();
+// The spike's name for the phone's copies, so degrees opened then still open offline.
+const cache = indexedDbCache("outline-offline", "degrees");
 const LAST = "outline.phone.degree";
 /** The app's name, which no language translates. */
 const APP_NAME = "Outline";
@@ -49,16 +54,13 @@ const connectPhone: Connect = async (id, doc) =>
   );
 
 /** The coming reminders, handed to the system in place of those handed before. */
-const schedule: Scheduler = async (reminders) => {
-  await invoke("notify_cancel_all");
-  for (const [index, one] of reminders.entries())
-    await invoke("notify_at", {
-      id: index + 1,
-      title: one.title,
-      body: one.body,
-      at: one.at,
-    });
-};
+const schedule: Scheduler = (reminders) => replaceNotices(reminders);
+
+/** Where an older app gets its update: Outline's page, which links the stores. */
+const openStore = () =>
+  void invoke("open_in_browser", { url: "https://scholarkit.app/outline" }).catch(
+    () => {},
+  );
 
 const openAccountPage = (path: string) =>
   void invoke<string>("account_server").then((url) =>
@@ -84,65 +86,6 @@ function remember(id: string | null) {
   } catch {
     // Opens the list next time.
   }
-}
-
-/** Sign in or create an account (mock 1). */
-function SignIn({ onDone }: { onDone: (account: Account) => void }) {
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
-  const go = async (create: boolean) => {
-    setBusy(true);
-    setProblem(null);
-    try {
-      onDone(await invoke<Account>("account_sign_in", { create }).catch(fail));
-    } catch (error) {
-      setProblem(messageOf(error));
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <main className="flex min-h-dvh flex-col bg-background px-7 pt-[max(env(safe-area-inset-top),3rem)] pb-[max(env(safe-area-inset-bottom),2rem)] text-foreground">
-      <div className="flex flex-1 flex-col items-center justify-center text-center">
-        <Mark className="size-24" />
-        <h1 className="mt-4 text-3xl font-semibold tracking-tight">{APP_NAME}</h1>
-        <p className="mt-2 max-w-72 text-base text-muted-foreground">
-          {t("Deadlines, readings and what to review, for your whole degree.")}
-        </p>
-      </div>
-      {problem && (
-        <p className="mb-3 text-center text-sm text-destructive">{problem}</p>
-      )}
-      <button
-        type="button"
-        className={`${PRIMARY_BUTTON} h-12 w-full text-base`}
-        disabled={busy}
-        onClick={() => void go(false)}
-      >
-        {busy ? t("Waiting for the browser…") : t("Sign in")}
-      </button>
-      <button
-        type="button"
-        className={`${BUTTON} mt-2.5 h-12 w-full text-base`}
-        disabled={busy}
-        onClick={() => void go(true)}
-      >
-        {t("Create a free account")}
-      </button>
-      {busy && (
-        <button
-          type="button"
-          className="mt-3 text-sm text-muted-foreground"
-          onClick={() => void invoke("account_cancel_sign_in")}
-        >
-          {t("Cancel")}
-        </button>
-      )}
-      <p className="mt-4 text-center text-xs text-muted-foreground">
-        {t("One Scholarkit account for Outline, Binder and Cursive.")}
-      </p>
-    </main>
-  );
 }
 
 /** The account's degrees, to pick one. */
@@ -202,9 +145,50 @@ function OpenDegree({
   onHome: () => void;
   onSignOut: () => Promise<void>;
 }) {
-  const store = useMemo(() => offlineStore(id, connectPhone, cache), [id]);
+  const store = useMemo(
+    () =>
+      offlineStore(id, connectPhone, cache, {
+        firstOpen: t("Connect to the internet to open this degree for the first time."),
+      }),
+    [id],
+  );
+  // Closed a moment after unmount: React runs effects twice in development, and the second run
+  // keeps the same store, which must still be open.
+  const closing = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => {
+    clearTimeout(closing.current);
+    return () => {
+      closing.current = setTimeout(() => store.close());
+    };
+  }, [store]);
+  return (
+    <DegreeView
+      store={store}
+      id={id}
+      name={name}
+      account={account}
+      onHome={onHome}
+      onSignOut={onSignOut}
+    />
+  );
+}
+
+function DegreeView({
+  store,
+  id,
+  name,
+  account,
+  onHome,
+  onSignOut,
+}: {
+  store: OfflineStore;
+  id: string;
+  name: string;
+  account: Account;
+  onHome: () => void;
+  onSignOut: () => Promise<void>;
+}) {
   const feed = useMemo(() => feedControl(server, id), [id]);
-  useEffect(() => () => store.close(), [store]);
   const online = useOnline(store);
   const menu = (place: "header" | "settings") => (
     <AccountMenu
@@ -221,7 +205,7 @@ function OpenDegree({
       {!online && (
         <div
           role="status"
-          className="fixed inset-x-3 bottom-[max(env(safe-area-inset-bottom),0.75rem)] z-50 rounded-xl bg-muted px-4 py-2.5 text-sm shadow"
+          className="fixed inset-x-3 bottom-[calc(var(--phone-tabs)+0.5rem)] z-50 rounded-xl bg-muted px-4 py-2.5 text-sm shadow"
         >
           <b>{t("You're offline.")}</b>{" "}
           {t("Your changes stay on this phone and sync when you're back online.")}
@@ -239,6 +223,7 @@ function OpenDegree({
         calendar={(url) => server.fetchCalendar(url)}
         feed={feed}
         schedule={schedule}
+        phone={{ onDegrees: onHome }}
       />
     </>
   );
@@ -249,6 +234,12 @@ export function Mobile() {
   const [degrees, setDegrees] = useState<ServerProject[] | null>(null);
   const [open, setOpen] = useState<{ id: string; name: string } | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const [tooOld, setTooOld] = useState(false);
+
+  // An app the server no longer works with asks for the update first.
+  useEffect(() => {
+    void needsUpdate(__APP_VERSION__, () => server.mobileMinVersion()).then(setTooOld);
+  }, []);
 
   useEffect(() => {
     invoke<boolean>("account_signed_in")
@@ -287,7 +278,21 @@ export function Mobile() {
         status={t("Opening Outline…")}
       />
     );
-  if (account === null) return <SignIn onDone={setAccount} />;
+  if (tooOld)
+    return <UpdateRequired icon={<Mark />} name={APP_NAME} openStore={openStore} />;
+  if (account === null)
+    return (
+      <SignInScreen
+        icon={<Mark />}
+        name={APP_NAME}
+        tagline={t("Deadlines, readings and what to review, for your whole degree.")}
+        accountLine={t("One Scholarkit account for Outline, Binder and Cursive.")}
+        signIn={async (create) =>
+          setAccount(await invoke<Account>("account_sign_in", { create }).catch(fail))
+        }
+        cancel={() => void invoke("account_cancel_sign_in")}
+      />
+    );
   if (open)
     return (
       <OpenDegree

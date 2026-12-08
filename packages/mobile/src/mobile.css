@@ -1,0 +1,352 @@
+/*
+ * The phone apps' shared parts. Plain CSS on the page's own tokens (--background, --card,
+ * --border, --muted, --muted-foreground, --tint, --tint-foreground, --tint-soft, --primary,
+ * --primary-foreground, --destructive), so each app shows them in its own tint and in dark mode.
+ * Phone sizes: 44px tap targets, 16px text in fields (so iOS doesn't zoom), safe areas.
+ */
+
+:root {
+  --phone-tabs: calc(52px + env(safe-area-inset-bottom));
+  --phone-top: env(safe-area-inset-top);
+}
+
+/* The tab bar */
+.phone-tabs {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 40;
+  display: flex;
+  height: var(--phone-tabs);
+  padding: 6px 6px env(safe-area-inset-bottom);
+  border-top: 1px solid var(--border);
+  background: color-mix(in oklab, var(--background) 88%, transparent);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+.phone-tab {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: var(--muted-foreground);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  -webkit-tap-highlight-color: transparent;
+}
+.phone-tab[aria-current="page"] {
+  color: var(--tint-foreground);
+}
+.phone-tab-icon {
+  position: relative;
+  display: grid;
+}
+.phone-tab-icon svg {
+  width: 24px;
+  height: 24px;
+  stroke-width: 1.75;
+}
+.phone-tab-icon em {
+  position: absolute;
+  top: -3px;
+  right: -9px;
+  display: grid;
+  place-items: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 99px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 10.5px;
+  font-style: normal;
+  font-weight: 700;
+}
+
+/* The header */
+.phone-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 16px 0 20px;
+}
+.phone-place {
+  display: flex;
+  min-width: 0;
+  min-height: 44px;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: none;
+  color: var(--muted-foreground);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+}
+.phone-place-icon {
+  display: grid;
+  flex: none;
+}
+.phone-place-icon svg,
+.phone-place-icon img {
+  width: 20px;
+  height: 20px;
+}
+.phone-place-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.phone-place-chevron {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.phone-header-end {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+.phone-round {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  background: var(--card);
+  color: var(--foreground);
+}
+.phone-round svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Sheets */
+.phone-sheet-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+}
+.phone-scrim {
+  position: absolute;
+  inset: 0;
+  background: oklch(14.5% 0.008 326 / 35%);
+  animation: phone-fade 0.2s ease-out;
+}
+.phone-sheet {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  max-height: calc(100dvh - var(--phone-top) - 24px);
+  flex-direction: column;
+  padding: 8px 20px max(env(safe-area-inset-bottom), 16px);
+  border-radius: 22px 22px 0 0;
+  background: var(--card);
+  color: var(--card-foreground);
+  outline: none;
+  animation: phone-rise 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.phone-grab {
+  width: 40px;
+  height: 5px;
+  margin: 0 auto 6px;
+  border-radius: 3px;
+  background: var(--muted-foreground);
+  opacity: 0.4;
+}
+.phone-sheet-head {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  min-height: 44px;
+}
+.phone-sheet-head h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 650;
+}
+.phone-sheet-action {
+  justify-self: end;
+}
+.phone-sheet-body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+@keyframes phone-rise {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes phone-fade {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .phone-sheet,
+  .phone-scrim {
+    animation: none;
+  }
+}
+
+/* Buttons and text */
+.phone-button {
+  width: 100%;
+  min-height: 50px;
+  margin-top: 10px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+}
+.phone-button:disabled {
+  opacity: 0.6;
+}
+.phone-primary {
+  border-color: transparent;
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.phone-link {
+  justify-self: start;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: var(--tint-foreground);
+  font: inherit;
+  font-size: 16px;
+}
+.phone-problem {
+  margin: 0 0 4px;
+  color: var(--destructive);
+  font-size: 14px;
+  text-align: center;
+}
+.phone-fine {
+  margin: 16px 0 0;
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+/* Sign in, and Update */
+.phone-signin {
+  display: flex;
+  min-height: 100dvh;
+  flex-direction: column;
+  padding: max(var(--phone-top), 48px) 28px max(env(safe-area-inset-bottom), 32px);
+  background: var(--background);
+  color: var(--foreground);
+}
+.phone-signin-middle {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.phone-signin-icon {
+  display: grid;
+}
+.phone-signin-icon svg,
+.phone-signin-icon img {
+  width: 96px;
+  height: 96px;
+}
+.phone-signin h1 {
+  margin: 16px 0 0;
+  font-size: 30px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+.phone-signin-middle p {
+  max-width: 18rem;
+  margin: 8px 0 0;
+  color: var(--muted-foreground);
+  font-size: 16px;
+  line-height: 1.45;
+}
+.phone-signin .phone-link {
+  justify-self: center;
+  align-self: center;
+}
+
+/* A screen: the header and title on top, the view, the tab bar at the foot */
+.phone-shell {
+  display: flex;
+  height: 100dvh;
+  flex-direction: column;
+  background: var(--background);
+  color: var(--foreground);
+}
+.phone-top {
+  flex: none;
+  padding-top: var(--phone-top);
+}
+.phone-title {
+  margin: 0;
+  padding: 4px 20px 6px;
+  font-size: 30px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+.phone-view {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  padding-bottom: var(--phone-tabs);
+}
+
+/* Lists of rows, as in a sheet */
+.phone-section {
+  margin: 12px 4px 6px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  font-weight: 600;
+}
+.phone-list {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  list-style: none;
+}
+.phone-list + .phone-list {
+  margin-top: 16px;
+}
+.phone-list > li + li {
+  border-top: 1px solid var(--border);
+}
+.phone-row {
+  display: flex;
+  width: 100%;
+  min-height: 48px;
+  align-items: center;
+  gap: 12px;
+  padding: 0 14px;
+  border: 0;
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 16px;
+  text-align: left;
+}
+.phone-row:active {
+  background: var(--muted);
+}

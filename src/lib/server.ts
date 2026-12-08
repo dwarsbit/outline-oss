@@ -10,6 +10,7 @@ import { t } from "@scholarkit/i18n";
 import type {
   BinderItemsStatusRequest,
   BinderItemsStatusResponse,
+  MobileMinVersionResponse,
   OutlineCalendarResponse,
   OutlineWeekResponse,
   OutlineFeedResponse,
@@ -73,6 +74,15 @@ export const desktopTransport: Transport = async (method, path, body) => {
 export class OutlineServer extends AccountServer {
   constructor(send: Transport) {
     super(send, "outline", t("Sign in to your Scholarkit account first."));
+  }
+
+  /** The oldest phone app version the server still works with: GET /api/mobile/min-version. */
+  async mobileMinVersion(): Promise<string> {
+    const answer = await this.call<MobileMinVersionResponse>(
+      "GET",
+      "/api/mobile/min-version?app=outline",
+    );
+    return answer.min;
   }
 
   /**

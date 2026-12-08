@@ -5,7 +5,7 @@ import { isDesktop } from "@scholarkit/editor/lib/platform";
 import { invoke } from "@tauri-apps/api/core";
 import { catalogs, saveBeforeReload } from "./lib/languages";
 import { startMonitoring } from "./lib/monitoring";
-import { isPhone } from "./lib/phone";
+import { isPhone } from "@scholarkit/mobile/phone";
 import "./index.css";
 // Light, Dark or the system's, from Settings, before the first paint.
 import "./lib/theme";

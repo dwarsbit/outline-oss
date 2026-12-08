@@ -4,6 +4,7 @@
 @import "@scholarkit/settings/settings.css";
 @import "@scholarkit/account-menu/account-menu.css";
 @import "@scholarkit/quiz/quiz.css";
+@import "@scholarkit/mobile/mobile.css";
 /* The classes of the editor package's start page, loading screen and dialogs. */
 @source "../node_modules/@scholarkit/editor/src/components";
 
@@ -91,6 +92,12 @@
 }
 .scrim {
   display: none;
+}
+
+/* The phone app: one column, its own header and tab bar (PhoneLayout). */
+.app.app-phone {
+  display: block;
+  padding: 0;
 }
 
 /* A narrow window: the sidebar slides in over the page. */

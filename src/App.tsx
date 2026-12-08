@@ -51,6 +51,7 @@ import { ItemDialog } from "@/components/ItemDialog";
 import { LinkNotes } from "@/components/LectureNotes";
 import { itemKey, SlippedBanner } from "@/components/ItemParts";
 import { Mark } from "@/components/Mark";
+import { PhoneLayout } from "@/components/PhoneLayout";
 import { PlanDialog } from "@/components/PlanDialog";
 import { QuizDialog } from "@/components/QuizDialog";
 import type { QuizServer } from "@/lib/quiz";
@@ -179,6 +180,7 @@ export default function App({
   sync,
   today: fixedToday,
   year: openYear,
+  phone,
 }: {
   store: DegreeStore;
   /** The degree's name. */
@@ -217,6 +219,8 @@ export default function App({
   today?: Day;
   /** The folder of the year to open on, as the Scholarkit home links it; today's year otherwise. */
   year?: string;
+  /** The phone app's layout: tabs at the foot, the degree and year at the top. */
+  phone?: { onDegrees: () => void };
 }) {
   const degree = useDegree(store);
   const today = fixedToday ?? dayOf(new Date());
@@ -822,276 +826,316 @@ export default function App({
           <PlatformName.Provider
             value={platform?.link ? platformName(platform.link) : null}
           >
-            <div className={cn("app", navOpen && "nav-open")}>
-              <aside className="sidebar" aria-label={t("Degree")}>
-                <div
-                  className="sidebar-head flex h-11 flex-none items-center gap-1 px-2 text-sm font-semibold"
-                  onPointerDown={dragWindow}
+            <div className={cn("app", navOpen && "nav-open", phone && "app-phone")}>
+              {phone ? (
+                <PhoneLayout
+                  name={name}
+                  title={shown.label}
+                  years={degree.years}
+                  year={year}
+                  onYear={switchYear}
+                  views={allViews.map((entry) => ({
+                    id: entry.id,
+                    label: entry.label,
+                    icon: <entry.icon aria-hidden />,
+                    badge:
+                      entry.id === "deadlines"
+                        ? soon
+                        : entry.id === "tracker"
+                          ? openThisWeek
+                          : entry.id === "audit"
+                            ? spots.length
+                            : undefined,
+                  }))}
+                  view={view}
+                  onView={setView}
+                  add={
+                    year && courses.length > 0
+                      ? { label: addLabel, run: add }
+                      : undefined
+                  }
+                  account={account}
+                  status={status}
+                  onDegrees={phone.onDegrees}
+                  onSettings={() => setDialog({ kind: "settings" })}
                 >
-                  <HomeMark
-                    href={homeHref}
-                    onClick={onHome}
-                    label={homeLabel ?? t("Scholarkit home")}
-                  >
-                    <Mark className="size-[22px]" />
-                  </HomeMark>
-                  <span className="min-w-0 flex-1 truncate">{name}</span>
-                </div>
+                  {body}
+                </PhoneLayout>
+              ) : (
+                <>
+                  <aside className="sidebar" aria-label={t("Degree")}>
+                    <div
+                      className="sidebar-head flex h-11 flex-none items-center gap-1 px-2 text-sm font-semibold"
+                      onPointerDown={dragWindow}
+                    >
+                      <HomeMark
+                        href={homeHref}
+                        onClick={onHome}
+                        label={homeLabel ?? t("Scholarkit home")}
+                      >
+                        <Mark className="size-[22px]" />
+                      </HomeMark>
+                      <span className="min-w-0 flex-1 truncate">{name}</span>
+                    </div>
 
-                {year && (
-                  <YearCard
-                    years={degree.years}
-                    year={year}
-                    today={today}
-                    onSwitch={switchYear}
-                    onEdit={() => setDialog({ kind: "year", folder: year.folder })}
-                    onAdd={() => setDialog({ kind: "year" })}
-                  />
-                )}
-
-                {year && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setNavOpen(false);
-                      add();
-                    }}
-                    className="mx-0.5 mt-2 flex h-8 flex-none items-center gap-2 rounded-md border bg-card px-2.5 text-xs font-medium shadow-[0_1px_2px_oklch(14.5%_0.008_326/5%)] hover:bg-muted"
-                  >
-                    <Plus className={ICON} aria-hidden />
-                    <span className="flex-1 text-left">{addLabel}</span>
-                    <kbd className="font-sans text-2xs text-muted-foreground">
-                      {t("Cmd/Ctrl + N")}
-                    </kbd>
-                  </button>
-                )}
-
-                <nav
-                  aria-label={t("Views")}
-                  className="mt-2 flex flex-none flex-col gap-px"
-                >
-                  {allViews.map((entry) => (
-                    <NavRow
-                      key={entry.id}
-                      icon={<entry.icon className={ICON} aria-hidden />}
-                      label={entry.label}
-                      count={
-                        entry.id === "deadlines" && soon > 0
-                          ? soon
-                          : entry.id === "tracker" && openThisWeek > 0
-                            ? openThisWeek
-                            : entry.id === "audit" && spots.length > 0
-                              ? spots.length
-                              : undefined
-                      }
-                      active={entry.id === view}
-                      onClick={() => {
-                        setView(entry.id);
-                        setNavOpen(false);
-                      }}
-                    />
-                  ))}
-                </nav>
-
-                {year && (
-                  <CourseList
-                    year={year}
-                    courses={courses}
-                    period={period ?? periodOn(year, today)}
-                    filtered={
-                      view === "audit"
-                        ? (audited?.path ?? null)
-                        : view === "grades"
-                          ? gradesCourse
-                          : filter.course
-                    }
-                    onFilter={(path) => {
-                      if (view === "grades") {
-                        setNavOpen(false);
-                        setGradesCourse((current) => (current === path ? null : path));
-                        return;
-                      }
-                      if (view === "audit") {
-                        setNavOpen(false);
-                        setAuditCourse(path);
-                        setTopicId(null);
-                        return;
-                      }
-                      if (view !== "tracker") setView("deadlines");
-                      setNavOpen(false);
-                      setFilter((current) => ({
-                        ...current,
-                        course: current.course === path ? null : path,
-                      }));
-                    }}
-                    onAdd={() => setDialog({ kind: "course" })}
-                    onEdit={(path) => setDialog({ kind: "course", path })}
-                  />
-                )}
-
-                <div className="mt-auto flex-none border-t pt-1">
-                  <p
-                    role="status"
-                    className={cn(
-                      "flex items-center gap-1.5 truncate px-2 py-1 text-2xs",
-                      status.warn ? "text-destructive" : "text-muted-foreground",
+                    {year && (
+                      <YearCard
+                        years={degree.years}
+                        year={year}
+                        today={today}
+                        onSwitch={switchYear}
+                        onEdit={() => setDialog({ kind: "year", folder: year.folder })}
+                        onAdd={() => setDialog({ kind: "year" })}
+                      />
                     )}
-                  >
-                    <span
-                      className={cn(
-                        "size-1.5 flex-none rounded-full",
-                        status.warn ? "bg-destructive" : "bg-success",
-                      )}
-                    />
-                    {status.text}
-                  </p>
-                  {year && (
-                    <NavRow
-                      icon={<FileUp className={ICON} aria-hidden />}
-                      label={t("Import a syllabus…")}
-                      onClick={() => {
-                        setNavOpen(false);
-                        setDialog({ kind: "import" });
-                      }}
-                    />
-                  )}
-                  <div className="flex items-center gap-1">
-                    <div className="min-w-0 flex-1">
-                      <NavRow
-                        icon={<Settings className={ICON} aria-hidden />}
-                        label={t("Settings")}
+
+                    {year && (
+                      <button
+                        type="button"
                         onClick={() => {
                           setNavOpen(false);
-                          setDialog({ kind: "settings" });
+                          add();
                         }}
-                      />
-                    </div>
-                    <HelpMenu
-                      guide={{
-                        label: t("Outline on scholarkit.app"),
-                        url: "https://scholarkit.app/outline",
-                      }}
-                    />
-                  </div>
-                </div>
-              </aside>
-              <div className="scrim" onClick={() => setNavOpen(false)} />
+                        className="mx-0.5 mt-2 flex h-8 flex-none items-center gap-2 rounded-md border bg-card px-2.5 text-xs font-medium shadow-[0_1px_2px_oklch(14.5%_0.008_326/5%)] hover:bg-muted"
+                      >
+                        <Plus className={ICON} aria-hidden />
+                        <span className="flex-1 text-left">{addLabel}</span>
+                        <kbd className="font-sans text-2xs text-muted-foreground">
+                          {t("Cmd/Ctrl + N")}
+                        </kbd>
+                      </button>
+                    )}
 
-              <main className="relative flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[10px] bg-card shadow-[0_1px_2px_oklch(14.5%_0.008_326/5%),0_0_0_1px_var(--border)]">
-                <header
-                  className="flex h-11 flex-none items-center gap-2 border-b px-3 text-xs"
-                  onPointerDown={dragWindow}
-                >
-                  <button
-                    type="button"
-                    className="menu-button"
-                    aria-label={t("Show the sidebar")}
-                    onClick={() => setNavOpen(true)}
-                  >
-                    <PanelLeft className="size-4" aria-hidden />
-                  </button>
-                  <h1 className="truncate text-sm font-semibold">{shown.label}</h1>
-                  {view === "today" && (
-                    <span className="truncate text-muted-foreground">
-                      {longDay(today)}
-                    </span>
-                  )}
-                  {view === "deadlines" && year && all.length > 0 && (
-                    <span className="truncate text-muted-foreground">
-                      {tn(all.length, "{count} this year", "{count} this year")}
-                      {", "}
-                      {tn(
-                        all.filter((entry) => entry.deadline.status === "handed-in")
-                          .length,
-                        "{count} handed in",
-                        "{count} handed in",
+                    <nav
+                      aria-label={t("Views")}
+                      className="mt-2 flex flex-none flex-col gap-px"
+                    >
+                      {allViews.map((entry) => (
+                        <NavRow
+                          key={entry.id}
+                          icon={<entry.icon className={ICON} aria-hidden />}
+                          label={entry.label}
+                          count={
+                            entry.id === "deadlines" && soon > 0
+                              ? soon
+                              : entry.id === "tracker" && openThisWeek > 0
+                                ? openThisWeek
+                                : entry.id === "audit" && spots.length > 0
+                                  ? spots.length
+                                  : undefined
+                          }
+                          active={entry.id === view}
+                          onClick={() => {
+                            setView(entry.id);
+                            setNavOpen(false);
+                          }}
+                        />
+                      ))}
+                    </nav>
+
+                    {year && (
+                      <CourseList
+                        year={year}
+                        courses={courses}
+                        period={period ?? periodOn(year, today)}
+                        filtered={
+                          view === "audit"
+                            ? (audited?.path ?? null)
+                            : view === "grades"
+                              ? gradesCourse
+                              : filter.course
+                        }
+                        onFilter={(path) => {
+                          if (view === "grades") {
+                            setNavOpen(false);
+                            setGradesCourse((current) =>
+                              current === path ? null : path,
+                            );
+                            return;
+                          }
+                          if (view === "audit") {
+                            setNavOpen(false);
+                            setAuditCourse(path);
+                            setTopicId(null);
+                            return;
+                          }
+                          if (view !== "tracker") setView("deadlines");
+                          setNavOpen(false);
+                          setFilter((current) => ({
+                            ...current,
+                            course: current.course === path ? null : path,
+                          }));
+                        }}
+                        onAdd={() => setDialog({ kind: "course" })}
+                        onEdit={(path) => setDialog({ kind: "course", path })}
+                      />
+                    )}
+
+                    <div className="mt-auto flex-none border-t pt-1">
+                      <p
+                        role="status"
+                        className={cn(
+                          "flex items-center gap-1.5 truncate px-2 py-1 text-2xs",
+                          status.warn ? "text-destructive" : "text-muted-foreground",
+                        )}
+                      >
+                        <span
+                          className={cn(
+                            "size-1.5 flex-none rounded-full",
+                            status.warn ? "bg-destructive" : "bg-success",
+                          )}
+                        />
+                        {status.text}
+                      </p>
+                      {year && (
+                        <NavRow
+                          icon={<FileUp className={ICON} aria-hidden />}
+                          label={t("Import a syllabus…")}
+                          onClick={() => {
+                            setNavOpen(false);
+                            setDialog({ kind: "import" });
+                          }}
+                        />
                       )}
-                    </span>
-                  )}
-                  {view === "grades" && yearCredits.total > 0 && (
-                    <span className="truncate text-muted-foreground">
-                      {t("{done} of {count} credits", {
-                        done: formatNumber(yearCredits.earned, {
-                          maximumFractionDigits: 1,
-                        }),
-                        count: formatNumber(yearCredits.total, {
-                          maximumFractionDigits: 1,
-                        }),
-                      })}
-                    </span>
-                  )}
-                  {view === "audit" && audited && (
-                    <Select
-                      value={audited.path}
-                      onChange={(path) => {
-                        setAuditCourse(path);
-                        setTopicId(null);
-                      }}
-                      aria-label={t("Course")}
-                      className="h-7 max-w-56 min-w-0"
-                      options={courses.map((course) => ({
-                        value: course.path,
-                        label: course.title,
-                        icon: (
-                          <span
-                            className="size-2 rounded-full"
-                            style={{ background: courseColor(course.color) }}
+                      <div className="flex items-center gap-1">
+                        <div className="min-w-0 flex-1">
+                          <NavRow
+                            icon={<Settings className={ICON} aria-hidden />}
+                            label={t("Settings")}
+                            onClick={() => {
+                              setNavOpen(false);
+                              setDialog({ kind: "settings" });
+                            }}
                           />
-                        ),
-                      }))}
-                    />
-                  )}
-                  <span className="flex-1" />
-                  {view === "tracker" && toBinder.length > 0 && (
-                    <button
-                      type="button"
-                      className={cn(BUTTON, "inline-flex h-7 items-center gap-1.5")}
-                      onClick={() =>
-                        setDialog({
-                          kind: "readings",
-                          course:
-                            toBinder.find((course) => course.path === filter.course)
-                              ?.path ?? toBinder[0].path,
-                        })
-                      }
-                      title={t("Add readings to a binder")}
+                        </div>
+                        <HelpMenu
+                          guide={{
+                            label: t("Outline on scholarkit.app"),
+                            url: "https://scholarkit.app/outline",
+                          }}
+                        />
+                      </div>
+                    </div>
+                  </aside>
+                  <div className="scrim" onClick={() => setNavOpen(false)} />
+
+                  <main className="relative flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[10px] bg-card shadow-[0_1px_2px_oklch(14.5%_0.008_326/5%),0_0_0_1px_var(--border)]">
+                    <header
+                      className="flex h-11 flex-none items-center gap-2 border-b px-3 text-xs"
+                      onPointerDown={dragWindow}
                     >
-                      <BookPlus className="size-3.5" aria-hidden />
-                      {t("Add to Binder")}
-                    </button>
-                  )}
-                  {view === "audit" && audited && quizTopic && (
-                    <button
-                      type="button"
-                      className={cn(BUTTON, "inline-flex h-7 items-center gap-1.5")}
-                      onClick={() =>
-                        setDialog({
-                          kind: "quiz",
-                          course: audited.path,
-                          id: quizTopic.id,
-                        })
-                      }
-                      title={t("Quiz me on {topic}", { topic: quizTopic.title })}
-                    >
-                      <Sparkles className="size-3.5" aria-hidden />
-                      {t("Quiz me")}
-                    </button>
-                  )}
-                  {year && courses.length > 0 && (
-                    <button
-                      type="button"
-                      className={cn(HEADER_BUTTON, "header-add")}
-                      onClick={add}
-                      title={t("{action} (Cmd/Ctrl + N)", { action: addLabel })}
-                    >
-                      <Plus className="size-3.5" aria-hidden />
-                      {addLabel}
-                    </button>
-                  )}
-                  {account}
-                </header>
-                {body}
-              </main>
+                      <button
+                        type="button"
+                        className="menu-button"
+                        aria-label={t("Show the sidebar")}
+                        onClick={() => setNavOpen(true)}
+                      >
+                        <PanelLeft className="size-4" aria-hidden />
+                      </button>
+                      <h1 className="truncate text-sm font-semibold">{shown.label}</h1>
+                      {view === "today" && (
+                        <span className="truncate text-muted-foreground">
+                          {longDay(today)}
+                        </span>
+                      )}
+                      {view === "deadlines" && year && all.length > 0 && (
+                        <span className="truncate text-muted-foreground">
+                          {tn(all.length, "{count} this year", "{count} this year")}
+                          {", "}
+                          {tn(
+                            all.filter((entry) => entry.deadline.status === "handed-in")
+                              .length,
+                            "{count} handed in",
+                            "{count} handed in",
+                          )}
+                        </span>
+                      )}
+                      {view === "grades" && yearCredits.total > 0 && (
+                        <span className="truncate text-muted-foreground">
+                          {t("{done} of {count} credits", {
+                            done: formatNumber(yearCredits.earned, {
+                              maximumFractionDigits: 1,
+                            }),
+                            count: formatNumber(yearCredits.total, {
+                              maximumFractionDigits: 1,
+                            }),
+                          })}
+                        </span>
+                      )}
+                      {view === "audit" && audited && (
+                        <Select
+                          value={audited.path}
+                          onChange={(path) => {
+                            setAuditCourse(path);
+                            setTopicId(null);
+                          }}
+                          aria-label={t("Course")}
+                          className="h-7 max-w-56 min-w-0"
+                          options={courses.map((course) => ({
+                            value: course.path,
+                            label: course.title,
+                            icon: (
+                              <span
+                                className="size-2 rounded-full"
+                                style={{ background: courseColor(course.color) }}
+                              />
+                            ),
+                          }))}
+                        />
+                      )}
+                      <span className="flex-1" />
+                      {view === "tracker" && toBinder.length > 0 && (
+                        <button
+                          type="button"
+                          className={cn(BUTTON, "inline-flex h-7 items-center gap-1.5")}
+                          onClick={() =>
+                            setDialog({
+                              kind: "readings",
+                              course:
+                                toBinder.find((course) => course.path === filter.course)
+                                  ?.path ?? toBinder[0].path,
+                            })
+                          }
+                          title={t("Add readings to a binder")}
+                        >
+                          <BookPlus className="size-3.5" aria-hidden />
+                          {t("Add to Binder")}
+                        </button>
+                      )}
+                      {view === "audit" && audited && quizTopic && (
+                        <button
+                          type="button"
+                          className={cn(BUTTON, "inline-flex h-7 items-center gap-1.5")}
+                          onClick={() =>
+                            setDialog({
+                              kind: "quiz",
+                              course: audited.path,
+                              id: quizTopic.id,
+                            })
+                          }
+                          title={t("Quiz me on {topic}", { topic: quizTopic.title })}
+                        >
+                          <Sparkles className="size-3.5" aria-hidden />
+                          {t("Quiz me")}
+                        </button>
+                      )}
+                      {year && courses.length > 0 && (
+                        <button
+                          type="button"
+                          className={cn(HEADER_BUTTON, "header-add")}
+                          onClick={add}
+                          title={t("{action} (Cmd/Ctrl + N)", { action: addLabel })}
+                        >
+                          <Plus className="size-3.5" aria-hidden />
+                          {addLabel}
+                        </button>
+                      )}
+                      {account}
+                    </header>
+                    {body}
+                  </main>
+                </>
+              )}
 
               {platform &&
                 platform.unplaced.length > 0 &&
