@@ -1,5 +1,12 @@
 import { useState, type ReactNode } from "react";
-import { Check, ChevronRight, GraduationCap, Plus, Settings } from "lucide-react";
+import {
+  Check,
+  ChevronRight,
+  CloudOff,
+  GraduationCap,
+  Plus,
+  Settings,
+} from "lucide-react";
 import { HeaderButton, PhoneHeader, Sheet, TabBar, type Tab } from "@scholarkit/mobile";
 import { t } from "@scholarkit/i18n";
 import { cn } from "@scholarkit/editor/lib/cn";
@@ -15,6 +22,8 @@ import { Mark } from "./Mark";
 export function PhoneLayout({
   name,
   title,
+  subtitle,
+  offline,
   years,
   year,
   onYear,
@@ -32,6 +41,10 @@ export function PhoneLayout({
   name: string;
   /** The open view's name, such as Today. */
   title: string;
+  /** Under the title: the day and week, the period. */
+  subtitle?: string;
+  /** Shows that changes wait on the phone. */
+  offline?: boolean;
   years: Year[];
   year: Year | null | undefined;
   onYear: (folder: string) => void;
@@ -68,6 +81,16 @@ export function PhoneLayout({
           {account}
         </PhoneHeader>
         <h1 className="phone-title">{title}</h1>
+        {subtitle && <p className="phone-sub">{subtitle}</p>}
+        {offline && (
+          <p role="status" className="phone-banner">
+            <CloudOff aria-hidden />
+            <span>
+              <b>{t("You're offline.")}</b>{" "}
+              {t("Your changes stay on this phone and sync when you're back online.")}
+            </span>
+          </p>
+        )}
       </div>
       <div className="phone-view">{children}</div>
       <TabBar tabs={views} active={view} onSelect={onView} label={t("Views")} />

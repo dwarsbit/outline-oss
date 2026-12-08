@@ -79,9 +79,21 @@ describe("reminders", () => {
       body: "Statistics with R · Hand-in\nStill to do: Questions 4 to 6",
       at: at("2027-03-09", "19:00"),
       until: at("2027-03-10", "00:00"),
+      buttons: "deadline",
     });
     // Handed in: nothing to remind of.
     expect(found.filter((one) => one.title.startsWith("Report"))).toEqual([]);
+  });
+
+  it("gives an exam's reminder only Remind me in 1 hour", () => {
+    const found = remindersOf(
+      [statistics],
+      DEFAULT_REMINDERS,
+      at("2027-03-11", "08:00"),
+    );
+    expect(found.find((one) => one.title.startsWith("Midterm exam"))?.buttons).toBe(
+      "later",
+    );
   });
 
   it("reminds of a lecture a quarter of an hour before, not one that is done", () => {

@@ -59,6 +59,11 @@ import { ReadingsDialog, unlinkedReadings } from "@/components/ReadingsDialog";
 import { ScoreDialog, TopicDialog } from "@/components/TopicDialog";
 import { gapText, TopicPanel } from "@/components/TopicPanel";
 import { TodayView } from "@/components/TodayView";
+import { DeadlinesPhone } from "@/components/phone/DeadlinesPhone";
+import { TodayPhone } from "@/components/phone/TodayPhone";
+import { TrackerPhone } from "@/components/phone/TrackerPhone";
+import { AuditPhone } from "@/components/phone/AuditPhone";
+import { QuickAdd, type AddWhat } from "@/components/phone/QuickAdd";
 import { TrackerView, type Grouping } from "@/components/TrackerView";
 import { SettingsDialog, type OutlineMemory } from "@/components/SettingsDialog";
 import { creditsOf, standingOf } from "@/lib/grades";
@@ -102,6 +107,7 @@ import {
   type ItemKind,
   type Span,
   type Year,
+  type Topic,
 } from "@/lib/year";
 
 /** Outline's five views of a year. */
@@ -152,7 +158,8 @@ type Dialog =
   | { kind: "remove-year"; folder: string }
   | { kind: "import" }
   | { kind: "plan"; course: string; id: string }
-  | { kind: "settings" };
+  | { kind: "settings" }
+  | { kind: "quick-add"; what: AddWhat; course: string; day: Day };
 
 /**
  * A degree in Outline: the sidebar with the year, its period and week, the
@@ -220,7 +227,13 @@ export default function App({
   /** The folder of the year to open on, as the Scholarkit home links it; today's year otherwise. */
   year?: string;
   /** The phone app's layout: tabs at the foot, the degree and year at the top. */
-  phone?: { onDegrees: () => void };
+  phone?: {
+    onDegrees: () => void;
+    /** Changes wait on the phone until it is back online. */
+    offline?: boolean;
+    /** Buttons pressed on reminders, such as Mark done: returns the function that stops it. */
+    presses?: (handler: (press: { action: string; key: string }) => void) => () => void;
+  };
 }) {
   const degree = useDegree(store);
   const today = fixedToday ?? dayOf(new Date());
@@ -401,6 +414,41 @@ export default function App({
         ? t("Add topic")
         : t("Add to tracker");
 
+  /** On the phone, + opens Quick add, on what the view shows: the audit adds a topic. */
+  const phoneAdd = () => {
+    if (view === "audit") return addTopic();
+    const course = courseForNew();
+    if (!course) return setDialog({ kind: "course" });
+    setDialog({
+      kind: "quick-add",
+      what: view === "tracker" ? "reading" : "deadline",
+      course,
+      day:
+        view === "tracker" && trackerWeek !== null && trackerWeek !== thisMonday
+          ? trackerWeek
+          : today,
+    });
+  };
+
+  // Mark done on a deadline's reminder: handed in, once the degree is open.
+  const presses = phone?.presses;
+  const opened = degree.pages !== null;
+  const latestDegree = useRef(degree);
+  useEffect(() => {
+    latestDegree.current = degree;
+  });
+  useEffect(() => {
+    if (!presses || !opened) return;
+    return presses(({ action, key }) => {
+      const [kind, path, id] = key.split("\n");
+      if (action !== "done" || kind !== "deadline" || !path || !id) return;
+      latestDegree.current.changeDeadline(path, id, (current) => ({
+        ...current,
+        status: "handed-in",
+      }));
+    });
+  }, [presses, opened]);
+
   const toggleItem = (entry: DatedItem) => {
     degree.changeItem(entry.course.path, entry.item.id, (item) =>
       toggleDone(item, today),
@@ -493,6 +541,94 @@ export default function App({
     setFilter((current) => ({ ...current, course: null }));
   };
 
+  // On the phone, under the view's title: the day and week on Today, the period on Deadlines.
+  const phoneSubtitle = (() => {
+    if (!phone || !year) return undefined;
+    if (view === "today") {
+      const now = periodOn(year, today);
+      const inside = today >= (now ?? year).starts && today <= (now ?? year).ends;
+      const week = weekOf(now ?? year, today);
+      const weeks = weeksIn(now ?? year);
+      return inside
+        ? `${longDay(today)} · ${
+            now
+              ? t("{period}, week {week} of {weeks}", { period: now.name, week, weeks })
+              : t("Week {week} of {weeks}", { week, weeks })
+          }`
+        : longDay(today);
+    }
+    if (view === "deadlines")
+      return `${(period ?? year).name} · ${tn(courses.length, "{count} course", "{count} courses")}`;
+    return undefined;
+  })();
+
+  /** A topic of the audit, open beside the list or, on the phone, over it. */
+  const topicPanel = (audited: Course, topic: Topic) => {
+    const steps = gapSteps(audited, topic);
+    const planned =
+      steps.length > 0 &&
+      steps.every((step) =>
+        audited.items.some(
+          (item) => item.title === gapText(step) && item.done === null,
+        ),
+      );
+    return (
+      <TopicPanel
+        key={topic.id}
+        course={audited}
+        topic={topic}
+        exam={exam && (!topic.for.trim() || topic.for === exam.title) ? exam : null}
+        today={today}
+        steps={steps}
+        planned={planned}
+        canPlan={exam !== null && exam.due > today}
+        onClose={() => setTopicId(null)}
+        onEdit={() => setDialog({ kind: "topic", course: audited.path, id: topic.id })}
+        onRemove={() =>
+          setDialog({ kind: "remove-topic", course: audited.path, id: topic.id })
+        }
+        onRate={(rating) =>
+          degree.changeTopic(audited.path, topic.id, (current) => ({
+            ...current,
+            // One self-rating a day: a new one replaces today's.
+            checks: [
+              ...current.checks.filter(
+                (check) => !(check.on === today && check.rating !== null),
+              ),
+              { on: today, source: "Self", score: null, rating, note: "" },
+            ],
+          }))
+        }
+        onScore={() => setDialog({ kind: "score", course: audited.path, id: topic.id })}
+        onQuiz={() => setDialog({ kind: "quiz", course: audited.path, id: topic.id })}
+        onPlan={() => {
+          if (!exam) return;
+          const days = roomyDays(items, today, exam.due, steps.length);
+          degree.saveItems(
+            audited.path,
+            steps.map((step, n) => ({
+              title: gapText(step),
+              kind: step.kind,
+              on: days[n],
+              time: null,
+              progress:
+                step.item?.item.progress && step.kind === "reading"
+                  ? { done: 0, total: step.item.item.progress.total }
+                  : null,
+              takes: step.takes,
+              where: "",
+              recording: step.item?.item.recording ?? "",
+              for: exam.title,
+              done: null,
+              notes: step.check?.note ?? "",
+              otherLines: [],
+            })),
+          );
+        }}
+      />
+    );
+  };
+
   const body = (() => {
     if (degree.problem)
       return (
@@ -519,6 +655,31 @@ export default function App({
             {t("Add course")}
           </button>
         </Empty>
+      );
+    if (phone && view === "today")
+      return (
+        <TodayPhone
+          today={today}
+          items={items}
+          deadlines={all}
+          banner={banner}
+          onToggle={toggleItem}
+          onOpen={openItem}
+          onDeadline={(entry) => {
+            setView("deadlines");
+            setSelected(keyOf(entry));
+          }}
+          onHandIn={(entry) =>
+            degree.changeDeadline(entry.course.path, entry.deadline.id, (current) => ({
+              ...current,
+              status: "handed-in",
+            }))
+          }
+          onWeek={() => {
+            setTrackerWeek(null);
+            setView("tracker");
+          }}
+        />
       );
     if (view === "today")
       return (
@@ -575,6 +736,30 @@ export default function App({
           )}
         </div>
       );
+    if (view === "audit" && audited && phone)
+      return (
+        <div className={cn("view-with-panel", topic && "has-panel")}>
+          <AuditPhone
+            courses={courses}
+            course={audited}
+            onCourse={(path) => {
+              setAuditCourse(path);
+              setTopicId(null);
+            }}
+            exam={exam}
+            today={today}
+            onSelect={(one) => setTopicId(one.id)}
+            onQuiz={
+              quizTopic
+                ? () =>
+                    setDialog({ kind: "quiz", course: audited.path, id: quizTopic.id })
+                : undefined
+            }
+            onAdd={addTopic}
+          />
+          {topic && topicPanel(audited, topic)}
+        </div>
+      );
     if (view === "audit" && audited) {
       if (audited.topics.length === 0)
         return (
@@ -595,14 +780,6 @@ export default function App({
             </button>
           </Empty>
         );
-      const steps = topic ? gapSteps(audited, topic) : [];
-      const planned =
-        steps.length > 0 &&
-        steps.every((step) =>
-          audited.items.some(
-            (item) => item.title === gapText(step) && item.done === null,
-          ),
-        );
       return (
         <div className={cn("view-with-panel", topic && "has-panel")}>
           <AuditView
@@ -614,69 +791,7 @@ export default function App({
               setTopicId((current) => (current === one.id ? null : one.id))
             }
           />
-          {topic && (
-            <TopicPanel
-              key={topic.id}
-              course={audited}
-              topic={topic}
-              exam={
-                exam && (!topic.for.trim() || topic.for === exam.title) ? exam : null
-              }
-              today={today}
-              steps={steps}
-              planned={planned}
-              canPlan={exam !== null && exam.due > today}
-              onClose={() => setTopicId(null)}
-              onEdit={() =>
-                setDialog({ kind: "topic", course: audited.path, id: topic.id })
-              }
-              onRemove={() =>
-                setDialog({ kind: "remove-topic", course: audited.path, id: topic.id })
-              }
-              onRate={(rating) =>
-                degree.changeTopic(audited.path, topic.id, (current) => ({
-                  ...current,
-                  // One self-rating a day: a new one replaces today's.
-                  checks: [
-                    ...current.checks.filter(
-                      (check) => !(check.on === today && check.rating !== null),
-                    ),
-                    { on: today, source: "Self", score: null, rating, note: "" },
-                  ],
-                }))
-              }
-              onScore={() =>
-                setDialog({ kind: "score", course: audited.path, id: topic.id })
-              }
-              onQuiz={() =>
-                setDialog({ kind: "quiz", course: audited.path, id: topic.id })
-              }
-              onPlan={() => {
-                if (!exam) return;
-                const days = roomyDays(items, today, exam.due, steps.length);
-                degree.saveItems(
-                  audited.path,
-                  steps.map((step, n) => ({
-                    title: gapText(step),
-                    kind: step.kind,
-                    on: days[n],
-                    time: null,
-                    progress:
-                      step.item?.item.progress && step.kind === "reading"
-                        ? { done: 0, total: step.item.item.progress.total }
-                        : null,
-                    takes: step.takes,
-                    where: "",
-                    recording: step.item?.item.recording ?? "",
-                    for: exam.title,
-                    done: null,
-                    notes: step.check?.note ?? "",
-                    otherLines: [],
-                  })),
-                );
-              }}
-            />
-          )}
+          {topic && topicPanel(audited, topic)}
         </div>
       );
     }
@@ -684,6 +799,41 @@ export default function App({
       const period = periodOn(year, addDays(shownMonday, 3));
       const week = weekOf(period ?? year, shownMonday);
       const range = dayRange(shownMonday, addDays(shownMonday, 6));
+      if (phone)
+        return (
+          <TrackerPhone
+            weekLabel={
+              period
+                ? t("{period}, week {week}", { period: period.name, week })
+                : week >= 1 && shownMonday <= year.ends
+                  ? t("Week {week} · {range}", { week, range })
+                  : range
+            }
+            isThisWeek={shownMonday === thisMonday}
+            onPrevious={() => setTrackerWeek(addDays(shownMonday, -7))}
+            onNext={() => setTrackerWeek(addDays(shownMonday, 7))}
+            onThisWeek={() => setTrackerWeek(null)}
+            items={inWeek(items, shownMonday).filter(
+              (entry) => filter.course === null || entry.course.path === filter.course,
+            )}
+            courses={courses}
+            course={filter.course}
+            onCourse={(course) => setFilter((current) => ({ ...current, course }))}
+            today={today}
+            banner={
+              shownMonday === thisMonday && (banner || platformBanner) ? (
+                <div className="flex flex-col gap-2">
+                  {platformBanner}
+                  {banner}
+                </div>
+              ) : (
+                platformBanner
+              )
+            }
+            onToggle={toggleItem}
+            onOpen={openItem}
+          />
+        );
       return (
         <TrackerView
           week={shownMonday}
@@ -747,28 +897,38 @@ export default function App({
       );
     return (
       <div className={cn("view-with-panel", selectedEntry && "has-panel")}>
-        <DeadlinesView
-          span={span ?? year}
-          scope={
-            year.periods.length > 0 && (
-              <ScopeChips
-                year={year}
-                chosen={period?.name ?? ""}
-                onChoose={(name) => setChosenScope(name)}
-              />
-            )
-          }
-          courses={courses}
-          all={all}
-          today={today}
-          banner={platformBanner}
-          filter={filter}
-          onFilter={setFilter}
-          selected={selected}
-          onSelect={(entry) =>
-            setSelected((current) => (current === keyOf(entry) ? null : keyOf(entry)))
-          }
-        />
+        {phone ? (
+          <DeadlinesPhone
+            span={span ?? year}
+            all={all}
+            today={today}
+            banner={platformBanner}
+            onSelect={(entry) => setSelected(keyOf(entry))}
+          />
+        ) : (
+          <DeadlinesView
+            span={span ?? year}
+            scope={
+              year.periods.length > 0 && (
+                <ScopeChips
+                  year={year}
+                  chosen={period?.name ?? ""}
+                  onChoose={(name) => setChosenScope(name)}
+                />
+              )
+            }
+            courses={courses}
+            all={all}
+            today={today}
+            banner={platformBanner}
+            filter={filter}
+            onFilter={setFilter}
+            selected={selected}
+            onSelect={(entry) =>
+              setSelected((current) => (current === keyOf(entry) ? null : keyOf(entry)))
+            }
+          />
+        )}
         {selectedEntry && (
           <DeadlinePanel
             key={selected}
@@ -831,6 +991,8 @@ export default function App({
                 <PhoneLayout
                   name={name}
                   title={shown.label}
+                  subtitle={phoneSubtitle}
+                  offline={phone.offline}
                   years={degree.years}
                   year={year}
                   onYear={switchYear}
@@ -851,7 +1013,7 @@ export default function App({
                   onView={setView}
                   add={
                     year && courses.length > 0
-                      ? { label: addLabel, run: add }
+                      ? { label: addLabel, run: phoneAdd }
                       : undefined
                   }
                   account={account}
@@ -1159,6 +1321,23 @@ export default function App({
                   memory={memory}
                   sync={sync}
                   onClose={() => setDialog(null)}
+                />
+              )}
+              {dialog?.kind === "quick-add" && year && (
+                <QuickAdd
+                  courses={courses}
+                  course={dialog.course}
+                  what={dialog.what}
+                  day={dialog.day}
+                  onClose={() => setDialog(null)}
+                  onDeadline={(path, draft) => {
+                    degree.saveDeadline(path, draft);
+                    setDialog(null);
+                  }}
+                  onItem={(path, draft) => {
+                    degree.saveItems(path, [draft]);
+                    setDialog(null);
+                  }}
                 />
               )}
               {dialog?.kind === "deadline" && year && (

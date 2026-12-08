@@ -21,19 +21,26 @@ export function Sheet({
   const heading = useId();
   const sheet = useRef<HTMLDivElement>(null);
 
+  // The latest onClose, so a new one each render doesn't move the focus back to the sheet.
+  const close = useRef(onClose);
+  useEffect(() => {
+    close.current = onClose;
+  });
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") close.current();
     };
     window.addEventListener("keydown", onKey);
     // Focus moves into the sheet, and back where it was once the sheet closes.
     const before = document.activeElement as HTMLElement | null;
-    sheet.current?.focus();
+    // A field that took the focus itself (autoFocus) keeps it.
+    if (!sheet.current?.contains(document.activeElement)) sheet.current?.focus();
     return () => {
       window.removeEventListener("keydown", onKey);
       before?.focus?.();
     };
-  }, [onClose]);
+  }, []);
 
   return (
     <div className="phone-sheet-layer">

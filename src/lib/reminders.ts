@@ -43,6 +43,8 @@ export interface Reminder {
   at: number;
   /** After this it is no longer worth showing: Outline was closed. */
   until: number;
+  /** Its buttons on the phone: Mark done and Remind me in 1 hour, or only the second. */
+  buttons?: "deadline" | "later";
 }
 
 /** A day and a time on this computer's clock, in ms. */
@@ -91,6 +93,7 @@ export function remindersOf(
             .join("\n"),
           at: at(evening, settings.evening),
           until: at(deadline.due, "00:00"),
+          buttons: deadline.kind === "exam" ? "later" : "deadline",
         });
       }
     if (settings.lectures)

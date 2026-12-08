@@ -28,6 +28,8 @@ pub fn run() {
             crash::install(app.handle());
             #[cfg(mobile)]
             account::mobile::install(app.handle());
+            #[cfg(mobile)]
+            notify::install(app.handle());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -55,6 +57,8 @@ pub fn run() {
             notify::notify,
             notify::notify_at,
             notify::notify_cancel_all,
+            notify::notify_actions,
+            notify::notify_take_actions,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Outline");

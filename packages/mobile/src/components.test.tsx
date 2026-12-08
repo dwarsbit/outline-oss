@@ -2,6 +2,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { CheckBox, Chips } from "./Parts";
 import { Sheet } from "./Sheet";
 import { TabBar } from "./TabBar";
 
@@ -71,5 +72,51 @@ describe("Sheet", () => {
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     });
     expect(onClose).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe("CheckBox", () => {
+  it("is a checkbox that ticks without opening its row", () => {
+    const onChange = vi.fn();
+    const onRow = vi.fn();
+    const shown = mount(
+      <div onClick={onRow}>
+        <CheckBox
+          checked={false}
+          label="Mark Problem set 5 as done"
+          onChange={onChange}
+        />
+      </div>,
+    );
+    const box = shown.querySelector("[role=checkbox]")!;
+    expect(box.getAttribute("aria-checked")).toBe("false");
+    expect(box.getAttribute("aria-label")).toBe("Mark Problem set 5 as done");
+    act(() => (box as HTMLElement).click());
+    expect(onChange).toHaveBeenCalledOnce();
+    expect(onRow).not.toHaveBeenCalled();
+  });
+});
+
+describe("Chips", () => {
+  it("presses the chosen chip and chooses another", () => {
+    const onChoose = vi.fn();
+    const shown = mount(
+      <Chips
+        label="Courses"
+        chosen="all"
+        onChoose={onChoose}
+        chips={[
+          { id: "all", label: "All courses" },
+          { id: "qm", label: "Quantum mechanics", dot: "blue" },
+        ]}
+      />,
+    );
+    const buttons = [...shown.querySelectorAll("button")];
+    expect(buttons.map((button) => button.getAttribute("aria-pressed"))).toEqual([
+      "true",
+      "false",
+    ]);
+    act(() => buttons[1].click());
+    expect(onChoose).toHaveBeenCalledWith("qm");
   });
 });

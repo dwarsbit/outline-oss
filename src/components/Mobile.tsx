@@ -19,7 +19,9 @@ import {
   indexedDbCache,
   needsUpdate,
   offlineStore,
+  onNoticePress,
   replaceNotices,
+  setNoticeButtons,
   type OfflineStore,
 } from "@scholarkit/mobile";
 import type { Scheduler } from "@/lib/use-reminders";
@@ -54,7 +56,23 @@ const connectPhone: Connect = async (id, doc) =>
   );
 
 /** The coming reminders, handed to the system in place of those handed before. */
-const schedule: Scheduler = (reminders) => replaceNotices(reminders);
+const schedule: Scheduler = (reminders) =>
+  replaceNotices(reminders.map((one) => ({ ...one, kind: one.buttons })));
+
+/** The buttons on reminders, in the app's language: set once the app starts. */
+const buttons = () =>
+  setNoticeButtons([
+    {
+      id: "deadline",
+      buttons: [
+        { id: "done", title: t("Mark done"), open: true },
+        { id: "later", title: t("Remind me in 1 hour") },
+      ],
+    },
+    { id: "later", buttons: [{ id: "later", title: t("Remind me in 1 hour") }] },
+  ]).catch(() => {
+    // An older phone without buttons: the reminders still come.
+  });
 
 /** Where an older app gets its update: Outline's page, which links the stores. */
 const openStore = () =>
@@ -201,31 +219,20 @@ function DegreeView({
     />
   );
   return (
-    <>
-      {!online && (
-        <div
-          role="status"
-          className="fixed inset-x-3 bottom-[calc(var(--phone-tabs)+0.5rem)] z-50 rounded-xl bg-muted px-4 py-2.5 text-sm shadow"
-        >
-          <b>{t("You're offline.")}</b>{" "}
-          {t("Your changes stay on this phone and sync when you're back online.")}
-        </div>
-      )}
-      <App
-        store={store}
-        name={name}
-        onHome={onHome}
-        homeLabel={t("Your degrees")}
-        account={menu("header")}
-        accountSettings={menu("settings")}
-        ask={ask}
-        read={(request) => server.importSyllabus(request)}
-        calendar={(url) => server.fetchCalendar(url)}
-        feed={feed}
-        schedule={schedule}
-        phone={{ onDegrees: onHome }}
-      />
-    </>
+    <App
+      store={store}
+      name={name}
+      onHome={onHome}
+      homeLabel={t("Your degrees")}
+      account={menu("header")}
+      accountSettings={menu("settings")}
+      ask={ask}
+      read={(request) => server.importSyllabus(request)}
+      calendar={(url) => server.fetchCalendar(url)}
+      feed={feed}
+      schedule={schedule}
+      phone={{ onDegrees: onHome, offline: !online, presses: onNoticePress }}
+    />
   );
 }
 
@@ -239,6 +246,7 @@ export function Mobile() {
   // An app the server no longer works with asks for the update first.
   useEffect(() => {
     void needsUpdate(__APP_VERSION__, () => server.mobileMinVersion()).then(setTooOld);
+    void buttons();
   }, []);
 
   useEffect(() => {
