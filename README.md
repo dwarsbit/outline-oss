@@ -143,6 +143,12 @@ pnpm build:web    # the browser app, into dist-web
   (`account.rs`, with the token in the system's credential store).
   `OUTLINE_SERVER` sets another server, such as `http://localhost:3000` for
   a server on this computer.
+- `src-tauri/tauri.conf.json`: the desktop app's content security policy.
+  Scripts come only from the app itself. Images may come from any `https:`
+  address, because a page can show an image by its web address, as Markdown
+  does; fetching them through the app instead is a change we may make later.
+  Styles allow `'unsafe-inline'`, because the editor and its menus set styles
+  on elements, which a nonce can't cover.
 - [Releasing](docs/releasing.md): how a version is built and published
 - [Content style](CONTENT.md): the rules for all public text, from the
   Polemic design system. Change them there first.
