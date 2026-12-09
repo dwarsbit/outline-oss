@@ -3,6 +3,7 @@
 ## 0.5.0 (unreleased)
 
 - **Settings** show less text. Each setting's explanation is behind the info icon next to its name: point at it or click it to read it. The lines under the section titles are gone. What you need to see stays in view, such as where your text goes.
+- **Dialogs** close the same way: every dialog has an X in its corner.
 - The desktop app comes with newer versions of the libraries that read JSON, web addresses and cookies, which fix known security issues in them.
 
 ## 0.4.0 (2026-12-07)

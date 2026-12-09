@@ -150,11 +150,6 @@ export function PlacementDialog({
       onClose={onClose}
     >
       <div className="mt-1 w-[520px] max-w-full">
-        <p className="text-[13px] text-muted-foreground">
-          {t(
-            "Outline couldn't tell which course these events are for. It asks once and remembers your answer.",
-          )}
-        </p>
         <ul className="mt-3 flex flex-col divide-y rounded-lg border">
           {sync.unplaced.map((group) => (
             <li key={group.label} className="flex flex-col gap-2 px-3 py-2.5">

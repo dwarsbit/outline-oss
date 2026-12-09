@@ -514,7 +514,6 @@
   "Mark as seen": "Als gesehen markieren",
   "Which courses are these on {platform}?": "Welche Kurse sind das auf {platform}?",
   "Which courses are these?": "Welche Kurse sind das?",
-  "Outline couldn't tell which course these events are for. It asks once and remembers your answer.": "Outline konnte nicht erkennen, zu welchem Kurs diese Termine gehören. Es fragt einmal und merkt sich deine Antwort.",
   "{count} events": {
     "one": "{count} Termin",
     "other": "{count} Termine"
@@ -1238,10 +1237,8 @@
   "Can read": "Kann lesen",
   "Owner": "Eigentümer:in",
   "(you)": "(du)",
-  "People you invite work on the binder with you, in the browser or in the desktop app. What they add counts toward your storage.": "Personen, die du einlädst, arbeiten mit dir am Binder, im Browser oder in der Desktop-App. Was sie hinzufügen, zählt zu deinem Speicher.",
   "{owner} owns this binder and decides who works on it. You can edit it.": "{owner} gehört dieser Binder und entscheidet, wer daran arbeitet. Du kannst ihn bearbeiten.",
   "{owner} owns this binder and decides who works on it. You can read it.": "{owner} gehört dieser Binder und entscheidet, wer daran arbeitet. Du kannst ihn lesen.",
-  "People you invite work on the project with you, in the browser or in the desktop app. What they add counts toward your storage.": "Personen, die du einlädst, arbeiten mit dir am Projekt, im Browser oder in der Desktop-App. Was sie hinzufügen, zählt zu deinem Speicher.",
   "{owner} owns this project and decides who works on it. You can edit it.": "{owner} gehört dieses Projekt und entscheidet, wer daran arbeitet. Du kannst es bearbeiten.",
   "{owner} owns this project and decides who works on it. You can read it.": "{owner} gehört dieses Projekt und entscheidet, wer daran arbeitet. Du kannst es lesen.",
   "Invite sent to {email}.": "Einladung an {email} gesendet.",
@@ -1262,8 +1259,6 @@
   "Invited · can edit · expires {day}": "Eingeladen · kann bearbeiten · läuft ab {day}",
   "Invited · can read · expires {day}": "Eingeladen · kann lesen · läuft ab {day}",
   "Cancel invite": "Einladung zurückziehen",
-  "Invite a colleague to add sources, or a supervisor to read along.": "Lade eine Kollegin oder einen Kollegen ein, Quellen hinzuzufügen, oder deine Betreuung, mitzulesen.",
-  "Invite a co-author to edit, or a supervisor to read along.": "Lade Mitautor:innen zum Bearbeiten ein, oder deine Betreuung zum Mitlesen.",
   "Leaving…": "Wird verlassen…",
   "Insert block": "Block einfügen",
   "No block matches “{query}”.": "Kein Block passt zu „{query}“.",
