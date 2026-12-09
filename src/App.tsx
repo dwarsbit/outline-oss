@@ -24,15 +24,16 @@ import {
 import type { SendTurn } from "@scholarkit/assistant";
 import { HomeMark } from "@scholarkit/editor/components/AppShell";
 import { ConfirmDialog } from "@scholarkit/editor/components/ConfirmDialog";
+import { EmptyState } from "@scholarkit/editor/components/EmptyState";
 import {
   BUTTON,
   HEADER_BUTTON,
   PRIMARY_BUTTON,
 } from "@scholarkit/editor/components/Dialog";
 import { Select } from "@scholarkit/editor/components/Select";
-import { HelpMenu } from "@scholarkit/account-menu";
+import { HelpButton } from "@scholarkit/editor/components/HelpButton";
 import { cn } from "@scholarkit/editor/lib/cn";
-import { dragWindow } from "@scholarkit/editor/lib/platform";
+import { dragWindow, shortcut } from "@scholarkit/editor/lib/platform";
 import { formatNumber, t, tn } from "@scholarkit/i18n";
 import { AuditView } from "@/components/AuditView";
 import { DeadlineDialog } from "@/components/DeadlineDialog";
@@ -632,29 +633,22 @@ export default function App({
   const body = (() => {
     if (degree.problem)
       return (
-        <Empty title={t("This degree couldn't be opened")} help={degree.problem} />
+        <EmptyState title={t("This degree couldn't be opened")} help={degree.problem} />
       );
-    if (!degree.pages) return <Empty title={t("Opening…")} help="" />;
+    if (!degree.pages) return <EmptyState title={t("Opening…")} />;
     if (!year)
       return <FirstYear onAdd={(added) => switchYear(degree.addYear(added))} />;
     if (courses.length === 0)
       return (
-        <Empty
-          icon={shown.icon}
-          title={t("No courses yet")}
-          help={t(
-            "Add the courses of {year} to plan their deadlines, readings, exercises and lectures.",
-            { year: year.name },
-          )}
-        >
+        <EmptyState icon={<shown.icon aria-hidden />} title={t("No courses yet")}>
           <button
             type="button"
-            className={cn(PRIMARY_BUTTON, "mt-3")}
+            className={PRIMARY_BUTTON}
             onClick={() => setDialog({ kind: "course" })}
           >
             {t("Add course")}
           </button>
-        </Empty>
+        </EmptyState>
       );
     if (phone && view === "today")
       return (
@@ -763,22 +757,11 @@ export default function App({
     if (view === "audit" && audited) {
       if (audited.topics.length === 0)
         return (
-          <Empty
-            icon={Crosshair}
-            title={t("No topics yet")}
-            help={t(
-              "Add the topics the exams of {course} ask about, then rate yourself or add scores to see where you stand.",
-              { course: audited.title },
-            )}
-          >
-            <button
-              type="button"
-              className={cn(PRIMARY_BUTTON, "mt-3")}
-              onClick={addTopic}
-            >
+          <EmptyState icon={<Crosshair aria-hidden />} title={t("No topics yet")}>
+            <button type="button" className={PRIMARY_BUTTON} onClick={addTopic}>
               {t("Add topic")}
             </button>
-          </Empty>
+          </EmptyState>
         );
       return (
         <div className={cn("view-with-panel", topic && "has-panel")}>
@@ -879,21 +862,11 @@ export default function App({
     }
     if (all.length === 0)
       return (
-        <Empty
-          icon={CalendarClock}
-          title={t("No deadlines yet")}
-          help={t(
-            "Add the exams, hand-ins and presentations of your courses. They show on a strip of the whole period.",
-          )}
-        >
-          <button
-            type="button"
-            className={cn(PRIMARY_BUTTON, "mt-3")}
-            onClick={addDeadline}
-          >
+        <EmptyState icon={<CalendarClock aria-hidden />} title={t("No deadlines yet")}>
+          <button type="button" className={PRIMARY_BUTTON} onClick={addDeadline}>
             {t("Add deadline")}
           </button>
-        </Empty>
+        </EmptyState>
       );
     return (
       <div className={cn("view-with-panel", selectedEntry && "has-panel")}>
@@ -1063,7 +1036,7 @@ export default function App({
                         <Plus className={ICON} aria-hidden />
                         <span className="flex-1 text-left">{addLabel}</span>
                         <kbd className="font-sans text-2xs text-muted-foreground">
-                          {t("Cmd/Ctrl + N")}
+                          {shortcut("Mod+N")}
                         </kbd>
                       </button>
                     )}
@@ -1170,11 +1143,12 @@ export default function App({
                             }}
                           />
                         </div>
-                        <HelpMenu
+                        <HelpButton
                           guide={{
                             label: t("Outline on scholarkit.app"),
                             url: "https://scholarkit.app/outline",
                           }}
+                          shortcuts={[["Mod+N", t("Add to the open view")]]}
                         />
                       </div>
                     </div>
@@ -1286,7 +1260,7 @@ export default function App({
                           type="button"
                           className={cn(HEADER_BUTTON, "header-add")}
                           onClick={add}
-                          title={t("{action} (Cmd/Ctrl + N)", { action: addLabel })}
+                          title={`${addLabel} (${shortcut("Mod+N")})`}
                         >
                           <Plus className="size-3.5" aria-hidden />
                           {addLabel}
@@ -2009,33 +1983,6 @@ function FirstYear({ onAdd }: { onAdd: (year: Omit<Year, "folder">) => void }) {
           {t("Add year")}
         </button>
       </form>
-    </div>
-  );
-}
-
-function Empty({
-  icon: Icon,
-  title,
-  help,
-  children,
-}: {
-  icon?: LucideIcon;
-  title: string;
-  help: string;
-  children?: ReactNode;
-}) {
-  return (
-    <div className="grid min-h-0 flex-1 place-items-center overflow-y-auto p-6 text-center">
-      <div className="flex max-w-sm flex-col items-center gap-2">
-        {Icon && (
-          <span className="grid size-10 place-items-center rounded-full bg-tint-soft text-tint-foreground">
-            <Icon className="size-5" aria-hidden />
-          </span>
-        )}
-        <p className="mt-1 text-sm font-medium">{title}</p>
-        {help && <p className="text-[13px] text-muted-foreground">{help}</p>}
-        {children}
-      </div>
     </div>
   );
 }

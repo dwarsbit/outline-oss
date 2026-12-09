@@ -401,7 +401,7 @@ function ComingUp({
             soon && "border-tint-edge bg-tint-soft",
           )}
         >
-          <span className="text-[10px] font-semibold text-tint-foreground uppercase">
+          <span className="text-[10px] font-semibold text-tint-foreground">
             {formatDate(date, { month: "short" })}
           </span>
           <span className="mt-0.5 text-base font-semibold tabular-nums">

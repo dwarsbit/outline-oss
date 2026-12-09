@@ -6,6 +6,7 @@
 - **Dialogs** close the same way: every dialog has an X in its corner.
 - The desktop app comes with newer versions of the libraries that read JSON, web addresses and cookies, which fix known security issues in them.
 - The desktop app still finds a new version when our server can't be reached: it then looks at the releases on GitHub.
+- **Less text**: empty views show one short line and a button. The sidebar is as wide as in the other apps, key hints show the keys of your own system (⌘N on a Mac, Ctrl+N elsewhere), and the help menu lists **Keyboard shortcuts**.
 
 ## 0.4.0 (2026-12-07)
 

@@ -39,7 +39,7 @@
 /* ---------- Shell: the sidebar on the backdrop, the page as a card ---------- */
 .app {
   display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
+  grid-template-columns: 248px minmax(0, 1fr);
   gap: 8px;
   height: 100%;
   padding: 8px;
