@@ -88,10 +88,11 @@ export function WeekEmailSettings({ week }: { week: WeekEmailControl }) {
     <SettingsRow
       label={label}
       badge={state && !state.allowed ? t("Plus") : undefined}
-      description={
+      description={t("Deadlines, readings and weak spots for the week ahead")}
+      note={
         state && !state.allowed
-          ? `${t("Deadlines, readings and weak spots for the week ahead")}. ${t("The Monday email comes with Plus and Pro.")}`
-          : t("Deadlines, readings and weak spots for the week ahead")
+          ? t("The Monday email comes with Plus and Pro.")
+          : undefined
       }
       control={
         state ? (

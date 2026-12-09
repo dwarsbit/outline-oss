@@ -77,9 +77,6 @@ export function SettingsDialog({
       id: "general",
       label: t("General"),
       icon: <SlidersHorizontal />,
-      intro: t(
-        "The language of the interface, reminders, and what Outline sends when it fails.",
-      ),
       cards: [
         {
           title: t("Language"),
@@ -143,7 +140,6 @@ export function SettingsDialog({
       id: "appearance",
       label: t("Appearance"),
       icon: <Palette />,
-      intro: t("How Outline looks on this device."),
       cards: [
         {
           title: t("Theme"),
@@ -165,9 +161,6 @@ export function SettingsDialog({
       hidden: !feed && !platform,
       label: t("Calendar"),
       icon: <CalendarSync />,
-      intro: t(
-        "This degree in step with your learning platform, and in the calendar app you already use.",
-      ),
       cards: [
         {
           title: t("Learning platform"),
@@ -208,9 +201,6 @@ export function SettingsDialog({
       hidden: !accountCard,
       label: t("Account"),
       icon: <UserRound />,
-      intro: t(
-        "Your Scholarkit account: your plan, what you've used, and what Outline keeps in it.",
-      ),
       cards: [
         {
           title: t("Scholarkit account"),
@@ -285,7 +275,6 @@ export function SettingsDialog({
       hidden: !updater,
       label: t("Updates"),
       icon: <RefreshCw />,
-      intro: t("New versions of Outline, and when it looks for them."),
       cards: [
         {
           title: t("Updates"),

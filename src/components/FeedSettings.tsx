@@ -65,10 +65,11 @@ export function FeedSettings({ feed }: { feed: FeedControl }) {
       <SettingsRow
         label={t("Calendar feed")}
         badge={state && !state.allowed ? t("Plus") : undefined}
-        description={
+        description={description}
+        note={
           state && !state.allowed
-            ? `${description} ${t("The calendar feed comes with Plus and Pro.")}`
-            : description
+            ? t("The calendar feed comes with Plus and Pro.")
+            : undefined
         }
         control={
           !state ? (
@@ -113,8 +114,9 @@ export function FeedSettings({ feed }: { feed: FeedControl }) {
           <SettingsRow
             label={t("Link")}
             description={t(
-              "Add it as a calendar by link (Google Calendar: Other calendars, From URL). Anyone with the link sees your deadlines.",
+              "Add it as a calendar by link (Google Calendar: Other calendars, From URL).",
             )}
+            note={t("Anyone with the link sees your deadlines.")}
           >
             <div className="flex gap-1.5 pb-2.5">
               <input
@@ -168,12 +170,13 @@ export function FeedSettings({ feed }: { feed: FeedControl }) {
           />
           <SettingsRow
             label={t("New link")}
-            description={
+            description={t("For when the link got out. The old one stops working.")}
+            note={
               confirmReset
                 ? t(
                     "The old link stops working. Calendars that use it need the new one.",
                   )
-                : t("For when the link got out. The old one stops working.")
+                : undefined
             }
             control={
               confirmReset ? (
