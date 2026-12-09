@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.6.0 (unreleased)
+## 0.6.0 (2026-12-09)
 
 - **Settings**, **Account** has a link to add or change your profile photo.
 
