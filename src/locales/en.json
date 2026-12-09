@@ -212,6 +212,8 @@
   "For when the link got out. The old one stops working.": "For when the link got out. The old one stops working.",
   "The old link stops working. Calendars that use it need the new one.": "The old link stops working. Calendars that use it need the new one.",
   "Make a new link": "Make a new link",
+  "Fewer options": "Fewer options",
+  "More options": "More options",
   "Color": "Color",
   "All year": "All year",
   "Give the course a name.": "Give the course a name.",
@@ -341,6 +343,7 @@
   "No day given": "No day given",
   "Already in the course": "Already in the course",
   "Day of {title}": "Day of {title}",
+  "Pick a day": "Pick a day",
   "Check date": "Check date",
   "Edit item": "Edit item",
   "Give it a name.": "Give it a name.",
@@ -366,6 +369,7 @@
   "For a deadline": "For a deadline",
   "None": "None",
   "Every week until, if it repeats": "Every week until, if it repeats",
+  "Doesn't repeat": "Doesn't repeat",
   "Add": "Add",
   "{name}, done": "{name}, done",
   "Mark {name} as done": "Mark {name} as done",
@@ -689,18 +693,8 @@
   "update upgrade new version release download install restart": "update upgrade new version release download install restart",
   "Version": "Version",
   "version about check now latest": "version about check now latest",
-  "Nothing planned for today": "Nothing planned for today",
-  "All done for today": "All done for today",
-  "{count} things today, about {time}": {
-    "one": "{count} thing today, about {time}",
-    "other": "{count} things today, about {time}"
-  },
-  "{count} things today": {
-    "one": "{count} thing today",
-    "other": "{count} things today"
-  },
+  "Nothing planned": "Nothing planned",
   "{time} left": "{time} left",
-  "Nothing in the tracker for today.": "Nothing in the tracker for today.",
   "{count} things": {
     "one": "{count} thing",
     "other": "{count} things"
@@ -711,6 +705,11 @@
   "{list} this week.": "{list} this week.",
   "{deadline} needs “{step}” today.": "{deadline} needs “{step}” today.",
   "{deadline} needs “{step}” by {day}.": "{deadline} needs “{step}” by {day}.",
+  "all done": "all done",
+  "{count} things, about {time}": {
+    "one": "{count} thing, about {time}",
+    "other": "{count} things, about {time}"
+  },
   "{name} due {day}": "{name} due {day}",
   "about {time}": "about {time}",
   "Open the recording": "Open the recording",
@@ -1127,6 +1126,7 @@
     "other": "{count} entries"
   },
   "{shown} of {total} entries": "{shown} of {total} entries",
+  "No date": "No date",
   "Heading {level}": "Heading {level}",
   "Toggle": "Toggle",
   "Caption": "Caption",

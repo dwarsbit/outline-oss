@@ -212,6 +212,8 @@
   "For when the link got out. The old one stops working.": "Falls der Link in falsche Hände geraten ist. Der alte funktioniert dann nicht mehr.",
   "The old link stops working. Calendars that use it need the new one.": "Der alte Link funktioniert dann nicht mehr. Kalender, die ihn nutzen, brauchen den neuen.",
   "Make a new link": "Neuen Link erstellen",
+  "Fewer options": "Weniger Optionen",
+  "More options": "Weitere Optionen",
   "Color": "Farbe",
   "All year": "Ganzjährig",
   "Give the course a name.": "Gib dem Kurs einen Namen.",
@@ -341,6 +343,7 @@
   "No day given": "Kein Tag angegeben",
   "Already in the course": "Schon im Kurs",
   "Day of {title}": "Tag von {title}",
+  "Pick a day": "Tag wählen",
   "Check date": "Datum prüfen",
   "Edit item": "Eintrag bearbeiten",
   "Give it a name.": "Gib ihm einen Namen.",
@@ -366,6 +369,7 @@
   "For a deadline": "Für eine Frist",
   "None": "Keiner",
   "Every week until, if it repeats": "Jede Woche bis, falls es sich wiederholt",
+  "Doesn't repeat": "Wiederholt sich nicht",
   "Add": "Hinzufügen",
   "{name}, done": "{name}, erledigt",
   "Mark {name} as done": "{name} als erledigt markieren",
@@ -689,18 +693,8 @@
   "update upgrade new version release download install restart": "update aktualisieren neue version release herunterladen installieren neu starten upgrade new version download install restart",
   "Version": "Version",
   "version about check now latest": "version über jetzt suchen neueste about check now latest",
-  "Nothing planned for today": "Heute nichts geplant",
-  "All done for today": "Für heute alles erledigt",
-  "{count} things today, about {time}": {
-    "one": "{count} Sache heute, etwa {time}",
-    "other": "{count} Sachen heute, etwa {time}"
-  },
-  "{count} things today": {
-    "one": "{count} Sache heute",
-    "other": "{count} Sachen heute"
-  },
+  "Nothing planned": "Nichts geplant",
   "{time} left": "noch {time}",
-  "Nothing in the tracker for today.": "Heute nichts im Tracker.",
   "{count} things": {
     "one": "{count} Sache",
     "other": "{count} Sachen"
@@ -711,6 +705,11 @@
   "{list} this week.": "{list} diese Woche.",
   "{deadline} needs “{step}” today.": "{deadline} braucht heute „{step}“.",
   "{deadline} needs “{step}” by {day}.": "{deadline} braucht „{step}“ bis {day}.",
+  "all done": "alles erledigt",
+  "{count} things, about {time}": {
+    "one": "{count} Sache, etwa {time}",
+    "other": "{count} Sachen, etwa {time}"
+  },
   "{name} due {day}": "{name} fällig {day}",
   "about {time}": "etwa {time}",
   "Open the recording": "Aufzeichnung öffnen",
@@ -1127,6 +1126,7 @@
     "other": "{count} Einträge"
   },
   "{shown} of {total} entries": "{shown} von {total} Einträgen",
+  "No date": "Kein Datum",
   "Heading {level}": "Überschrift {level}",
   "Toggle": "Aufklappbereich",
   "Caption": "Beschriftung",

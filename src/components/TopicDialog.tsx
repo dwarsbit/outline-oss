@@ -1,3 +1,4 @@
+import { DateField } from "@scholarkit/editor/components/DateField";
 import { useState } from "react";
 import { Dialog } from "@scholarkit/editor/components/Dialog";
 import { Select } from "@scholarkit/editor/components/Select";
@@ -203,13 +204,7 @@ export function ScoreDialog({
           />
         </Field>
         <Field label={t("Day")}>
-          <input
-            type="date"
-            value={on}
-            max={today}
-            onChange={(event) => setOn(event.target.value)}
-            className={INPUT}
-          />
+          <DateField value={on} max={today} onChange={setOn} className={INPUT} />
         </Field>
         <Field label={t("What went wrong, if anything")} className="col-span-2">
           <input

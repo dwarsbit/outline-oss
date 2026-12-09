@@ -1,3 +1,4 @@
+import { DateField } from "@scholarkit/editor/components/DateField";
 import { useRef, useState } from "react";
 import { useUpgrade } from "@scholarkit/account-menu";
 import { ServerError } from "@scholarkit/editor/lib/account";
@@ -691,18 +692,17 @@ function ImportRowView({
       <span className="flex justify-end">
         {dated && (row.unsure || !row.on) ? (
           picking || !row.on ? (
-            <input
-              type="date"
+            <DateField
               aria-label={t("Day of {title}", { title: row.title })}
               value={row.on}
               min={year.starts}
               max={year.ends}
-              autoFocus={picking}
-              onChange={(event) => {
-                if (isDay(event.target.value))
-                  onChoose({ on: event.target.value, include: true });
+              placeholder={t("Pick a day")}
+              autoOpen={picking}
+              onChange={(day) => {
+                if (isDay(day)) onChoose({ on: day, include: true });
               }}
-              className="h-7 rounded-md border bg-background px-1.5 text-xs"
+              className="h-7 w-[8.5rem] rounded-md border bg-background px-2 text-xs"
             />
           ) : (
             <button

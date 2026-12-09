@@ -1,3 +1,4 @@
+import { DateField } from "@scholarkit/editor/components/DateField";
 import { useEffect, useState } from "react";
 import { LoaderCircle, Sparkles } from "lucide-react";
 import type { SendTurn } from "@scholarkit/assistant";
@@ -224,18 +225,14 @@ export function PlanDialog({
                       !step.include && "text-muted-foreground line-through",
                     )}
                   />
-                  <input
-                    type="date"
+                  <DateField
                     value={step.by ?? ""}
                     min={today}
                     max={deadline.due}
+                    clearable
                     aria-label={t("Done by")}
-                    onChange={(event) =>
-                      change(index, {
-                        by: isDay(event.target.value) ? event.target.value : null,
-                      })
-                    }
-                    className={cn(BOX, "ml-6 w-[8.5rem] flex-none px-1.5 sm:ml-0")}
+                    onChange={(day) => change(index, { by: isDay(day) ? day : null })}
+                    className={cn(BOX, "ml-6 w-[8.5rem] flex-none px-2 sm:ml-0")}
                   />
                 </li>
               ))}

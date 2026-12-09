@@ -1,3 +1,4 @@
+import { DateField } from "@scholarkit/editor/components/DateField";
 import { useState } from "react";
 import { Dialog } from "@scholarkit/editor/components/Dialog";
 import { Select } from "@scholarkit/editor/components/Select";
@@ -14,7 +15,14 @@ import {
   type DeadlineStatus,
 } from "@/lib/year";
 import type { DeadlineDraft } from "@/lib/use-degree";
-import { DialogButtons, Field, INPUT, TEXTAREA } from "./Forms";
+import {
+  DialogButtons,
+  Field,
+  INPUT,
+  MoreOptions,
+  TEXTAREA,
+  useMoreOptions,
+} from "./Forms";
 
 /**
  * Adds a deadline to a course, or changes one: its name, course, kind, day
@@ -51,6 +59,7 @@ export function DeadlineDialog({
   const [handIn, setHandIn] = useState(deadline?.handIn ?? "");
   const [notes, setNotes] = useState(deadline?.notes ?? "");
   const [problem, setProblem] = useState<string | null>(null);
+  const [more, toggleMore] = useMoreOptions(Boolean(deadline));
 
   return (
     <Dialog title={deadline ? t("Edit deadline") : t("New deadline")} onClose={onClose}>
@@ -116,75 +125,82 @@ export function DeadlineDialog({
           />
         </Field>
         <Field label={t("Due")}>
-          <input
-            type="date"
+          <DateField
             value={due}
             min={deadline ? undefined : today}
-            onChange={(event) => setDue(event.target.value)}
+            onChange={setDue}
             className={INPUT}
           />
         </Field>
-        <Field label={t("Time, if any")}>
-          <input
-            type="time"
-            value={time}
-            onChange={(event) => setTime(event.target.value)}
-            className={INPUT}
-          />
-        </Field>
-        <Field label={t("Weight")}>
-          <input
-            value={weight}
-            maxLength={40}
-            onChange={(event) => setWeight(event.target.value)}
-            placeholder={t("25% or pass or fail")}
-            className={INPUT}
-          />
-        </Field>
-        <Field label={t("Grade, once marked")}>
-          <input
-            value={grade}
-            maxLength={20}
-            onChange={(event) => setGrade(event.target.value)}
-            placeholder={t("7.5, 82% or B+")}
-            className={INPUT}
-          />
-        </Field>
-        <Field label={t("Status")}>
-          <Select
-            value={status}
-            onChange={setStatus}
-            aria-label={t("Status")}
-            className="w-full"
-            options={STATUSES.map((value) => ({ value, label: statusLabel(value) }))}
-          />
-        </Field>
-        <Field label={t("Length")}>
-          <input
-            value={length}
-            maxLength={120}
-            onChange={(event) => setLength(event.target.value)}
-            placeholder={t("2,500 words, APA 7")}
-            className={INPUT}
-          />
-        </Field>
-        <Field label={t("Hand in")} className="col-span-2">
-          <input
-            value={handIn}
-            maxLength={120}
-            onChange={(event) => setHandIn(event.target.value)}
-            placeholder={t("PDF via the course page")}
-            className={INPUT}
-          />
-        </Field>
-        <Field label={t("Notes")} className="col-span-2">
-          <textarea
-            value={notes}
-            rows={3}
-            onChange={(event) => setNotes(event.target.value)}
-            className={TEXTAREA}
-          />
-        </Field>
+        <MoreOptions open={more} onToggle={toggleMore} />
+        {more && (
+          <>
+            <Field label={t("Time, if any")}>
+              <input
+                type="time"
+                value={time}
+                onChange={(event) => setTime(event.target.value)}
+                className={INPUT}
+              />
+            </Field>
+            <Field label={t("Weight")}>
+              <input
+                value={weight}
+                maxLength={40}
+                onChange={(event) => setWeight(event.target.value)}
+                placeholder={t("25% or pass or fail")}
+                className={INPUT}
+              />
+            </Field>
+            <Field label={t("Grade, once marked")}>
+              <input
+                value={grade}
+                maxLength={20}
+                onChange={(event) => setGrade(event.target.value)}
+                placeholder={t("7.5, 82% or B+")}
+                className={INPUT}
+              />
+            </Field>
+            <Field label={t("Status")}>
+              <Select
+                value={status}
+                onChange={setStatus}
+                aria-label={t("Status")}
+                className="w-full"
+                options={STATUSES.map((value) => ({
+                  value,
+                  label: statusLabel(value),
+                }))}
+              />
+            </Field>
+            <Field label={t("Length")}>
+              <input
+                value={length}
+                maxLength={120}
+                onChange={(event) => setLength(event.target.value)}
+                placeholder={t("2,500 words, APA 7")}
+                className={INPUT}
+              />
+            </Field>
+            <Field label={t("Hand in")} className="col-span-2">
+              <input
+                value={handIn}
+                maxLength={120}
+                onChange={(event) => setHandIn(event.target.value)}
+                placeholder={t("PDF via the course page")}
+                className={INPUT}
+              />
+            </Field>
+            <Field label={t("Notes")} className="col-span-2">
+              <textarea
+                value={notes}
+                rows={3}
+                onChange={(event) => setNotes(event.target.value)}
+                className={TEXTAREA}
+              />
+            </Field>
+          </>
+        )}
         <div className="col-span-2 -mt-1">
           <DialogButtons
             label={deadline ? t("Save") : t("Add deadline")}

@@ -1,3 +1,4 @@
+import { DateField } from "@scholarkit/editor/components/DateField";
 import { useState } from "react";
 import { Check, Pencil, Plus, Sparkles, Trash2, X } from "lucide-react";
 import { BUTTON } from "@scholarkit/editor/components/Dialog";
@@ -212,7 +213,7 @@ export function DeadlinePanel({
 }
 
 /** A date beside the step's name: as wide as a date, never the whole row. */
-const DATE_INPUT = cn(BOX, "w-[8.5rem] flex-none px-1.5");
+const DATE_INPUT = cn(BOX, "w-[8.5rem] flex-none px-2");
 
 function AddStep({ due, onAdd }: { due: Day; onAdd: (step: Step) => void }) {
   const [text, setText] = useState("");
@@ -236,11 +237,12 @@ function AddStep({ due, onAdd }: { due: Day; onAdd: (step: Step) => void }) {
         aria-label={t("Step")}
         className={cn(BOX, "flex-1 px-2.5")}
       />
-      <input
-        type="date"
+      <DateField
         value={by}
         max={due}
-        onChange={(event) => setBy(event.target.value)}
+        clearable
+        placeholder={t("Done by")}
+        onChange={setBy}
         aria-label={t("Done by")}
         className={DATE_INPUT}
       />

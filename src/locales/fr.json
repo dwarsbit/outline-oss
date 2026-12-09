@@ -221,6 +221,8 @@
   "For when the link got out. The old one stops working.": "Si le lien a circulé. L’ancien cesse de fonctionner.",
   "The old link stops working. Calendars that use it need the new one.": "L’ancien lien cesse de fonctionner. Les calendriers qui l’utilisent ont besoin du nouveau.",
   "Make a new link": "Créer un nouveau lien",
+  "Fewer options": "Moins d’options",
+  "More options": "Plus d’options",
   "Color": "Couleur",
   "All year": "Toute l’année",
   "Give the course a name.": "Donnez un nom au cours.",
@@ -354,6 +356,7 @@
   "No day given": "Aucun jour indiqué",
   "Already in the course": "Déjà dans le cours",
   "Day of {title}": "Jour de {title}",
+  "Pick a day": "Choisir un jour",
   "Check date": "Vérifier la date",
   "Edit item": "Modifier l’élément",
   "Give it a name.": "Donnez-lui un nom.",
@@ -379,6 +382,7 @@
   "For a deadline": "Pour une échéance",
   "None": "Aucun",
   "Every week until, if it repeats": "Chaque semaine jusqu’au, s’il se répète",
+  "Doesn't repeat": "Ne se répète pas",
   "Add": "Ajouter",
   "{name}, done": "{name}, fait",
   "Mark {name} as done": "Marquer {name} comme fait",
@@ -721,20 +725,8 @@
   "update upgrade new version release download install restart": "mise à jour nouvelle version téléchargement installer redémarrer update upgrade new version release download install restart",
   "Version": "Version",
   "version about check now latest": "version à propos vérifier maintenant dernière about check now latest",
-  "Nothing planned for today": "Rien de prévu aujourd’hui",
-  "All done for today": "Tout est fait pour aujourd’hui",
-  "{count} things today, about {time}": {
-    "one": "{count} élément aujourd’hui, environ {time}",
-    "many": "{count} éléments aujourd’hui, environ {time}",
-    "other": "{count} éléments aujourd’hui, environ {time}"
-  },
-  "{count} things today": {
-    "one": "{count} élément aujourd’hui",
-    "many": "{count} éléments aujourd’hui",
-    "other": "{count} éléments aujourd’hui"
-  },
+  "Nothing planned": "Rien de prévu",
   "{time} left": "encore {time}",
-  "Nothing in the tracker for today.": "Rien dans le suivi pour aujourd’hui.",
   "{count} things": {
     "one": "{count} élément",
     "many": "{count} éléments",
@@ -746,6 +738,12 @@
   "{list} this week.": "{list} cette semaine.",
   "{deadline} needs “{step}” today.": "{deadline} demande « {step} » aujourd’hui.",
   "{deadline} needs “{step}” by {day}.": "{deadline} demande « {step} » d’ici {day}.",
+  "all done": "tout est fait",
+  "{count} things, about {time}": {
+    "one": "{count} élément, environ {time}",
+    "many": "{count} éléments, environ {time}",
+    "other": "{count} éléments, environ {time}"
+  },
   "{name} due {day}": "{name} à rendre {day}",
   "about {time}": "environ {time}",
   "Open the recording": "Ouvrir l’enregistrement",
@@ -1178,6 +1176,7 @@
     "other": "{count} entrées"
   },
   "{shown} of {total} entries": "{shown} sur {total} entrées",
+  "No date": "Aucune date",
   "Heading {level}": "Titre {level}",
   "Toggle": "Bloc dépliable",
   "Caption": "Légende",

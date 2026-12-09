@@ -1,3 +1,4 @@
+import { DateField } from "@scholarkit/editor/components/DateField";
 import { useState } from "react";
 import { Dialog } from "@scholarkit/editor/components/Dialog";
 import { Select } from "@scholarkit/editor/components/Select";
@@ -14,7 +15,14 @@ import {
   type TrackerItem,
 } from "@/lib/year";
 import { BinderPicker } from "./BinderPicker";
-import { DialogButtons, Field, INPUT, TEXTAREA } from "./Forms";
+import {
+  DialogButtons,
+  Field,
+  INPUT,
+  MoreOptions,
+  TEXTAREA,
+  useMoreOptions,
+} from "./Forms";
 
 /** The most weeks a repeating item is added for: a year. */
 const MAX_WEEKS = 53;
@@ -69,6 +77,7 @@ export function ItemDialog({
   const [until, setUntil] = useState("");
   const [notes, setNotes] = useState(item?.notes ?? "");
   const [problem, setProblem] = useState<string | null>(null);
+  const [more, toggleMore] = useMoreOptions(Boolean(item));
 
   const deadlines = courses.find((entry) => entry.path === course)?.deadlines ?? [];
   const counted = kind !== "lecture";
@@ -171,138 +180,145 @@ export function ItemDialog({
           />
         </Field>
         <Field label={t("Day")}>
-          <input
-            type="date"
-            value={on}
-            onChange={(event) => setOn(event.target.value)}
-            className={INPUT}
-          />
+          <DateField value={on} onChange={setOn} className={INPUT} />
         </Field>
-        <Field label={t("Time, if any")}>
-          <input
-            type="time"
-            value={time}
-            onChange={(event) => setTime(event.target.value)}
-            className={INPUT}
-          />
-        </Field>
-        {counted ? (
+        <MoreOptions open={more} onToggle={toggleMore} />
+        {more && (
           <>
-            <Field label={kind === "exercise" ? t("Questions") : t("Pages")}>
+            <Field label={t("Time, if any")}>
+              <input
+                type="time"
+                value={time}
+                onChange={(event) => setTime(event.target.value)}
+                className={INPUT}
+              />
+            </Field>
+            {counted ? (
+              <>
+                <Field label={kind === "exercise" ? t("Questions") : t("Pages")}>
+                  <input
+                    type="number"
+                    min={1}
+                    inputMode="numeric"
+                    value={total}
+                    onChange={(event) => setTotal(event.target.value)}
+                    placeholder={kind === "exercise" ? "6" : "24"}
+                    className={INPUT}
+                  />
+                </Field>
+                <Field
+                  label={kind === "exercise" ? t("Questions done") : t("Pages read")}
+                >
+                  <input
+                    type="number"
+                    min={0}
+                    inputMode="numeric"
+                    value={done}
+                    onChange={(event) => setDone(event.target.value)}
+                    placeholder="0"
+                    className={INPUT}
+                  />
+                </Field>
+              </>
+            ) : (
+              <>
+                <Field label={t("Where")}>
+                  <input
+                    value={where}
+                    maxLength={120}
+                    onChange={(event) => setWhere(event.target.value)}
+                    placeholder={t("Room C1.12")}
+                    className={INPUT}
+                  />
+                </Field>
+                <Field label={t("Recording, if any")}>
+                  <input
+                    value={recording}
+                    maxLength={500}
+                    onChange={(event) => setRecording(event.target.value)}
+                    placeholder={t("A link, or yes")}
+                    className={INPUT}
+                  />
+                </Field>
+              </>
+            )}
+            {kind === "reading" && (
+              <BinderPickerField
+                value={binder}
+                start={title}
+                onChange={(ref, work) => {
+                  setBinder(ref);
+                  if (work && !title.trim()) setTitle(work.title);
+                }}
+              />
+            )}
+            {kind === "reading" && !binder && (
+              <Field label={t("DOI or ISBN, if any")}>
+                <input
+                  value={workId}
+                  maxLength={220}
+                  onChange={(event) => setWorkId(event.target.value)}
+                  placeholder="10.1017/S0140525X12000477"
+                  className={INPUT}
+                />
+              </Field>
+            )}
+            <Field label={t("Takes, in minutes")}>
               <input
                 type="number"
                 min={1}
                 inputMode="numeric"
-                value={total}
-                onChange={(event) => setTotal(event.target.value)}
-                placeholder={kind === "exercise" ? "6" : "24"}
+                value={takes}
+                onChange={(event) => setTakes(event.target.value)}
+                placeholder="40"
                 className={INPUT}
               />
             </Field>
-            <Field label={kind === "exercise" ? t("Questions done") : t("Pages read")}>
-              <input
-                type="number"
-                min={0}
-                inputMode="numeric"
-                value={done}
-                onChange={(event) => setDone(event.target.value)}
-                placeholder="0"
-                className={INPUT}
+            <Field label={t("For a deadline")}>
+              <Select
+                value={towards}
+                onChange={setTowards}
+                aria-label={t("For a deadline")}
+                className="w-full"
+                options={[
+                  { value: "", label: t("None") },
+                  ...deadlines.map((deadline) => ({
+                    value: deadline.title,
+                    label: deadline.title,
+                  })),
+                  // One the course no longer has, as the file names it.
+                  ...(towards &&
+                  !deadlines.some((deadline) => deadline.title === towards)
+                    ? [{ value: towards, label: towards }]
+                    : []),
+                ]}
+              />
+            </Field>
+            {!item && (
+              <Field
+                label={t("Every week until, if it repeats")}
+                className="col-span-2"
+              >
+                <DateField
+                  value={until}
+                  min={on}
+                  clearable
+                  placeholder={t("Doesn't repeat")}
+                  onChange={setUntil}
+                  className={INPUT}
+                />
+              </Field>
+            )}
+            <Field label={t("Notes")} className="col-span-2">
+              <textarea
+                value={notes}
+                rows={2}
+                onChange={(event) => setNotes(event.target.value)}
+                className={TEXTAREA}
               />
             </Field>
           </>
-        ) : (
-          <>
-            <Field label={t("Where")}>
-              <input
-                value={where}
-                maxLength={120}
-                onChange={(event) => setWhere(event.target.value)}
-                placeholder={t("Room C1.12")}
-                className={INPUT}
-              />
-            </Field>
-            <Field label={t("Recording, if any")}>
-              <input
-                value={recording}
-                maxLength={500}
-                onChange={(event) => setRecording(event.target.value)}
-                placeholder={t("A link, or yes")}
-                className={INPUT}
-              />
-            </Field>
-          </>
         )}
-        {kind === "reading" && (
-          <BinderPickerField
-            value={binder}
-            start={title}
-            onChange={(ref, work) => {
-              setBinder(ref);
-              if (work && !title.trim()) setTitle(work.title);
-            }}
-          />
-        )}
-        {kind === "reading" && !binder && (
-          <Field label={t("DOI or ISBN, if any")}>
-            <input
-              value={workId}
-              maxLength={220}
-              onChange={(event) => setWorkId(event.target.value)}
-              placeholder="10.1017/S0140525X12000477"
-              className={INPUT}
-            />
-          </Field>
-        )}
-        <Field label={t("Takes, in minutes")}>
-          <input
-            type="number"
-            min={1}
-            inputMode="numeric"
-            value={takes}
-            onChange={(event) => setTakes(event.target.value)}
-            placeholder="40"
-            className={INPUT}
-          />
-        </Field>
-        <Field label={t("For a deadline")}>
-          <Select
-            value={towards}
-            onChange={setTowards}
-            aria-label={t("For a deadline")}
-            className="w-full"
-            options={[
-              { value: "", label: t("None") },
-              ...deadlines.map((deadline) => ({
-                value: deadline.title,
-                label: deadline.title,
-              })),
-              // One the course no longer has, as the file names it.
-              ...(towards && !deadlines.some((deadline) => deadline.title === towards)
-                ? [{ value: towards, label: towards }]
-                : []),
-            ]}
-          />
-        </Field>
-        {!item && (
-          <Field label={t("Every week until, if it repeats")} className="col-span-2">
-            <input
-              type="date"
-              value={until}
-              min={on}
-              onChange={(event) => setUntil(event.target.value)}
-              className={INPUT}
-            />
-          </Field>
-        )}
-        <Field label={t("Notes")} className="col-span-2">
-          <textarea
-            value={notes}
-            rows={2}
-            onChange={(event) => setNotes(event.target.value)}
-            className={TEXTAREA}
-          />
-        </Field>
         <div className="col-span-2 -mt-1">
           <DialogButtons
             label={item ? t("Save") : t("Add")}

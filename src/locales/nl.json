@@ -212,6 +212,8 @@
   "For when the link got out. The old one stops working.": "Voor als de link is uitgelekt. De oude werkt dan niet meer.",
   "The old link stops working. Calendars that use it need the new one.": "De oude link werkt dan niet meer. Agenda's die hem gebruiken hebben de nieuwe nodig.",
   "Make a new link": "Nieuwe link maken",
+  "Fewer options": "Minder opties",
+  "More options": "Meer opties",
   "Color": "Kleur",
   "All year": "Heel het jaar",
   "Give the course a name.": "Geef het vak een naam.",
@@ -341,6 +343,7 @@
   "No day given": "Geen dag genoemd",
   "Already in the course": "Staat al in het vak",
   "Day of {title}": "Dag van {title}",
+  "Pick a day": "Kies een dag",
   "Check date": "Datum controleren",
   "Edit item": "Item bewerken",
   "Give it a name.": "Geef het een naam.",
@@ -366,6 +369,7 @@
   "For a deadline": "Voor een deadline",
   "None": "Geen",
   "Every week until, if it repeats": "Elke week tot, als het terugkomt",
+  "Doesn't repeat": "Herhaalt niet",
   "Add": "Toevoegen",
   "{name}, done": "{name}, klaar",
   "Mark {name} as done": "{name} als klaar markeren",
@@ -689,18 +693,8 @@
   "update upgrade new version release download install restart": "update bijwerken nieuwe versie release downloaden installeren herstarten upgrade new version download install restart",
   "Version": "Versie",
   "version about check now latest": "versie over nu zoeken nieuwste version about check now latest",
-  "Nothing planned for today": "Niets gepland voor vandaag",
-  "All done for today": "Alles klaar voor vandaag",
-  "{count} things today, about {time}": {
-    "one": "{count} ding vandaag, ongeveer {time}",
-    "other": "{count} dingen vandaag, ongeveer {time}"
-  },
-  "{count} things today": {
-    "one": "{count} ding vandaag",
-    "other": "{count} dingen vandaag"
-  },
+  "Nothing planned": "Niets gepland",
   "{time} left": "nog {time}",
-  "Nothing in the tracker for today.": "Niets in de tracker voor vandaag.",
   "{count} things": {
     "one": "{count} ding",
     "other": "{count} dingen"
@@ -711,6 +705,11 @@
   "{list} this week.": "{list} deze week.",
   "{deadline} needs “{step}” today.": "{deadline} vraagt vandaag “{step}”.",
   "{deadline} needs “{step}” by {day}.": "{deadline} vraagt “{step}” uiterlijk {day}.",
+  "all done": "alles klaar",
+  "{count} things, about {time}": {
+    "one": "{count} ding, ongeveer {time}",
+    "other": "{count} dingen, ongeveer {time}"
+  },
   "{name} due {day}": "{name} moet af {day}",
   "about {time}": "ongeveer {time}",
   "Open the recording": "Opname openen",
@@ -1127,6 +1126,7 @@
     "other": "{count} items"
   },
   "{shown} of {total} entries": "{shown} van {total} items",
+  "No date": "Geen datum",
   "Heading {level}": "Kop {level}",
   "Toggle": "Uitklapblok",
   "Caption": "Bijschrift",

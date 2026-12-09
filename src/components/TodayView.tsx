@@ -56,7 +56,6 @@ export function TodayView({
   banner,
   onToggle,
   onOpen,
-  onAdd,
   onDeadline,
   onAllDeadlines,
   spots,
@@ -72,7 +71,6 @@ export function TodayView({
   banner?: React.ReactNode;
   onToggle: (entry: DatedItem) => void;
   onOpen: (entry: DatedItem) => void;
-  onAdd: () => void;
   onDeadline: (entry: DatedDeadline) => void;
   onAllDeadlines: () => void;
   /** The weak spots before the exams coming up. */
@@ -85,64 +83,36 @@ export function TodayView({
   const left = todays.filter((entry) => entry.item.done === null);
   const minutes = minutesLeft(todays);
 
-  const headline =
-    todays.length === 0
-      ? t("Nothing planned for today")
-      : left.length === 0
-        ? t("All done for today")
-        : minutes
-          ? tn(
-              left.length,
-              "{count} thing today, about {time}",
-              "{count} things today, about {time}",
-              {
-                time: duration(minutes),
-              },
-            )
-          : tn(left.length, "{count} thing today", "{count} things today");
-
   return (
     <div className="today min-h-0 flex-1 overflow-y-auto">
-      <div className="today-main min-w-0 px-6 pt-5 pb-8">
-        <h2 className="text-lg font-semibold">{headline}</h2>
+      <div className="today-main min-w-0 px-6 pt-1 pb-8">
         <WeekLine open={open} today={today} />
         {banner && <div className="mt-4">{banner}</div>}
 
         <DaySection
-          title={t("Today")}
-          note={
+          title={
             todays.length > 0
               ? t("{done} of {count} done", {
                   done: todays.length - left.length,
                   count: todays.length,
                 })
-              : ""
+              : t("Nothing planned")
           }
+          note=""
           end={minutes ? t("{time} left", { time: duration(minutes) }) : ""}
         >
-          {todays.length === 0 ? (
-            <p className="flex flex-wrap items-center gap-x-2 border-b py-3 text-[13px] text-muted-foreground">
-              {t("Nothing in the tracker for today.")}
-              <button
-                type="button"
-                className="font-medium text-tint-foreground hover:underline"
-                onClick={onAdd}
-              >
-                {t("Add to tracker")}
-              </button>
-            </p>
-          ) : (
-            todays.map((entry) => (
-              <TodayRow
-                key={itemKey(entry)}
-                entry={entry}
-                deadlines={deadlines}
-                today={today}
-                onToggle={() => onToggle(entry)}
-                onOpen={() => onOpen(entry)}
-              />
-            ))
-          )}
+          {todays.length === 0
+            ? null
+            : todays.map((entry) => (
+                <TodayRow
+                  key={itemKey(entry)}
+                  entry={entry}
+                  deadlines={deadlines}
+                  today={today}
+                  onToggle={() => onToggle(entry)}
+                  onOpen={() => onOpen(entry)}
+                />
+              ))}
         </DaySection>
 
         {Array.from({ length: AHEAD }, (_, n) => addDays(today, n + 1)).map((day) => {
@@ -251,6 +221,20 @@ function WeekLine({ open, today }: { open: DatedDeadline[]; today: Day }) {
   ];
   if (parts.length === 0) return null;
   return <p className="mt-1 text-[13px] text-muted-foreground">{parts.join(" ")}</p>;
+}
+
+/** What is left today, for next to the date: "3 things, about 2 h". Nothing when the day is empty. */
+export function todaySummary(items: DatedItem[], today: Day): string {
+  const todays = onDay(items, today);
+  if (todays.length === 0) return "";
+  const left = todays.filter((entry) => entry.item.done === null);
+  if (left.length === 0) return t("all done");
+  const minutes = minutesLeft(todays);
+  return minutes
+    ? tn(left.length, "{count} thing, about {time}", "{count} things, about {time}", {
+        time: duration(minutes),
+      })
+    : tn(left.length, "{count} thing", "{count} things");
 }
 
 function DaySection({

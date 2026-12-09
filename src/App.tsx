@@ -59,7 +59,7 @@ import type { QuizServer } from "@/lib/quiz";
 import { ReadingsDialog, unlinkedReadings } from "@/components/ReadingsDialog";
 import { ScoreDialog, TopicDialog } from "@/components/TopicDialog";
 import { gapText, TopicPanel } from "@/components/TopicPanel";
-import { TodayView } from "@/components/TodayView";
+import { TodayView, todaySummary } from "@/components/TodayView";
 import { DeadlinesPhone } from "@/components/phone/DeadlinesPhone";
 import { TodayPhone } from "@/components/phone/TodayPhone";
 import { TrackerPhone } from "@/components/phone/TrackerPhone";
@@ -684,7 +684,6 @@ export default function App({
           banner={banner}
           onToggle={toggleItem}
           onOpen={openItem}
-          onAdd={addItem}
           onDeadline={(entry) => {
             setView("deadlines");
             setSelected(keyOf(entry));
@@ -1112,6 +1111,8 @@ export default function App({
                         className={cn(
                           "flex items-center gap-1.5 truncate px-2 py-1 text-2xs",
                           status.warn ? "text-destructive" : "text-muted-foreground",
+                          // Nothing to tell while everything is saved.
+                          !synced && degree.save === "saved" && "sr-only",
                         )}
                       >
                         <span
@@ -1171,7 +1172,9 @@ export default function App({
                       <h1 className="truncate text-sm font-semibold">{shown.label}</h1>
                       {view === "today" && (
                         <span className="truncate text-muted-foreground">
-                          {longDay(today)}
+                          {[longDay(today), todaySummary(items, today)]
+                            .filter(Boolean)
+                            .join(" · ")}
                         </span>
                       )}
                       {view === "deadlines" && year && all.length > 0 && (
@@ -1255,7 +1258,7 @@ export default function App({
                           {t("Quiz me")}
                         </button>
                       )}
-                      {year && courses.length > 0 && (
+                      {year && courses.length > 0 && view !== "today" && (
                         <button
                           type="button"
                           className={cn(HEADER_BUTTON, "header-add")}

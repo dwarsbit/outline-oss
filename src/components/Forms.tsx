@@ -1,5 +1,6 @@
+import { DateField } from "@scholarkit/editor/components/DateField";
 import { useState, type ReactNode } from "react";
-import { Check, X } from "lucide-react";
+import { Check, ChevronRight, X } from "lucide-react";
 import { BUTTON, Dialog, PRIMARY_BUTTON } from "@scholarkit/editor/components/Dialog";
 import { Select } from "@scholarkit/editor/components/Select";
 import { cn } from "@scholarkit/editor/lib/cn";
@@ -42,6 +43,58 @@ export function Field({
       </span>
       {children}
     </label>
+  );
+}
+
+const MORE_KEY = "outline.more-options";
+
+/**
+ * Whether a form shows the fields few entries need. Someone who opens
+ * them keeps them open in the next form; a form that changes an entry
+ * starts with them open.
+ */
+export function useMoreOptions(editing: boolean): [boolean, () => void] {
+  const [open, setOpen] = useState(() => {
+    if (editing) return true;
+    try {
+      return localStorage.getItem(MORE_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const toggle = () =>
+    setOpen((was) => {
+      try {
+        localStorage.setItem(MORE_KEY, was ? "0" : "1");
+      } catch {
+        // Not kept: the next form starts short again.
+      }
+      return !was;
+    });
+  return [open, toggle];
+}
+
+/** The row that shows or hides a form's other fields. */
+export function MoreOptions({
+  open,
+  onToggle,
+}: {
+  open: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-expanded={open}
+      onClick={onToggle}
+      className="col-span-2 -my-1 inline-flex h-6 items-center gap-1 justify-self-start rounded-md pr-2 text-xs font-medium text-muted-foreground hover:text-foreground"
+    >
+      <ChevronRight
+        className={cn("size-3.5 transition-transform", open && "rotate-90")}
+        aria-hidden
+      />
+      {open ? t("Fewer options") : t("More options")}
+    </button>
   );
 }
 
@@ -266,19 +319,17 @@ export function DaysFields({
   return (
     <div className="grid grid-cols-2 gap-2">
       <Field label={labels[0]}>
-        <input
-          type="date"
+        <DateField
           value={starts}
-          onChange={(event) => onChange({ starts: event.target.value, ends })}
+          onChange={(day) => onChange({ starts: day, ends })}
           className={INPUT}
         />
       </Field>
       <Field label={labels[1]}>
-        <input
-          type="date"
+        <DateField
           value={ends}
           min={starts || undefined}
-          onChange={(event) => onChange({ starts, ends: event.target.value })}
+          onChange={(day) => onChange({ starts, ends: day })}
           className={INPUT}
         />
       </Field>
@@ -434,19 +485,17 @@ export function YearFields({
                   onChange={(event) => set({ name: event.target.value })}
                   className={cn(BOX, "w-28 flex-none px-2.5")}
                 />
-                <input
-                  type="date"
+                <DateField
                   value={period.starts}
                   aria-label={t("First day of {name}", { name: period.name })}
-                  onChange={(event) => set({ starts: event.target.value })}
-                  className={cn(BOX, "flex-1 px-1.5")}
+                  onChange={(day) => set({ starts: day })}
+                  className={cn(BOX, "flex-1 px-2")}
                 />
-                <input
-                  type="date"
+                <DateField
                   value={period.ends}
                   aria-label={t("Last day of {name}", { name: period.name })}
-                  onChange={(event) => set({ ends: event.target.value })}
-                  className={cn(BOX, "flex-1 px-1.5")}
+                  onChange={(day) => set({ ends: day })}
+                  className={cn(BOX, "flex-1 px-2")}
                 />
                 <button
                   type="button"

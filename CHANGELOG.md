@@ -4,6 +4,7 @@
 
 - **Settings** show less text. Each setting's explanation is behind the info icon next to its name: point at it or click it to read it. The lines under the section titles are gone. What you need to see stays in view, such as where your text goes.
 - **Dialogs** close the same way: every dialog has an X in its corner.
+- **Today** says things once: what is left sits next to the date, and **Add to tracker** is in the sidebar. **Add to tracker** and **New deadline** start with four fields, with the rest behind **More options**. Dates use our own date field, in the language of the interface ("Dec 9, 2026").
 - The desktop app comes with newer versions of the libraries that read JSON, web addresses and cookies, which fix known security issues in them.
 - The desktop app still finds a new version when our server can't be reached: it then looks at the releases on GitHub.
 - **Less text**: empty views show one short line and a button. The sidebar is as wide as in the other apps, key hints show the keys of your own system (⌘N on a Mac, Ctrl+N elsewhere), and the help menu lists **Keyboard shortcuts**.

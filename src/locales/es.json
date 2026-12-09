@@ -221,6 +221,8 @@
   "For when the link got out. The old one stops working.": "Por si el enlace se ha difundido. El antiguo deja de funcionar.",
   "The old link stops working. Calendars that use it need the new one.": "El enlace antiguo deja de funcionar. Los calendarios que lo usan necesitan el nuevo.",
   "Make a new link": "Crear un enlace nuevo",
+  "Fewer options": "Menos opciones",
+  "More options": "Más opciones",
   "Color": "Color",
   "All year": "Todo el año",
   "Give the course a name.": "Ponle un nombre a la asignatura.",
@@ -354,6 +356,7 @@
   "No day given": "Sin día indicado",
   "Already in the course": "Ya está en la asignatura",
   "Day of {title}": "Día de {title}",
+  "Pick a day": "Elegir un día",
   "Check date": "Comprobar fecha",
   "Edit item": "Editar elemento",
   "Give it a name.": "Ponle un nombre.",
@@ -379,6 +382,7 @@
   "For a deadline": "Para una fecha límite",
   "None": "Ninguno",
   "Every week until, if it repeats": "Cada semana hasta, si se repite",
+  "Doesn't repeat": "No se repite",
   "Add": "Añadir",
   "{name}, done": "{name}, hecho",
   "Mark {name} as done": "Marcar {name} como hecho",
@@ -721,20 +725,8 @@
   "update upgrade new version release download install restart": "actualización nueva versión descargar instalar reiniciar update upgrade new version release download install restart",
   "Version": "Versión",
   "version about check now latest": "versión acerca de buscar ahora última version about check now latest",
-  "Nothing planned for today": "Nada previsto para hoy",
-  "All done for today": "Todo hecho por hoy",
-  "{count} things today, about {time}": {
-    "one": "{count} cosa hoy, unos {time}",
-    "many": "{count} cosas hoy, unos {time}",
-    "other": "{count} cosas hoy, unos {time}"
-  },
-  "{count} things today": {
-    "one": "{count} cosa hoy",
-    "many": "{count} cosas hoy",
-    "other": "{count} cosas hoy"
-  },
+  "Nothing planned": "Nada previsto",
   "{time} left": "quedan {time}",
-  "Nothing in the tracker for today.": "Nada en el seguimiento para hoy.",
   "{count} things": {
     "one": "{count} cosa",
     "many": "{count} cosas",
@@ -746,6 +738,12 @@
   "{list} this week.": "{list} esta semana.",
   "{deadline} needs “{step}” today.": "{deadline} necesita «{step}» hoy.",
   "{deadline} needs “{step}” by {day}.": "{deadline} necesita «{step}» para el {day}.",
+  "all done": "todo hecho",
+  "{count} things, about {time}": {
+    "one": "{count} cosa, unos {time}",
+    "many": "{count} cosas, unos {time}",
+    "other": "{count} cosas, unos {time}"
+  },
   "{name} due {day}": "Entrega de {name} el {day}",
   "about {time}": "unos {time}",
   "Open the recording": "Abrir la grabación",
@@ -1178,6 +1176,7 @@
     "other": "{count} entradas"
   },
   "{shown} of {total} entries": "{shown} de {total} entradas",
+  "No date": "Sin fecha",
   "Heading {level}": "Encabezado {level}",
   "Toggle": "Desplegable",
   "Caption": "Pie",
