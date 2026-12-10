@@ -1,23 +1,37 @@
 import { describe, expect, it } from "vitest";
 import { webAddresses } from "./web-address";
 
-const address = webAddresses("/outline/");
+const at = webAddresses("/");
 
 describe("webAddresses", () => {
-  it("puts a degree at /outline/projects/<id>", () => {
-    expect(address.list).toBe("/outline/projects");
-    expect(address.of("a/b")).toBe("/outline/projects/a%2Fb");
-    expect(address.idIn("/outline/projects/AbC123_x")).toBe("AbC123_x");
-    expect(address.idIn("/outline/projects/a%2Fb/more")).toBe("a/b");
-    expect(address.idIn("/outline/projects")).toBeNull();
-    expect(address.idIn("/outline/projects/%E0%A4%A")).toBeNull();
+  it("puts the list and each degree under /projects", () => {
+    expect(at.list).toBe("/projects");
+    expect(at.of("AbC_123-x")).toBe("/projects/AbC_123-x");
   });
 
-  it("sends every other address to the list", () => {
-    expect(address.better("/outline/projects")).toBeNull();
-    expect(address.better("/outline/projects/AbC123_x")).toBeNull();
-    expect(address.better("/outline/")).toBe("/outline/projects");
-    expect(address.better("/outline")).toBe("/outline/projects");
-    expect(address.better("/outline/AbC123_x")).toBe("/outline/projects");
+  it("reads the degree from an address", () => {
+    expect(at.idIn("/projects/AbC_123-x")).toBe("AbC_123-x");
+    expect(at.idIn("/projects/AbC_123-x/")).toBe("AbC_123-x");
+    expect(at.idIn("/projects/a%20b")).toBe("a b");
+  });
+
+  it("finds none on the list or elsewhere", () => {
+    expect(at.idIn("/projects")).toBeNull();
+    expect(at.idIn("/projects/")).toBeNull();
+    expect(at.idIn("/")).toBeNull();
+    expect(at.idIn("/AbC_123-x")).toBeNull();
+    expect(at.idIn("/projects/%E0%A4%A")).toBeNull();
+  });
+
+  it("leaves a right address alone", () => {
+    expect(at.better("/projects")).toBeNull();
+    expect(at.better("/projects/AbC_123-x")).toBeNull();
+  });
+
+  it("sends everything else to the list", () => {
+    expect(at.better("/")).toBe("/projects");
+    expect(at.better("/projects/")).toBe("/projects");
+    expect(at.better("/AbC_123-x")).toBe("/projects");
+    expect(at.better("/some/where")).toBe("/projects");
   });
 });

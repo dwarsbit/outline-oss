@@ -100,7 +100,7 @@ the next update.
 pnpm install
 pnpm tauri dev    # the desktop app
 pnpm dev          # a demo in the browser, at http://localhost:1450
-pnpm dev:web      # the browser app as the server serves it, at /outline/
+pnpm dev:web      # the browser app as the server serves it, at the root of outline.<domain>
 ```
 
 `pnpm dev:web` needs the Scholarkit API on this computer (`pnpm dev` in

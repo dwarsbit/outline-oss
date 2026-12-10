@@ -1,8 +1,8 @@
 /**
- * Outline's addresses in the browser, under where the app is served ("/outline/"): a new degree at
- * /outline/projects and one degree at /outline/projects/<id>.
+ * Outline's addresses in the browser, on its own host (outline.scholarkit.app): the list of degrees
+ * at /projects and one degree at /projects/<id>. `base` is where the app is served: "/".
  */
-export function webAddresses(base: string) {
+export function webAddresses(base = "/") {
   /** A new degree, with the account's degrees. */
   const list = `${base}projects`;
 

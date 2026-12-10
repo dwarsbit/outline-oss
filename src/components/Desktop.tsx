@@ -37,6 +37,7 @@ import {
   accountBinderSource,
   setBinderSource,
 } from "@scholarkit/editor/references/binders";
+import { pageAddress } from "@scholarkit/account-menu/addresses";
 
 /** A reminder, as the system shows notifications. */
 const notify = (title: string, body: string) => invoke<void>("notify", { title, body });
@@ -48,10 +49,10 @@ const ask = quizTurn();
 /** The account's usage for the account menu. */
 const loadUsage = () => server.usage();
 
-/** Opens a page of the account on the Scholarkit server, in the browser. */
+/** Opens a page of Scholarkit (the account, a binder, a project) on its host, in the browser. */
 const openAccountPage = (path: string) =>
   void invoke<string>("account_server").then((url) =>
-    invoke("open_in_browser", { url: `${url}${path}` }),
+    invoke("open_in_browser", { url: pageAddress(path, url) }),
   );
 
 /** The assistant's memory in Outline, with the account: Quiz me reads it, the settings change it. */

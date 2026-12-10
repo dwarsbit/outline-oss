@@ -14,6 +14,7 @@ import type {
   ProjectProgress,
 } from "@scholarkit/contracts";
 import type { Course, Deadline, DocumentRef, NotesPageRef } from "./year";
+import { pageAddress } from "@scholarkit/account-menu/addresses";
 
 /**
  * Start writing: a deadline's work as a document in Cursive or Polemic, in the account. A
@@ -81,7 +82,7 @@ export const useDocumentSource = () =>
     () => source,
   );
 
-/** A document's page on the Scholarkit server, as its app's address has it. */
+/** A document's page, by its place in Scholarkit (pageAddress puts it on its app's host). */
 export const documentAddress = (ref: DocumentRef) =>
   `/${ref.app}/projects/${encodeURIComponent(ref.project)}`;
 
@@ -121,8 +122,9 @@ export const serverDocumentSource = (
   },
 });
 
-/** Opens a page of the server in a new tab. */
-export const openTab = (path: string) => void window.open(path, "_blank", "noopener");
+/** Opens a page of Scholarkit (/cursive/projects/<id> is on cursive.<domain>) in a new tab. */
+export const openTab = (path: string) =>
+  void window.open(pageAddress(path), "_blank", "noopener");
 
 /** Holds a new tab, empty until the server answers, and closes it when nothing opens. */
 export const holdTab = () => {
@@ -134,7 +136,7 @@ export const holdTab = () => {
     }
     if (!path) return tab.close();
     tab.opener = null;
-    tab.location.href = path;
+    tab.location.href = pageAddress(path);
   };
 };
 

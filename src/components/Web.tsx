@@ -14,6 +14,12 @@ import {
 } from "@/lib/server";
 import { serverStore, whenSaved } from "@/lib/store";
 import { webAddresses } from "@/lib/web-address";
+import {
+  accountPage,
+  dashboardPage,
+  pageAddress,
+  signInPage,
+} from "@scholarkit/account-menu/addresses";
 import { serverBinderWriter, setBinderWriter } from "@/lib/binder-writes";
 import {
   holdTab,
@@ -41,7 +47,7 @@ const server = new OutlineServer(browserTransport);
 /** The assistant's memory in Outline: Quiz me reads it, the settings change it. */
 const memory = {
   here: memoryAt(server, "Outline", {}),
-  onPlans: () => window.location.assign("/account#plan"),
+  onPlans: () => window.location.assign(accountPage("/account#plan")),
 };
 /** Our model, for a deadline's work-back plan. */
 const ask = quizTurn();
@@ -52,7 +58,7 @@ const APP_NAME = "Outline";
 /** The account's usage for the account menu. */
 const loadUsage = () => server.usage();
 
-/** The app's addresses: a new degree at /outline/projects, one degree at /outline/projects/<id>. */
+/** The app's addresses on its own host: the list at /projects, one at /projects/<id>. */
 const ADDRESS = webAddresses(import.meta.env.BASE_URL);
 
 /** The avatar at the end of the header, as in the desktop app. */
@@ -63,11 +69,11 @@ const accountMenu = (account: Account, place?: "settings") => (
     account={account}
     loadUsage={loadUsage}
     external={false}
-    onManage={() => window.location.assign("/account")}
-    onUpgrade={(path) => window.location.assign(path)}
+    onManage={() => window.location.assign(accountPage("/account"))}
+    onUpgrade={(path) => window.location.assign(accountPage(path))}
     onSignOut={async () => {
       await server.signOut();
-      window.location.assign("/sign-in");
+      window.location.assign(signInPage());
     }}
   />
 );
@@ -107,7 +113,7 @@ function NewDegreePage({ account }: { account: Account }) {
   return (
     <NewDegree
       corner={
-        <HomeMark href="/" label={t("Scholarkit home")}>
+        <HomeMark href={dashboardPage()} label={t("Scholarkit home")}>
           <Mark className="size-[22px]" />
         </HomeMark>
       }
@@ -234,8 +240,8 @@ function OpenDegreePage({ id, account }: { id: string; account: Account }) {
 }
 
 /**
- * Outline in the browser, on the Scholarkit server: a new degree at /outline/projects, one degree at
- * /outline/projects/<id>. Signed out, it goes to the server's sign-in page and comes back.
+ * Outline in the browser, on the Scholarkit server: a new degree at /projects, one degree at
+ * /projects/<id>. Signed out, it goes to the server's sign-in page and comes back.
  */
 export function Web() {
   const path = useSyncExternalStore(subscribeToAddress, () => window.location.pathname);
@@ -254,7 +260,9 @@ export function Web() {
   useEffect(() => {
     if (!account) return;
     setBinderSource(
-      accountBinderSource(server, (page) => window.open(page, "_blank", "noopener")),
+      accountBinderSource(server, (page) =>
+        window.open(pageAddress(page), "_blank", "noopener"),
+      ),
     );
     setBinderWriter(serverBinderWriter(server));
     setDocumentSource(serverDocumentSource(server, openTab, holdTab));
@@ -270,8 +278,7 @@ export function Web() {
       (me) => {
         if (me) setAccount(me);
         else {
-          const back = window.location.pathname + window.location.search;
-          window.location.assign(`/sign-in?next=${encodeURIComponent(back)}`);
+          window.location.assign(signInPage(window.location.href));
         }
       },
       (error: unknown) => setProblem(messageOf(error)),
@@ -301,7 +308,7 @@ export function Web() {
   const id = ADDRESS.idIn(path);
   return (
     <UpgradeProvider
-      onUpgrade={(page) => window.location.assign(page)}
+      onUpgrade={(page) => window.location.assign(accountPage(page))}
       plan={account.plan}
     >
       <SupportProvider

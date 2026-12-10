@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.0 (unreleased)
+
+- **In your browser**, Outline has its own address: [outline.scholarkit.app](https://outline.scholarkit.app), with each course at outline.scholarkit.app/projects/… instead of app.scholarkit.app/outline/projects/…. Signing in and your account page are at account.scholarkit.app, and app.scholarkit.app lists everything you have in every app. Sign in once more after the move. After that, one sign-in covers every app.
+
 ## 0.6.0 (2026-12-09)
 
 - **Settings**, **Account** has a link to add or change your profile photo.

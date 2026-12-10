@@ -9,6 +9,7 @@ import { isPhone } from "@scholarkit/mobile/phone";
 import "./index.css";
 // Light, Dark or the system's, from Settings, before the first paint.
 import "./lib/theme";
+import { pageAddress } from "@scholarkit/account-menu/addresses";
 
 // After a deploy, an open page can ask for a code file that only the other version has. Reload
 // once to get the version now served, instead of leaving part of the page blank. Not again
@@ -143,7 +144,9 @@ async function start() {
   if (import.meta.env.DEV && !isDesktop && import.meta.env.MODE !== "web") {
     const server = new OutlineServer(browserTransport);
     setBinderSource(
-      accountBinderSource(server, (page) => window.open(page, "_blank", "noopener")),
+      accountBinderSource(server, (page) =>
+        window.open(pageAddress(page), "_blank", "noopener"),
+      ),
     );
     setBinderWriter(serverBinderWriter(server));
     setDocumentSource(serverDocumentSource(server, openTab, holdTab));

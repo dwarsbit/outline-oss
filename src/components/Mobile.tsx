@@ -28,6 +28,7 @@ import type { Scheduler } from "@/lib/use-reminders";
 import { quizTurn } from "@/lib/quiz";
 import { AccountMenu } from "./AccountMenu";
 import { Mark } from "./Mark";
+import { pageAddress } from "@scholarkit/account-menu/addresses";
 
 /**
  * Outline on the phone (the spike): signed in to the Scholarkit account, the account's degrees,
@@ -82,7 +83,7 @@ const openStore = () =>
 
 const openAccountPage = (path: string) =>
   void invoke<string>("account_server").then((url) =>
-    invoke("open_in_browser", { url: `${url}${path}` }),
+    invoke("open_in_browser", { url: pageAddress(path, url) }),
   );
 
 const fail = (error: unknown): never => {
