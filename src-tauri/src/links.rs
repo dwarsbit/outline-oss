@@ -31,7 +31,7 @@ mod tests {
 
     #[test]
     fn opens_web_pages_only() {
-        assert!(openable("https://app.scholarkit.app/account"));
+        assert!(openable("https://account.scholarkit.app/account"));
         assert!(openable("http://example.org/page"));
         assert!(!openable("https://"));
         assert!(!openable("file:///etc/passwd"));
