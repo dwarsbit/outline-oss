@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.7.0 (unreleased)
+## 0.7.0 (2026-12-10)
 
 - **In your browser**, Outline has its own address: [outline.scholarkit.app](https://outline.scholarkit.app), with each course at outline.scholarkit.app/projects/… instead of app.scholarkit.app/outline/projects/…. Signing in and your account page are at account.scholarkit.app, and app.scholarkit.app lists everything you have in every app. Sign in once more after the move. After that, one sign-in covers every app.
 - **The desktop and phone apps** sign in and sync through api.scholarkit.app, and open your account page at account.scholarkit.app.
