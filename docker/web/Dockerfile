@@ -27,6 +27,7 @@ COPY packages/monitoring/package.json packages/monitoring/
 COPY packages/collab/package.json packages/collab/
 COPY packages/assistant/package.json packages/assistant/
 COPY packages/mobile/package.json packages/mobile/
+COPY packages/degree/package.json packages/degree/
 COPY apps/outline/package.json apps/outline/
 RUN pnpm install --frozen-lockfile --ignore-scripts --filter @scholarkit/outline...
 COPY packages/contracts packages/contracts
@@ -41,6 +42,7 @@ COPY packages/monitoring packages/monitoring
 COPY packages/collab packages/collab
 COPY packages/assistant packages/assistant
 COPY packages/mobile packages/mobile
+COPY packages/degree packages/degree
 COPY apps/outline apps/outline
 # The editor imports @scholarkit/words and @scholarkit/search from their build output (dist/).
 RUN pnpm --filter @scholarkit/words --filter @scholarkit/search build
