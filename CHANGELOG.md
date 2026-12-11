@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.8.0 (unreleased)
+## 0.8.0 (2026-12-11)
 
 - **Quiz me moves to Primer**, our new app for practice and cards. In the **Audit**, **Practice in Primer** opens the topic there: practice that gets harder as you go, an exam rehearsal against the clock, or a quick check, from your lecture notes and readings. Each practice comes back to the Audit as a check from Primer, as Quiz me's did. It works for study plans in your account: on the desktop, turn on sync for the study plan first. A course's **Subject** now tells Primer how to ask its questions.
 - **Degrees are now study plans**, a name that also fits a minor, a single course or a certificate.
