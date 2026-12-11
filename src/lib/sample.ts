@@ -212,7 +212,7 @@ Covers lectures 1 to 6.
 #### Checks
 
 - ${d(-30)} · Self · fairly sure
-- ${d(-15)} · Quiz me · 5 of 5
+- ${d(-15)} · Primer · 5 of 5
 
 ### t-tests
 

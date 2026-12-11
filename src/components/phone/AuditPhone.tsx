@@ -1,4 +1,4 @@
-import { GraduationCap, Sparkles } from "lucide-react";
+import { GraduationCap } from "lucide-react";
 import { Chips, Section } from "@scholarkit/mobile";
 import { cn } from "@scholarkit/editor/lib/cn";
 import { t, tn } from "@scholarkit/i18n";
@@ -6,10 +6,11 @@ import { confidenceOf, standing, topicsFor } from "@/lib/audit";
 import { courseColor, fromToday, ratingLabel, ratingTone } from "@/lib/labels";
 import type { Course, Day, Deadline, Topic } from "@/lib/year";
 import { basedOn, ConfidenceBars, TONE_TEXT } from "../AuditView";
+import { PrimerMark } from "../PrimerMark";
 
 /**
  * The audit on the phone (mock 5): chips for the course, a card with its next exam, how many
- * topics need work and Quiz me, then every topic with how sure you are of it. A tap opens
+ * topics need work and Practice in Primer, then every topic with how sure you are of it. A tap opens
  * the topic, where you rate yourself.
  */
 export function AuditPhone({
@@ -19,7 +20,7 @@ export function AuditPhone({
   exam,
   today,
   onSelect,
-  onQuiz,
+  onPractice,
   onAdd,
 }: {
   courses: Course[];
@@ -29,8 +30,8 @@ export function AuditPhone({
   exam: Deadline | null;
   today: Day;
   onSelect: (topic: Topic) => void;
-  /** Quiz me on the weakest topic, when there is one. */
-  onQuiz?: () => void;
+  /** Practice the weakest topic in Primer, when there is one. */
+  onPractice?: () => void;
   onAdd: () => void;
 }) {
   const { covered } = topicsFor(course, exam);
@@ -86,14 +87,14 @@ export function AuditPhone({
                 {t("From your scores and how you rate yourself")}
               </p>
             </div>
-            {onQuiz && (
+            {onPractice && (
               <button
                 type="button"
                 className="phone-small phone-tinted"
-                onClick={onQuiz}
+                onClick={onPractice}
               >
-                <Sparkles aria-hidden />
-                {t("Quiz me")}
+                <PrimerMark className="size-4" />
+                {t("Practice in Primer")}
               </button>
             )}
           </div>

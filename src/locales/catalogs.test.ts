@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 describe("catalogs", () => {
   it("hold every message the code uses, and only those", () => {
     // Out of date: run `pnpm i18n` in apps/outline.
-    // The editor, the update card and the quiz show the shared packages' text too.
+    // The editor and the update card show the shared packages' text too.
     const { changed } = extract({
       srcDir: [
         "src",
@@ -12,7 +12,6 @@ describe("catalogs", () => {
         "node_modules/@scholarkit/updates/src",
         "node_modules/@scholarkit/account-menu/src",
         "node_modules/@scholarkit/settings/src",
-        "node_modules/@scholarkit/quiz/src",
         "node_modules/@scholarkit/mobile/src",
       ],
       localesDir: "src/locales",

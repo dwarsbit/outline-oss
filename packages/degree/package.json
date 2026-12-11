@@ -1,0 +1,29 @@
+{
+  "name": "@scholarkit/degree",
+  "version": "0.1.0",
+  "private": true,
+  "description": "An Outline degree as files, as Outline's docs/format.md specifies it: reading and writing courses, topics and checks, the tracker's items, and the audit's confidence and weak spots. Outline and Primer share it.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    "./year": "./src/year.ts",
+    "./tracker": "./src/tracker.ts",
+    "./audit": "./src/audit.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@scholarkit/contracts": "workspace:*",
+    "@scholarkit/editor": "workspace:*"
+  },
+  "devDependencies": {
+    "@scholarkit/eslint-config": "workspace:*",
+    "@scholarkit/tsconfig": "workspace:*",
+    "eslint": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

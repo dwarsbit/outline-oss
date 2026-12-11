@@ -175,7 +175,7 @@ The front matter:
 | `credits`  | What the course is worth, such as `6` or `7.5`. Optional.                                                                                                                                                                                                |
 | `notes`    | Its notes, in the Scholarkit account: `cursive/` and the id of the Cursive project with a page for each lecture. Outline writes it on the course's first **Take notes**. Optional.                                                                       |
 | `platform` | The learning platform's name for the course, quoted, as its calendar labels its events: `"PSY4012"`. Optional. Outline writes it when you say which course a platform's events are for.                                                                  |
-| `subject`  | How Quiz me asks its questions: `maths`, `physics`, `chemistry`, `biology`, `social`, `economics`, `law`, `humanities` or `general`. Optional. Without it, or with another value, Quiz me picks it from the degree's and the course's names.             |
+| `subject`  | How Practice in Primer asks its questions: `maths`, `physics`, `chemistry`, `biology`, `social`, `economics`, `law`, `humanities` or `general`. Optional. Without it, or with another value, Primer picks it from the degree's and the course's names.   |
 
 The file's name is the course's name when the course is made. Renaming
 the course in Outline changes `title`, not the file's name. Renaming a
@@ -269,7 +269,8 @@ it was checked: one line each, with the day, the source, the result and
 an optional note, joined by `·`:
 
 - The day, as `YYYY-MM-DD`.
-- The source, as written: `Problem set 3`, `Quiz me`, `Self`.
+- The source, as written: `Problem set 3`, `Primer`, `Self`. Checks
+  from before Primer say `Quiz me`.
 - The result: a score, as `2 of 5`, or how sure you were: `solid`,
   `fairly sure`, `getting there` or `shaky`. A result that is how sure
   you were is a self-rating.

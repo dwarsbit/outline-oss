@@ -65,7 +65,7 @@ export function SettingsDialog({
   reminders?: Reminders | null;
   /** The degree's Monday email: only for a degree in the account. */
   week?: WeekEmailControl;
-  /** The assistant's memory in Outline, which Quiz me reads: with the account. */
+  /** The assistant's memory in Outline: with the account. */
   memory?: OutlineMemory;
   /** Whether the degrees on this computer sync with the account: the desktop app's, signed in. */
   sync?: { on: boolean; set: (on: boolean) => void };

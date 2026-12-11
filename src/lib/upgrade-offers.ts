@@ -3,16 +3,6 @@ import { t } from "@scholarkit/i18n";
 
 /** What the upgrade dialog says for each of Outline's features on Plus and Pro. */
 
-export const quizOffer = (): UpgradeOffer => ({
-  plan: "plus",
-  feature: t("Quiz me"),
-  sentence: t(
-    "Quiz me asks you about a topic from your lecture notes and readings, in practice or an exam rehearsal, and shows the passage each mark rests on.",
-  ),
-  highlight: t("Quiz me in Outline, from your notes and readings"),
-  replaces: "outline",
-});
-
 export const planOffer = (): UpgradeOffer => ({
   plan: "plus",
   feature: t("Draft a plan"),
@@ -21,7 +11,7 @@ export const planOffer = (): UpgradeOffer => ({
     "The assistant drafts the steps towards a deadline, each with the day to do it by. You check them before any is added.",
   ),
   highlight: t("Drafted plans for your deadlines in Outline"),
-  replaces: "outline",
+  replaces: "study",
 });
 
 export const importOffer = (): UpgradeOffer => ({
@@ -32,7 +22,7 @@ export const importOffer = (): UpgradeOffer => ({
     "Outline reads a course guide from a PDF or a link and adds its lectures, readings and deadlines.",
   ),
   highlight: t("Syllabus import from a PDF or a link in Outline"),
-  replaces: "outline",
+  replaces: "study",
 });
 
 export const feedOffer = (): UpgradeOffer => ({

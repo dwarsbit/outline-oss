@@ -7,7 +7,7 @@ import { cn } from "@scholarkit/editor/lib/cn";
 import { t } from "@scholarkit/i18n";
 import type { QuizSubject } from "@scholarkit/contracts";
 import { colorLabel, courseColor } from "@/lib/labels";
-import { SUBJECTS, SUBJECT_LABELS } from "@/lib/quiz-master";
+import { SUBJECTS, SUBJECT_LABELS } from "@/lib/subjects";
 import {
   COLORS,
   isDay,
@@ -277,11 +277,11 @@ export function CourseDialog({
             )}
           </div>
         )}
-        <Field label={t("Subject, for Quiz me")}>
+        <Field label={t("Subject, for Practice in Primer")}>
           <Select
             value={subject ?? ""}
             onChange={(next) => setSubject(next ? (next as QuizSubject) : null)}
-            aria-label={t("Subject, for Quiz me")}
+            aria-label={t("Subject, for Practice in Primer")}
             className="w-full"
             options={[
               { value: "", label: t("From the course's name") },

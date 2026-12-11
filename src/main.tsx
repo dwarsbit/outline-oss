@@ -60,7 +60,7 @@ async function start() {
     { browserStore },
     { sampleDegree, SAMPLE_NAME },
     { dayOf },
-    { quizTurn },
+    { assistantTurn },
     { OutlineServer, browserTransport, feedControl },
     { accountBinderSource, setBinderSource },
     { serverBinderWriter, setBinderWriter },
@@ -77,7 +77,7 @@ async function start() {
     import("./lib/store"),
     import("./lib/sample"),
     import("./lib/year"),
-    import("./lib/quiz"),
+    import("./lib/ask"),
     import("./lib/server"),
     import("@scholarkit/editor/references/binders"),
     import("./lib/binder-writes"),
@@ -117,10 +117,9 @@ async function start() {
     <App
       store={browserStore(sampleDegree(dayOf(new Date())))}
       name={SAMPLE_NAME}
-      // The demo has no account: Quiz me, work-back plans and reading a syllabus ask only on a
+      // The demo has no account: work-back plans and reading a syllabus ask only on a
       // development server, to try them out.
-      ask={import.meta.env.DEV ? quizTurn() : undefined}
-      quiz={import.meta.env.DEV ? new OutlineServer(browserTransport) : undefined}
+      ask={import.meta.env.DEV ? assistantTurn() : undefined}
       read={
         import.meta.env.DEV
           ? (request) => new OutlineServer(browserTransport).importSyllabus(request)

@@ -1,9 +1,8 @@
-import { Pencil, Plus, Sparkles, Trash2, X } from "lucide-react";
+import { Pencil, Plus, Target, Trash2, X } from "lucide-react";
 import { BUTTON, PRIMARY_BUTTON } from "@scholarkit/editor/components/Dialog";
 import { cn } from "@scholarkit/editor/lib/cn";
 import { t } from "@scholarkit/i18n";
 import { checkValue, confidenceOf, ratingOf, type GapStep } from "@/lib/audit";
-import { QUIZ_LENGTH } from "@/lib/quiz";
 import {
   duration,
   lectureLabel,
@@ -24,6 +23,7 @@ import { TONE_FILL, TONE_TEXT } from "./AuditView";
 import { CHIP, CHIP_ON } from "./DeadlinesView";
 import { ITEM_ICONS } from "./ItemParts";
 import { TopicNotes } from "./LectureNotes";
+import { PrimerMark } from "./PrimerMark";
 
 /** The tone of a check, from its value. */
 const checkTone = (check: Check) =>
@@ -62,7 +62,7 @@ export function TopicPanel({
   onRemove,
   onRate,
   onScore,
-  onQuiz,
+  onPractice,
   onPlan,
 }: {
   course: Course;
@@ -80,7 +80,8 @@ export function TopicPanel({
   onRemove: () => void;
   onRate: (rating: Rating) => void;
   onScore: () => void;
-  onQuiz: () => void;
+  /** Practice in Primer; none where the degree isn't in the account. */
+  onPractice?: () => void;
   onPlan: () => void;
 }) {
   const confidence = confidenceOf(topic);
@@ -165,14 +166,16 @@ export function TopicPanel({
             <Plus className="size-3.5" aria-hidden />
             {t("Add a score")}
           </button>
-          <button
-            type="button"
-            className={cn(BUTTON, "inline-flex items-center gap-1.5")}
-            onClick={onQuiz}
-          >
-            <Sparkles className="size-3.5" aria-hidden />
-            {t("Quiz me")}
-          </button>
+          {onPractice && (
+            <button
+              type="button"
+              className={cn(BUTTON, "inline-flex items-center gap-1.5")}
+              onClick={onPractice}
+            >
+              <PrimerMark className="size-3.5" />
+              {t("Practice in Primer")}
+            </button>
+          )}
         </div>
       </div>
 
@@ -182,7 +185,7 @@ export function TopicPanel({
         <h3 className="text-[13px] font-semibold">{t("Over time")}</h3>
         {shown.length === 0 && !exam ? (
           <p className="mt-1 text-xs text-muted-foreground">
-            {t("Rate yourself, add a score or take a quiz to start.")}
+            {t("Rate yourself or add a score to start.")}
           </p>
         ) : (
           <ol
@@ -279,18 +282,24 @@ export function TopicPanel({
               </li>
             );
           })}
-          <li>
-            <button
-              type="button"
-              onClick={onQuiz}
-              className="flex min-h-8 w-full items-center gap-2.5 rounded-md text-left text-[13px] hover:text-tint-foreground"
-            >
-              <span className="grid size-6 flex-none place-items-center rounded-md bg-muted text-muted-foreground">
-                <Sparkles className="size-3.5" aria-hidden />
-              </span>
-              {t("Quiz me on this topic, {count} questions", { count: QUIZ_LENGTH })}
-            </button>
-          </li>
+          {onPractice && (
+            <li>
+              <button
+                type="button"
+                onClick={onPractice}
+                className="flex min-h-8 w-full items-center gap-2.5 rounded-md text-left text-[13px] hover:text-tint-foreground"
+              >
+                <span className="grid size-6 flex-none place-items-center rounded-md bg-muted text-muted-foreground">
+                  <Target className="size-3.5" aria-hidden />
+                </span>
+                <span className="min-w-0 flex-1">{t("Practice this topic")}</span>
+                <span className="inline-flex flex-none items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs text-muted-foreground">
+                  <PrimerMark className="size-3" />
+                  {t("In Primer")}
+                </span>
+              </button>
+            </li>
+          )}
         </ul>
         {exam && steps.length > 0 && (
           <button

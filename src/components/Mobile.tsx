@@ -25,7 +25,8 @@ import {
   type OfflineStore,
 } from "@scholarkit/mobile";
 import type { Scheduler } from "@/lib/use-reminders";
-import { quizTurn } from "@/lib/quiz";
+import { assistantTurn } from "@/lib/ask";
+import { primerPractice } from "@/lib/primer";
 import { AccountMenu } from "./AccountMenu";
 import { Mark } from "./Mark";
 import { pageAddress } from "@scholarkit/account-menu/addresses";
@@ -38,7 +39,7 @@ import { pageAddress } from "@scholarkit/account-menu/addresses";
  */
 
 const server = new OutlineServer(desktopTransport);
-const ask = quizTurn();
+const ask = assistantTurn();
 // The spike's name for the phone's copies, so degrees opened then still open offline.
 const cache = indexedDbCache("outline-offline", "degrees");
 const LAST = "outline.phone.degree";
@@ -230,6 +231,7 @@ function DegreeView({
       account={menu("header")}
       accountSettings={menu("settings")}
       ask={ask}
+      practice={(course, topic) => openAccountPage(primerPractice(id, course, topic))}
       read={(request) => server.importSyllabus(request)}
       calendar={(url) => server.fetchCalendar(url)}
       feed={feed}

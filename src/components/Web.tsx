@@ -21,6 +21,7 @@ import {
   signInPage,
 } from "@scholarkit/account-menu/addresses";
 import { serverBinderWriter, setBinderWriter } from "@/lib/binder-writes";
+import { primerPractice } from "@/lib/primer";
 import {
   holdTab,
   openTab,
@@ -36,7 +37,7 @@ import {
 import { AccountMenu } from "./AccountMenu";
 import { Mark } from "./Mark";
 import { NewDegree } from "./NewDegree";
-import { quizTurn } from "@/lib/quiz";
+import { assistantTurn } from "@/lib/ask";
 import { memoryAt } from "@scholarkit/editor/lib/memory";
 import {
   accountBinderSource,
@@ -44,13 +45,13 @@ import {
 } from "@scholarkit/editor/references/binders";
 
 const server = new OutlineServer(browserTransport);
-/** The assistant's memory in Outline: Quiz me reads it, the settings change it. */
+/** The assistant's memory in Outline: the settings change it. */
 const memory = {
   here: memoryAt(server, "Outline", {}),
   onPlans: () => window.location.assign(accountPage("/account#plan")),
 };
 /** Our model, for a deadline's work-back plan. */
-const ask = quizTurn();
+const ask = assistantTurn();
 
 /** The app's name, which no language translates. */
 const APP_NAME = "Outline";
@@ -227,7 +228,13 @@ function OpenDegreePage({ id, account }: { id: string; account: Account }) {
       account={accountMenu(account)}
       accountSettings={accountMenu(account, "settings")}
       ask={ask}
-      quiz={server}
+      practice={(course, topic) =>
+        window.open(
+          pageAddress(primerPractice(id, course, topic)),
+          "_blank",
+          "noopener",
+        )
+      }
       read={(request) => server.importSyllabus(request)}
       calendar={(url) => server.fetchCalendar(url)}
       feed={feed}

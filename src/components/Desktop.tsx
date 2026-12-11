@@ -30,7 +30,8 @@ import {
   type Account,
   type ServerProject,
 } from "@/lib/server";
-import { quizTurn } from "@/lib/quiz";
+import { assistantTurn } from "@/lib/ask";
+import { primerPractice } from "@/lib/primer";
 import { memoryAt } from "@scholarkit/editor/lib/memory";
 import type { OutlineMemory } from "@/components/SettingsDialog";
 import {
@@ -44,7 +45,7 @@ const notify = (title: string, body: string) => invoke<void>("notify", { title, 
 
 const server = new OutlineServer(desktopTransport);
 /** Our model, for a deadline's work-back plan. */
-const ask = quizTurn();
+const ask = assistantTurn();
 
 /** The account's usage for the account menu. */
 const loadUsage = () => server.usage();
@@ -55,7 +56,17 @@ const openAccountPage = (path: string) =>
     invoke("open_in_browser", { url: pageAddress(path, url) }),
   );
 
-/** The assistant's memory in Outline, with the account: Quiz me reads it, the settings change it. */
+/**
+ * Opens a topic in Primer, in the browser: the degree's project in the account is the one this
+ * folder syncs with.
+ */
+async function openInPrimer(dir: string, course: string, topic: string) {
+  const linked = await invoke<Linked[]>("link_list").catch(() => []);
+  const project = linked.find((link) => link.dir === dir)?.projectId;
+  if (project) openAccountPage(primerPractice(project, course, topic));
+}
+
+/** The assistant's memory in Outline, with the account: the settings change it. */
 const outlineMemory: OutlineMemory = {
   here: memoryAt(server, "Outline", {}),
   onPlans: () => openAccountPage("/account#plan"),
@@ -155,7 +166,9 @@ function OpenDegree({
       account={account}
       accountSettings={accountSettings}
       ask={ask}
-      quiz={server}
+      practice={
+        syncing ? (course, topic) => void openInPrimer(dir, course, topic) : undefined
+      }
       read={(request) => server.importSyllabus(request)}
       calendar={(url) => server.fetchCalendar(url)}
       notify={notify}

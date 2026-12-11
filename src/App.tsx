@@ -17,7 +17,6 @@ import {
   Pencil,
   Plus,
   Settings,
-  Sparkles,
   Sun,
   type LucideIcon,
 } from "lucide-react";
@@ -55,8 +54,8 @@ import { itemKey, SlippedBanner } from "@/components/ItemParts";
 import { Mark } from "@/components/Mark";
 import { PhoneLayout } from "@/components/PhoneLayout";
 import { PlanDialog } from "@/components/PlanDialog";
-import { QuizDialog } from "@/components/QuizDialog";
-import type { QuizServer } from "@/lib/quiz";
+import { PrimerMark } from "@/components/PrimerMark";
+import type { OpenInPrimer } from "@/lib/primer";
 import { ReadingsDialog, unlinkedReadings } from "@/components/ReadingsDialog";
 import { ScoreDialog, TopicDialog } from "@/components/TopicDialog";
 import { gapText, TopicPanel } from "@/components/TopicPanel";
@@ -103,7 +102,6 @@ import {
   runsIn,
   weekOf,
   weeksIn,
-  type Check,
   type Course,
   type Day,
   type ItemKind,
@@ -150,7 +148,6 @@ type Dialog =
   | { kind: "topic"; course: string; id?: string }
   | { kind: "remove-topic"; course: string; id: string }
   | { kind: "score"; course: string; id: string }
-  | { kind: "quiz"; course: string; id: string }
   | { kind: "course"; path?: string }
   | { kind: "grading"; path: string }
   | { kind: "readings"; course: string }
@@ -177,7 +174,7 @@ export default function App({
   account,
   accountSettings,
   ask,
-  quiz,
+  practice,
   read,
   calendar,
   feed,
@@ -204,8 +201,11 @@ export default function App({
   accountSettings?: ReactNode;
   /** Our model, for a deadline's work-back plan. None in the demo. */
   ask?: SendTurn;
-  /** Our server, for Quiz me. None in the demo. */
-  quiz?: QuizServer;
+  /**
+   * Opens a topic in Primer, where it is practiced: for a degree in the account. None in the
+   * demo, or on the desktop while the degree doesn't sync.
+   */
+  practice?: OpenInPrimer;
   /** Our server, for reading a syllabus. None in the demo, which imports calendars only. */
   read?: Importer;
   /** Our server, for the learning platform's calendar. None in the demo. */
@@ -218,7 +218,7 @@ export default function App({
   notify?: Notifier;
   /** Sets the coming reminders with the system: the phone app's, so they come while it is closed. */
   schedule?: Scheduler;
-  /** The assistant's memory, which Quiz me reads: with the account. None in the demo. */
+  /** The assistant's memory: with the account. None in the demo. */
   memory?: OutlineMemory;
   /** Opens the plans of the account, where Free meets a Plus feature. None in the demo. */
   onPlans?: () => void;
@@ -387,8 +387,8 @@ export default function App({
   const topic = audited?.topics.find((one) => one.id === topicId) ?? null;
   const addTopic = () =>
     setDialog(audited ? { kind: "topic", course: audited.path } : { kind: "course" });
-  /** Quiz me on the open topic, or else the weakest the next exam covers. */
-  const quizTopic =
+  /** Practice in Primer: the open topic, or else the weakest the next exam covers. */
+  const practiceTopic =
     topic ??
     (audited
       ? ([...audited.topics]
@@ -607,7 +607,7 @@ export default function App({
           }))
         }
         onScore={() => setDialog({ kind: "score", course: audited.path, id: topic.id })}
-        onQuiz={() => setDialog({ kind: "quiz", course: audited.path, id: topic.id })}
+        onPractice={practice ? () => practice(audited.path, topic.id) : undefined}
         onPlan={() => {
           if (!exam) return;
           const days = roomyDays(items, today, exam.due, steps.length);
@@ -751,10 +751,9 @@ export default function App({
             exam={exam}
             today={today}
             onSelect={(one) => setTopicId(one.id)}
-            onQuiz={
-              quizTopic
-                ? () =>
-                    setDialog({ kind: "quiz", course: audited.path, id: quizTopic.id })
+            onPractice={
+              practice && practiceTopic
+                ? () => practice(audited.path, practiceTopic.id)
                 : undefined
             }
             onAdd={addTopic}
@@ -1250,21 +1249,17 @@ export default function App({
                           {t("Add to Binder")}
                         </button>
                       )}
-                      {view === "audit" && audited && quizTopic && (
+                      {view === "audit" && audited && practiceTopic && practice && (
                         <button
                           type="button"
                           className={cn(BUTTON, "inline-flex h-7 items-center gap-1.5")}
-                          onClick={() =>
-                            setDialog({
-                              kind: "quiz",
-                              course: audited.path,
-                              id: quizTopic.id,
-                            })
-                          }
-                          title={t("Quiz me on {topic}", { topic: quizTopic.title })}
+                          onClick={() => practice(audited.path, practiceTopic.id)}
+                          title={t("Practice {topic} in Primer", {
+                            topic: practiceTopic.title,
+                          })}
                         >
-                          <Sparkles className="size-3.5" aria-hidden />
-                          {t("Quiz me")}
+                          <PrimerMark className="size-3.5" />
+                          {t("Practice in Primer")}
                         </button>
                       )}
                       {year && courses.length > 0 && view !== "today" && (
@@ -1519,48 +1514,23 @@ export default function App({
                   }}
                 />
               )}
-              {(dialog?.kind === "score" || dialog?.kind === "quiz") &&
+              {dialog?.kind === "score" &&
                 (() => {
                   const course = courses.find((one) => one.path === dialog.course);
                   const found = course?.topics.find((one) => one.id === dialog.id);
                   if (!course || !found) return null;
-                  const addCheck = (check: Check) =>
-                    degree.changeTopic(course.path, found.id, (current) => ({
-                      ...current,
-                      checks: [...current.checks, check],
-                    }));
-                  return dialog.kind === "score" ? (
+                  return (
                     <ScoreDialog
                       topic={found}
                       today={today}
                       onClose={() => setDialog(null)}
                       onSave={(check) => {
-                        addCheck(check);
+                        degree.changeTopic(course.path, found.id, (current) => ({
+                          ...current,
+                          checks: [...current.checks, check],
+                        }));
                         setDialog(null);
                       }}
-                    />
-                  ) : (
-                    <QuizDialog
-                      course={course}
-                      topic={found}
-                      degree={name}
-                      today={today}
-                      server={quiz}
-                      onPlans={onPlans}
-                      onAddReadings={
-                        binderWriter && unlinkedReadings(course).length > 0
-                          ? () => setDialog({ kind: "readings", course: course.path })
-                          : undefined
-                      }
-                      onClose={() => setDialog(null)}
-                      onSave={(checks) =>
-                        checks.forEach(({ topic, check }) =>
-                          degree.changeTopic(course.path, topic, (current) => ({
-                            ...current,
-                            checks: [...current.checks, check],
-                          })),
-                        )
-                      }
                     />
                   );
                 })()}
