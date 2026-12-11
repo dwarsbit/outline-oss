@@ -9,6 +9,7 @@ import { connectTo, type Connect } from "@scholarkit/editor/lib/sync";
 import { t } from "@scholarkit/i18n";
 import {
   OutlineServer,
+  templateSource,
   desktopTransport,
   feedControl,
   type ServerProject,
@@ -39,6 +40,7 @@ import { pageAddress } from "@scholarkit/account-menu/addresses";
  */
 
 const server = new OutlineServer(desktopTransport);
+const templates = templateSource(server);
 const ask = assistantTurn();
 // The spike's name for the phone's copies, so degrees opened then still open offline.
 const cache = indexedDbCache("outline-offline", "degrees");
@@ -235,6 +237,7 @@ function DegreeView({
       read={(request) => server.importSyllabus(request)}
       calendar={(url) => server.fetchCalendar(url)}
       feed={feed}
+      templateSource={templates}
       schedule={schedule}
       phone={{ onDegrees: onHome, offline: !online, presses: onNoticePress }}
     />

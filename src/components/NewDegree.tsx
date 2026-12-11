@@ -39,6 +39,7 @@ export function NewDegree({
   onCreate,
   links,
   below,
+  notice,
   children,
 }: {
   corner?: ReactNode;
@@ -49,6 +50,8 @@ export function NewDegree({
   /** At the foot of the card, left of Create: Open folder… */
   links?: ReactNode;
   below?: ReactNode;
+  /** Over the form, in the card: such as which study plan a template goes to. */
+  notice?: ReactNode;
   /** Under the form, in the card: the recent degrees. */
   children?: ReactNode;
 }) {
@@ -77,6 +80,7 @@ export function NewDegree({
       onDrag={onDrag}
       below={below}
     >
+      {notice}
       <form
         onSubmit={(event) => {
           event.preventDefault();

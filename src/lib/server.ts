@@ -22,7 +22,15 @@ import type {
   OutlineNotesRequest,
   OutlineNotesResponse,
   OutlineReadingsResponse,
+  OutlineTemplate,
+  OutlineTemplateDeckRequest,
+  OutlineTemplateDeckResponse,
+  OutlineTemplatePublic,
+  OutlineTemplatePublish,
+  OutlineTemplatesResponse,
+  OutlineTemplateVersionRequest,
   NotesPage,
+  PrimerDecksResponse,
   ProjectProgress,
   ProjectsResponse,
 } from "@scholarkit/contracts";
@@ -176,6 +184,79 @@ export class OutlineServer extends AccountServer {
     return this.call("DELETE", `/api/outline/feed?${new URLSearchParams({ project })}`);
   }
 
+  /** The study plan templates the person published. */
+  templates(): Promise<OutlineTemplatesResponse> {
+    return this.call("GET", "/api/outline/templates");
+  }
+
+  /** Publishes a template's first version. */
+  publishTemplate(request: OutlineTemplatePublish): Promise<OutlineTemplate> {
+    return this.call("POST", "/api/outline/templates", { json: request });
+  }
+
+  /** Publishes changes to a template as its next version. */
+  publishTemplateVersion(
+    id: string,
+    request: OutlineTemplateVersionRequest,
+  ): Promise<OutlineTemplate> {
+    return this.call(
+      "POST",
+      `/api/outline/templates/${encodeURIComponent(id)}/versions`,
+      {
+        json: request,
+      },
+    );
+  }
+
+  /** Unpublishes a template; students keep what they added. */
+  async unpublishTemplate(id: string): Promise<void> {
+    await this.call("DELETE", `/api/outline/templates/${encodeURIComponent(id)}`);
+  }
+
+  /** Any template, by its address ("@a-jansen/cog-neuro"), at a version or the newest. */
+  template(
+    address: string,
+    version?: number,
+    since?: number,
+  ): Promise<OutlineTemplatePublic> {
+    const [at = "", slug = ""] = address.split("/");
+    const query = new URLSearchParams();
+    if (version !== undefined) query.set("version", String(version));
+    if (since !== undefined) query.set("since", String(since));
+    const rest = query.toString();
+    return this.call(
+      "GET",
+      `/api/outline/templates/${encodeURIComponent(at)}/${encodeURIComponent(slug)}${rest ? `?${rest}` : ""}`,
+    );
+  }
+
+  /** Counts one more add of a template. Who added it is never kept. */
+  async templateAdded(address: string): Promise<void> {
+    const [at = "", slug = ""] = address.split("/");
+    await this.call(
+      "POST",
+      `/api/outline/templates/${encodeURIComponent(at)}/${encodeURIComponent(slug)}/added`,
+    );
+  }
+
+  /** A copy of a template's Primer deck, as a new deck of one's own. */
+  templateDeck(
+    address: string,
+    request: OutlineTemplateDeckRequest,
+  ): Promise<OutlineTemplateDeckResponse> {
+    const [at = "", slug = ""] = address.split("/");
+    return this.call(
+      "POST",
+      `/api/outline/templates/${encodeURIComponent(at)}/${encodeURIComponent(slug)}/deck`,
+      { json: request },
+    );
+  }
+
+  /** One's Primer decks, to offer one with a template. */
+  primerDecks(): Promise<PrimerDecksResponse> {
+    return this.call("GET", "/api/primer/decks");
+  }
+
   /** Whether the degree's Monday email is on, and the address it goes to. */
   weekEmail(project: string): Promise<OutlineWeekResponse> {
     return this.call("GET", `/api/outline/week?${new URLSearchParams({ project })}`);
@@ -192,6 +273,54 @@ export class OutlineServer extends AccountServer {
     return this.call("POST", "/api/outline/week", { json: { project, on, timeZone } });
   }
 }
+
+/** Study plan templates the teacher publishes from this study plan, and any template's files. */
+export interface TemplateControl {
+  /** The teacher's templates, and where a new one's address starts. */
+  list(): Promise<OutlineTemplatesResponse>;
+  publish(request: Omit<OutlineTemplatePublish, "project">): Promise<OutlineTemplate>;
+  publishVersion(
+    id: string,
+    request: OutlineTemplateVersionRequest,
+  ): Promise<OutlineTemplate>;
+  unpublish(id: string): Promise<void>;
+  /** The teacher's Primer decks, to offer one with the template. */
+  decks(): Promise<PrimerDecksResponse>;
+  /** A template by its address, "@a-jansen/cog-neuro", at a version or the newest. */
+  get(address: string, version?: number): Promise<OutlineTemplatePublic>;
+}
+
+/** Templates students add: any template by its address, and counting an add. */
+export interface TemplateSource {
+  /** A template at a version, or the newest; with `since`, every later version's changes. */
+  get(
+    address: string,
+    version?: number,
+    since?: number,
+  ): Promise<OutlineTemplatePublic>;
+  added(address: string): Promise<void>;
+  /** Copies the template's Primer deck to the student: for the study plan, when it is in the account. */
+  deck(address: string, degree: string | null): Promise<OutlineTemplateDeckResponse>;
+}
+
+export const templateSource = (server: OutlineServer): TemplateSource => ({
+  get: (address, version, since) => server.template(address, version, since),
+  added: (address) => server.templateAdded(address),
+  deck: (address, degree) => server.templateDeck(address, { degree }),
+});
+
+/** The templates of one study plan on the server. */
+export const templateControl = (
+  server: OutlineServer,
+  project: string,
+): TemplateControl => ({
+  list: () => server.templates(),
+  publish: (request) => server.publishTemplate({ ...request, project }),
+  publishVersion: (id, request) => server.publishTemplateVersion(id, request),
+  unpublish: (id) => server.unpublishTemplate(id),
+  decks: () => server.primerDecks(),
+  get: (address, version) => server.template(address, version),
+});
 
 /** A degree's calendar feed, for Settings. */
 export interface FeedControl {

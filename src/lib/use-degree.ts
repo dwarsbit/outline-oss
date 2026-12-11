@@ -156,6 +156,8 @@ export function useDegree(store: DegreeStore) {
       color: CourseColor,
       periods: CoursePeriods | null,
       subject: QuizSubject | null,
+      /** Whether a course from a template follows its changes; left as it is when undefined. */
+      updates?: boolean,
     ) =>
       changeCourse(path, (course) => ({
         ...course,
@@ -163,6 +165,10 @@ export function useDegree(store: DegreeStore) {
         color,
         periods,
         subject,
+        template:
+          course.template && updates !== undefined
+            ? { ...course.template, updates }
+            : course.template,
       })),
 
     /** Sets how a course is graded: its scale, pass mark, goal and credits. */
@@ -340,6 +346,10 @@ export function useDegree(store: DegreeStore) {
     /** Writes courses a sync changed. */
     putCourses: (list: Iterable<Course>) => {
       for (const course of list) writeCourseFile(course);
+    },
+    /** Writes whole files, as adding a template makes them: new years and courses. */
+    putPages: (files: Record<string, string>) => {
+      for (const [path, source] of Object.entries(files)) write(path, source);
     },
   };
 

@@ -16,6 +16,7 @@ import {
 } from "@/lib/year";
 import { KIND_ICONS, keyOf } from "../DeadlinesView";
 import { CalendarMark, MovedFrom } from "../Platform";
+import { TemplateMark } from "../AddTemplate";
 import { Meta } from "./PhoneItem";
 
 /**
@@ -230,8 +231,9 @@ function DeadlineRow({
         </Meta>
       </span>
       <CalendarMark calendar={deadline.calendar} />
+      <TemplateMark template={deadline.template} />
       <span className="phone-when" data-soon={soon ? "" : undefined}>
-        <MovedFrom calendar={deadline.calendar} />
+        <MovedFrom calendar={deadline.calendar} template={deadline.template} />
         {when}
       </span>
     </button>

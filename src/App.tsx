@@ -12,6 +12,7 @@ import {
   Crosshair,
   FileUp,
   GraduationCap,
+  LayoutTemplate,
   ListChecks,
   PanelLeft,
   Pencil,
@@ -67,6 +68,18 @@ import { AuditPhone } from "@/components/phone/AuditPhone";
 import { QuickAdd, type AddWhat } from "@/components/phone/QuickAdd";
 import { TrackerView, type Grouping } from "@/components/TrackerView";
 import { SettingsDialog, type OutlineMemory } from "@/components/SettingsDialog";
+import {
+  PublishChangesDialog,
+  PublishTemplateDialog,
+} from "@/components/TemplateDialogs";
+import { AddTemplateDialog, TemplateBanner } from "@/components/AddTemplate";
+import { templateOfCourse } from "@/lib/templates";
+import { useTemplateFollow } from "@/lib/use-templates";
+import {
+  markTemplateSeen,
+  templateAddress,
+  unseenTemplateChanges,
+} from "@scholarkit/degree/template";
 import { creditsOf, standingOf } from "@/lib/grades";
 import { confidenceOf, gapSteps, nextExam, roomyDays, weakSpots } from "@/lib/audit";
 import { courseColor, dayRange, longDay } from "@/lib/labels";
@@ -84,7 +97,13 @@ import { theme } from "@/lib/theme";
 import { BinderStates, refKey, useBinderStates } from "@/lib/binder-links";
 import { DocumentStates, useDocumentStates } from "@/lib/documents";
 import { useBinderWriter } from "@/lib/binder-writes";
-import type { FeedControl, WeekEmailControl } from "@/lib/server";
+import type {
+  FeedControl,
+  TemplateControl,
+  TemplateSource,
+  WeekEmailControl,
+} from "@/lib/server";
+import type { OutlineTemplate } from "@scholarkit/contracts";
 import { useDegree, type OpenDegree } from "@/lib/use-degree";
 import { usePlatformSync, type CalendarFetcher } from "@/lib/use-platform";
 import { useReminders, type Notifier, type Scheduler } from "@/lib/use-reminders";
@@ -158,6 +177,9 @@ type Dialog =
   | { kind: "import" }
   | { kind: "plan"; course: string; id: string }
   | { kind: "settings" }
+  | { kind: "publish-template"; course: string }
+  | { kind: "template-changes"; id: string }
+  | { kind: "add-template"; address?: string }
   | { kind: "quick-add"; what: AddWhat; course: string; day: Day };
 
 /**
@@ -179,6 +201,10 @@ export default function App({
   calendar,
   feed,
   week,
+  templates,
+  project,
+  templateSource,
+  openTemplate,
   notify,
   schedule,
   memory,
@@ -214,6 +240,14 @@ export default function App({
   feed?: FeedControl;
   /** The degree's Monday email: only for a degree in the account. */
   week?: WeekEmailControl;
+  /** Templates the teacher publishes from this study plan: only for one in the account. */
+  templates?: TemplateControl;
+  /** The study plan's project in the account, which its templates are made from. */
+  project?: string;
+  /** Our server, for templates students add and follow. None in the demo without a server. */
+  templateSource?: TemplateSource;
+  /** A template's address to add at once, as its page's Add to my study plan link gives it. */
+  openTemplate?: string;
   /** Shows a reminder: the desktop app's notifications. None in the browser. */
   notify?: Notifier;
   /** Sets the coming reminders with the system: the phone app's, so they come while it is closed. */
@@ -263,7 +297,24 @@ export default function App({
   const [topicId, setTopicId] = useState<string | null>(null);
   // The course open beside the grades, by path.
   const [gradesCourse, setGradesCourse] = useState<string | null>(null);
-  const [dialog, setDialog] = useState<Dialog | null>(null);
+  const [dialog, setDialog] = useState<Dialog | null>(
+    openTemplate ? { kind: "add-template", address: openTemplate } : null,
+  );
+  const follow = useTemplateFollow(degree, templateSource);
+  // The teacher's templates, to offer Publish changes on a course that is in one.
+  const [myTemplates, setMyTemplates] = useState<OutlineTemplate[]>([]);
+  const [templatesAsked, setTemplatesAsked] = useState(0);
+  useEffect(() => {
+    if (!templates) return;
+    let current = true;
+    templates.list().then(
+      (loaded) => current && setMyTemplates(loaded.templates),
+      () => undefined,
+    );
+    return () => {
+      current = false;
+    };
+  }, [templates, templatesAsked]);
 
   const year =
     degree.years.find((one) => one.folder === chosenYear) ??
@@ -497,7 +548,7 @@ export default function App({
     ) : null;
 
   // What the learning platform changed, over Deadlines and the Tracker.
-  const platformBanner = platform ? (
+  const calendarBanner = platform ? (
     <PlatformBanner
       courses={courses}
       sync={platform}
@@ -511,6 +562,29 @@ export default function App({
       }
     />
   ) : null;
+  // What teachers changed in the templates the student follows, under it.
+  const templateBanner = follow ? (
+    <TemplateBanner
+      courses={courses}
+      news={follow.news}
+      onSeen={() =>
+        degree.putCourses(
+          courses
+            .filter((course) => unseenTemplateChanges(course) > 0)
+            .map(markTemplateSeen),
+        )
+      }
+    />
+  ) : null;
+  const platformBanner =
+    calendarBanner && templateBanner ? (
+      <div className="flex flex-col gap-2 empty:hidden">
+        {calendarBanner}
+        {templateBanner}
+      </div>
+    ) : (
+      (calendarBanner ?? templateBanner)
+    );
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -1141,6 +1215,14 @@ export default function App({
                           }}
                         />
                       )}
+                      <NavRow
+                        icon={<LayoutTemplate className={ICON} aria-hidden />}
+                        label={t("Add a template…")}
+                        onClick={() => {
+                          setNavOpen(false);
+                          setDialog({ kind: "add-template" });
+                        }}
+                      />
                       <div className="flex items-center gap-1">
                         <div className="min-w-0 flex-1">
                           <NavRow
@@ -1299,8 +1381,66 @@ export default function App({
                   platform={platform}
                   reminders={reminders}
                   week={week}
+                  templates={templates}
+                  project={project}
                   memory={memory}
                   sync={sync}
+                  onClose={() => {
+                    setDialog(null);
+                    setTemplatesAsked((n) => n + 1);
+                  }}
+                />
+              )}
+              {dialog?.kind === "publish-template" && templates && degree.pages && (
+                <PublishTemplateDialog
+                  pages={degree.pages}
+                  course={dialog.course}
+                  control={templates}
+                  onPublished={(own) => {
+                    degree.putCourses(own);
+                    setTemplatesAsked((n) => n + 1);
+                  }}
+                  onClose={() => setDialog(null)}
+                />
+              )}
+              {dialog?.kind === "template-changes" &&
+                templates &&
+                degree.pages &&
+                (() => {
+                  const template = myTemplates.find((one) => one.id === dialog.id);
+                  return template ? (
+                    <PublishChangesDialog
+                      template={template}
+                      pages={degree.pages}
+                      control={templates}
+                      onPublished={(own) => {
+                        degree.putCourses(own);
+                        setTemplatesAsked((n) => n + 1);
+                      }}
+                      onClose={() => setDialog(null)}
+                    />
+                  ) : null;
+                })()}
+              {dialog?.kind === "add-template" && degree.pages && (
+                <AddTemplateDialog
+                  pages={degree.pages}
+                  years={degree.years}
+                  planName={name}
+                  source={templateSource}
+                  project={project}
+                  address={dialog.address}
+                  onAdd={(added, template) => {
+                    degree.putPages(added.pages);
+                    if (template.follows && templateSource)
+                      void templateSource
+                        .added(templateAddress(template.source) ?? template.source)
+                        .catch(() => undefined);
+                  }}
+                  onReadings={
+                    binderWriter && toBinder.length > 0
+                      ? () => setDialog({ kind: "readings", course: toBinder[0].path })
+                      : undefined
+                  }
                   onClose={() => setDialog(null)}
                 />
               )}
@@ -1546,8 +1686,19 @@ export default function App({
                     }
                   }
                   periods={year.periods.map((one) => one.name)}
+                  template={
+                    editingCourse?.template &&
+                    templateAddress(editingCourse.template.source)
+                      ? {
+                          name:
+                            follow?.news.get(editingCourse.template.source)?.name ??
+                            templateAddress(editingCourse.template.source)!,
+                          updates: editingCourse.template.updates,
+                        }
+                      : undefined
+                  }
                   onClose={() => setDialog(null)}
-                  onSave={(title, color, periods, subject) => {
+                  onSave={(title, color, periods, subject, updates) => {
                     if (editingCourse)
                       degree.editCourse(
                         editingCourse.path,
@@ -1555,21 +1706,56 @@ export default function App({
                         color,
                         periods,
                         subject,
+                        updates,
                       );
                     else degree.addCourse(year.folder, title, color, periods, subject);
                     setDialog(null);
                   }}
                   extra={
                     editingCourse && (
-                      <button
-                        type="button"
-                        className="h-8 rounded-md px-2 text-[13px] font-medium text-destructive hover:bg-destructive/10"
-                        onClick={() =>
-                          setDialog({ kind: "remove-course", path: editingCourse.path })
-                        }
-                      >
-                        {t("Delete course")}
-                      </button>
+                      <>
+                        <button
+                          type="button"
+                          className="h-8 rounded-md px-2 text-[13px] font-medium text-destructive hover:bg-destructive/10"
+                          onClick={() =>
+                            setDialog({
+                              kind: "remove-course",
+                              path: editingCourse.path,
+                            })
+                          }
+                        >
+                          {t("Delete course")}
+                        </button>
+                        {templates &&
+                          (() => {
+                            const published = templateOfCourse(
+                              myTemplates,
+                              project,
+                              editingCourse.path,
+                            );
+                            return (
+                              <button
+                                type="button"
+                                className="inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-[13px] font-medium hover:bg-muted"
+                                onClick={() =>
+                                  setDialog(
+                                    published
+                                      ? { kind: "template-changes", id: published.id }
+                                      : {
+                                          kind: "publish-template",
+                                          course: editingCourse.path,
+                                        },
+                                  )
+                                }
+                              >
+                                <LayoutTemplate className="size-3.5" aria-hidden />
+                                {published
+                                  ? t("Publish changes")
+                                  : t("Publish as a template")}
+                              </button>
+                            );
+                          })()}
+                      </>
                     )
                   }
                 />

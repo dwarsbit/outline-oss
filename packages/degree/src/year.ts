@@ -342,6 +342,8 @@ export interface Deadline {
   document?: DocumentRef | null;
   /** The learning platform's event it comes from, and what changed until it is seen. */
   calendar?: CalendarRef | null;
+  /** The template it comes from, by its id there, and what the teacher changed until it is seen. */
+  template?: TemplateRef | null;
   /** The paragraphs after the list, as Markdown. */
   notes: string;
   steps: Step[];
@@ -400,6 +402,8 @@ export interface Course {
   platform?: string;
   /** How Primer's Practice asks its questions: a subject pack; null or absent picks it from the names. */
   subject?: QuizSubject | null;
+  /** The template it was added from; null or absent for none. */
+  template?: CourseTemplate | null;
   deadlines: Deadline[];
   /** Its readings, exercises and lectures, as the file has them. */
   items: TrackerItem[];
@@ -446,6 +450,8 @@ export interface Topic {
   for: string;
   /** What it takes in, as written. */
   covers: string;
+  /** The template it comes from, and what the teacher changed until it is seen. */
+  template?: TemplateRef | null;
   notes: string;
   /** Oldest first. */
   checks: Check[];
@@ -495,6 +501,8 @@ export interface TrackerItem {
   page?: NotesPageRef | null;
   /** The learning platform's event it comes from, and what changed until it is seen. */
   calendar?: CalendarRef | null;
+  /** The template it comes from, and what the teacher changed until it is seen. */
+  template?: TemplateRef | null;
   /** The day it was done; null while it isn't. */
   done: Day | null;
   notes: string;
@@ -552,6 +560,75 @@ const calendarLines = (ref: CalendarRef | null | undefined) =>
           : []),
       ]
     : [];
+
+/**
+ * Where a deadline, an item or a topic comes from in a template: its id there,
+ * and what the teacher changed, until it is seen. The changes are those of the
+ * learning platform: new, moved or removed.
+ */
+export interface TemplateRef {
+  id: string;
+  change: CalendarChange | null;
+}
+
+/** The `Template` and `Template change` lines of a deadline, an item or a topic. */
+const templateLines = (ref: TemplateRef | null | undefined) =>
+  ref?.id
+    ? [
+        `- Template: ${ref.id}`,
+        ...(ref.change
+          ? [`- Template change: ${writeCalendarChange(ref.change)}`]
+          : []),
+      ]
+    : [];
+
+/** Reads a `Template` or `Template change` line into `entry.template`; false when it can't. */
+function readTemplateLine(
+  entry: { template?: TemplateRef | null },
+  name: string,
+  value: string,
+): boolean {
+  if (/change/i.test(name)) {
+    const change = readCalendarChange(value);
+    if (!change) return false;
+    entry.template = { id: entry.template?.id ?? "", change };
+    return true;
+  }
+  if (!/^[A-Za-z0-9_-]{1,40}$/.test(value)) return false;
+  entry.template = { id: value, change: entry.template?.change ?? null };
+  return true;
+}
+
+/**
+ * The template a course comes from: its address, the version it has, its course
+ * there, and whether it follows the teacher's changes.
+ */
+export interface CourseTemplate {
+  /** As `scholark.it/@a-jansen/cog-neuro`, or a file's name for one added from a file. */
+  source: string;
+  version: number;
+  /** The course's path in the template, as `Year 2/Cognitive neuroscience.md`. */
+  course: string;
+  /** Its periods by name that a period of this year stands for, when the names differ. */
+  periods: Record<string, string>;
+  /** False once the student turned the teacher's changes off. */
+  updates: boolean;
+}
+
+/** "Semester 2 = Block 3, Semester 1 = Block 1", as `template periods` holds it. */
+function readPeriodMap(value: string): Record<string, string> {
+  const map: Record<string, string> = {};
+  for (const pair of value.split(",")) {
+    const [from = "", to = ""] = pair.split("=").map((part) => part.trim());
+    if (from && to) map[from] = to;
+  }
+  return map;
+}
+
+const writePeriodMap = (map: Record<string, string>) =>
+  Object.entries(map)
+    .map(([from, to]) => `${from} = ${to}`)
+    .join(", ");
 
 /** A page of a course's notes: its file id, and its path then, which finds it when its id changed. */
 export interface NotesPageRef {
@@ -631,6 +708,8 @@ const KEYS: Record<string, keyof Deadline> = {
   document: "document",
   calendar: "calendar",
   "calendar change": "calendar",
+  template: "template",
+  "template change": "template",
 };
 
 const KIND_OF: Record<string, DeadlineKind> = {
@@ -712,6 +791,11 @@ function readDeadline(title: string, lines: string[]): Omit<Deadline, "id"> | nu
           deadline.document = readDocumentRef(value);
         else if (key === "calendar" && readCalendarLine(deadline, property[1], value)) {
           // Read into deadline.calendar.
+        } else if (
+          key === "template" &&
+          readTemplateLine(deadline, property[1], value)
+        ) {
+          // Read into deadline.template.
         } else deadline.otherLines.push(line);
         continue;
       }
@@ -750,6 +834,8 @@ const ITEM_KEYS: Record<string, keyof TrackerItem> = {
   "notes page": "page",
   calendar: "calendar",
   "calendar change": "calendar",
+  template: "template",
+  "template change": "template",
   done: "done",
 };
 
@@ -840,6 +926,8 @@ function readItem(title: string, lines: string[]): Omit<TrackerItem, "id"> | nul
           item.page = readNotesPageRef(value);
         else if (key === "calendar" && readCalendarLine(item, property[1], value)) {
           // Read into item.calendar.
+        } else if (key === "template" && readTemplateLine(item, property[1], value)) {
+          // Read into item.template.
         } else if (key === "where" || key === "recording" || key === "for")
           item[key] = value;
         else if ((key === "doi" || key === "isbn") && value) item[key] = value;
@@ -874,6 +962,7 @@ function writeItem(item: TrackerItem): string {
     ...(item.binder ? [`- Binder: ${writeBinderRef(item.binder)}`] : []),
     ...(item.page ? [`- Notes page: ${writeNotesPageRef(item.page)}`] : []),
     ...calendarLines(item.calendar?.id ? item.calendar : null),
+    ...templateLines(item.template),
     ...(item.done ? [`- Done: ${item.done}`] : []),
     ...item.otherLines,
   ];
@@ -923,10 +1012,12 @@ export function writeCheck(check: Check): string {
   return `- ${check.on} · ${check.source.trim()} · ${result}${note ? ` · ${note}` : ""}`;
 }
 
-const TOPIC_KEYS: Record<string, "lecture" | "for" | "covers"> = {
+const TOPIC_KEYS: Record<string, "lecture" | "for" | "covers" | "template"> = {
   lecture: "lecture",
   for: "for",
   covers: "covers",
+  template: "template",
+  "template change": "template",
 };
 
 /** One topic from its `###` heading and the lines under it. */
@@ -958,7 +1049,10 @@ function readTopic(title: string, lines: string[]): Omit<Topic, "id"> {
       const property = PROPERTY.exec(line);
       if (property) {
         const key = TOPIC_KEYS[property[1].trim().toLowerCase()];
-        if (key) topic[key] = property[2].trim();
+        if (key === "template") {
+          if (!readTemplateLine(topic, property[1], property[2].trim()))
+            topic.otherLines.push(line);
+        } else if (key) topic[key] = property[2].trim();
         else topic.otherLines.push(line);
         continue;
       }
@@ -977,6 +1071,7 @@ function writeTopic(topic: Topic): string {
     ...(topic.lecture.trim() ? [`- Lecture: ${topic.lecture.trim()}`] : []),
     ...(topic.for.trim() ? [`- For: ${topic.for.trim()}`] : []),
     ...(topic.covers.trim() ? [`- Covers: ${topic.covers.trim()}`] : []),
+    ...templateLines(topic.template),
     ...topic.otherLines,
   ];
   const parts = [`### ${topic.title.trim()}`];
@@ -1038,6 +1133,13 @@ export function readCourse(path: string, source: string): Course {
   let notes: string | null = null;
   let platform = "";
   let subject: QuizSubject | null = null;
+  const template: CourseTemplate = {
+    source: "",
+    version: 0,
+    course: "",
+    periods: {},
+    updates: true,
+  };
   const properties: string[] = [];
   const known = (key: string, line: string) =>
     new RegExp(`^${key}:[ \\t]*["']?(.*?)["']?[ \\t]*$`, "i").exec(line)?.[1];
@@ -1051,7 +1153,19 @@ export function readCourse(path: string, source: string): Course {
     const notesAt = known("notes", line);
     const platformAt = /^platform:[ \t]*(.*?)[ \t]*$/i.exec(line)?.[1];
     const subjectAt = known("subject", line)?.trim().toLowerCase();
-    if (grading !== undefined && readScale(grading)) scale = readScale(grading);
+    const templateKey =
+      /^template( version| course| periods| updates)?:[ \t]*(.*?)[ \t]*$/i.exec(line);
+    if (templateKey) {
+      const value = unquote(templateKey[2]);
+      const which = (templateKey[1] ?? "").trim().toLowerCase();
+      if (which === "version" && /^\d{1,6}$/.test(value))
+        template.version = Number(value);
+      else if (which === "course" && value) template.course = value;
+      else if (which === "periods") template.periods = readPeriodMap(value);
+      else if (which === "updates") template.updates = !/^(off|no|false)$/i.test(value);
+      else if (!which && value) template.source = value;
+      else properties.push(line);
+    } else if (grading !== undefined && readScale(grading)) scale = readScale(grading);
     else if (passing !== undefined && passing.trim()) pass = passing.trim();
     else if (aim !== undefined && aim.trim()) goal = aim.trim();
     else if (worth !== undefined && /^\d+(?:[.,]\d+)?$/.test(worth.trim()))
@@ -1127,6 +1241,7 @@ export function readCourse(path: string, source: string): Course {
     notes,
     platform,
     subject,
+    template: template.source ? template : null,
     deadlines: withIds(deadlines),
     items: withIds(items),
     properties: properties.join("\n"),
@@ -1153,6 +1268,7 @@ function writeDeadline(deadline: Deadline): string {
       ? [`- Document: ${writeDocumentRef(deadline.document)}`]
       : []),
     ...calendarLines(deadline.calendar?.id ? deadline.calendar : null),
+    ...templateLines(deadline.template),
     ...deadline.otherLines,
   ];
   const parts = [`### ${deadline.title.trim()}`, list.join("\n")];
@@ -1192,6 +1308,21 @@ export function writeCourse(course: Course): string {
       ? [`platform: ${JSON.stringify(course.platform.trim())}`]
       : []),
     ...(course.subject ? [`subject: ${course.subject}`] : []),
+    ...(course.template?.source
+      ? [
+          `template: ${JSON.stringify(course.template.source)}`,
+          `template version: ${course.template.version}`,
+          ...(course.template.course
+            ? [`template course: ${JSON.stringify(course.template.course)}`]
+            : []),
+          ...(Object.keys(course.template.periods).length > 0
+            ? [
+                `template periods: ${JSON.stringify(writePeriodMap(course.template.periods))}`,
+              ]
+            : []),
+          ...(course.template.updates ? [] : ["template updates: off"]),
+        ]
+      : []),
     ...(course.properties ? [course.properties] : []),
   ];
   // Deadlines always has its section; Tracker once it has something, right after Deadlines.

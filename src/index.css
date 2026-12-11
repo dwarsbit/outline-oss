@@ -409,3 +409,8 @@
 .confirm:has(.readings-to-binder) {
   width: min(40rem, calc(100vw - 2rem));
 }
+
+/* Publish as a template and Publish changes: the details on one side, the courses or changes on the other. */
+.confirm.template-dialog {
+  width: min(58rem, calc(100vw - 2rem));
+}

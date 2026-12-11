@@ -164,18 +164,23 @@ Your own notes on the deadline: Outline keeps them.
 
 The front matter:
 
-| Key        | Value                                                                                                                                                                                                                                                    |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `title`    | The course's name. Without it, the file's name is.                                                                                                                                                                                                       |
-| `color`    | The course's color: `blue`, `violet`, `pink`, `green`, `orange`, `teal`, `red` or `gray`. Without it, or with another value, the course is gray.                                                                                                         |
-| `periods`  | The periods of its year the course runs in, by name: one (`Semester 2`), or the first and the last joined by `to` (`Block 1 to Block 3`). Without it, or with a period the year doesn't have, the course runs all year.                                  |
-| `grading`  | How its grades are given: `1 to 10`, `percentage`, `letters` (US letters, A+ to F) or `uk classes` (UK marks from 0 to 100, with First, 2:1, 2:2 and Third). Optional. Without it, Outline guesses from the grades: `1 to 10` unless they say otherwise. |
-| `pass`     | The lowest grade that passes, on its scale. Optional. Without it: 5.5, 50%, D or 40.                                                                                                                                                                     |
-| `goal`     | The grade you aim for, on its scale. Optional. A value with a colon is quoted: `goal: "2:1"`.                                                                                                                                                            |
-| `credits`  | What the course is worth, such as `6` or `7.5`. Optional.                                                                                                                                                                                                |
-| `notes`    | Its notes, in the Scholarkit account: `cursive/` and the id of the Cursive project with a page for each lecture. Outline writes it on the course's first **Take notes**. Optional.                                                                       |
-| `platform` | The learning platform's name for the course, quoted, as its calendar labels its events: `"PSY4012"`. Optional. Outline writes it when you say which course a platform's events are for.                                                                  |
-| `subject`  | How Practice in Primer asks its questions: `maths`, `physics`, `chemistry`, `biology`, `social`, `economics`, `law`, `humanities` or `general`. Optional. Without it, or with another value, Primer picks it from the degree's and the course's names.   |
+| Key                | Value                                                                                                                                                                                                                                                    |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `title`            | The course's name. Without it, the file's name is.                                                                                                                                                                                                       |
+| `color`            | The course's color: `blue`, `violet`, `pink`, `green`, `orange`, `teal`, `red` or `gray`. Without it, or with another value, the course is gray.                                                                                                         |
+| `periods`          | The periods of its year the course runs in, by name: one (`Semester 2`), or the first and the last joined by `to` (`Block 1 to Block 3`). Without it, or with a period the year doesn't have, the course runs all year.                                  |
+| `grading`          | How its grades are given: `1 to 10`, `percentage`, `letters` (US letters, A+ to F) or `uk classes` (UK marks from 0 to 100, with First, 2:1, 2:2 and Third). Optional. Without it, Outline guesses from the grades: `1 to 10` unless they say otherwise. |
+| `pass`             | The lowest grade that passes, on its scale. Optional. Without it: 5.5, 50%, D or 40.                                                                                                                                                                     |
+| `goal`             | The grade you aim for, on its scale. Optional. A value with a colon is quoted: `goal: "2:1"`.                                                                                                                                                            |
+| `credits`          | What the course is worth, such as `6` or `7.5`. Optional.                                                                                                                                                                                                |
+| `notes`            | Its notes, in the Scholarkit account: `cursive/` and the id of the Cursive project with a page for each lecture. Outline writes it on the course's first **Take notes**. Optional.                                                                       |
+| `platform`         | The learning platform's name for the course, quoted, as its calendar labels its events: `"PSY4012"`. Optional. Outline writes it when you say which course a platform's events are for.                                                                  |
+| `subject`          | How Practice in Primer asks its questions: `maths`, `physics`, `chemistry`, `biology`, `social`, `economics`, `law`, `humanities` or `general`. Optional. Without it, or with another value, Primer picks it from the degree's and the course's names.   |
+| `template`         | The template the course was added from: its address, as `"scholark.it/@a-jansen/cog-neuro"`, or the file's name. Optional. Outline writes it, with the next four keys, when a template is added; see [Templates](#templates).                            |
+| `template version` | The version of the template the course has, as `5`.                                                                                                                                                                                                      |
+| `template course`  | The course's file in the template, as `"2026–27/Cognitive neuroscience.md"`.                                                                                                                                                                             |
+| `template periods` | The template's periods that a period of this year stands for, when their names differ, as `"Semester 2 = Block 3"`. Optional.                                                                                                                            |
+| `template updates` | `off` when the course no longer follows the teacher's changes. Without it, it does.                                                                                                                                                                      |
 
 The file's name is the course's name when the course is made. Renaming
 the course in Outline changes `title`, not the file's name. Renaming a
@@ -200,6 +205,8 @@ in the table.
 | `Document`        | The document it is written in, in the Scholarkit account: `cursive/` or `polemic/` and the project's id. Outline writes it on **Start writing** and **Link a document**. Optional. |
 | `Calendar`        | The learning platform's event it comes from, by the event's id. Optional. See [Learning platform](#learning-platform).                                                             |
 | `Calendar change` | What the platform changed, until it is seen: `new`, `moved from YYYY-MM-DD` (with the time, if it had one), `removed` or `removed, seen`. Optional.                                |
+| `Template`        | The entry's id in the template it comes from, four letters or digits, as `k3f9`. Optional. See [Templates](#templates).                                                            |
+| `Template change` | What the teacher changed, until it is seen: as `Calendar change`. Optional.                                                                                                        |
 
 The paragraphs after the list are the deadline's notes.
 
@@ -232,6 +239,8 @@ reading, an exercise or a lecture. Its text is its name. A list of
 | `Notes page`      | For a lecture: its page in the course's `notes`, as `<file id> · <page path>`. Outline writes it on **Take notes**. Optional.               |
 | `Calendar`        | The learning platform's event it comes from, as for a deadline. Optional.                                                                   |
 | `Calendar change` | What the platform changed, as for a deadline. Optional.                                                                                     |
+| `Template`        | The entry's id in its template, as for a deadline. Optional.                                                                                |
+| `Template change` | What the teacher changed, as for a deadline. Optional.                                                                                      |
 | `Done`            | The day it was done, as `YYYY-MM-DD`. Without it, it isn't done yet.                                                                        |
 
 The paragraphs after the list are the item's notes. Lines Outline
@@ -256,11 +265,12 @@ Every `###` heading under `## Topics` is a topic of the course: what an
 exam asks about. Its text is its name. A list of `Key: value` lines
 follows it, as for a deadline, and all of them are optional.
 
-| Key       | Value                                                                                                   |
-| --------- | ------------------------------------------------------------------------------------------------------- |
-| `Lecture` | The lecture or week it was taught in, as written: `5`, `Week 3`.                                        |
-| `For`     | The name of the exam of the same course that covers it. Without it, every exam of the course covers it. |
-| `Covers`  | What the topic takes in, as written.                                                                    |
+| Key        | Value                                                                                                   |
+| ---------- | ------------------------------------------------------------------------------------------------------- |
+| `Lecture`  | The lecture or week it was taught in, as written: `5`, `Week 3`.                                        |
+| `For`      | The name of the exam of the same course that covers it. Without it, every exam of the course covers it. |
+| `Covers`   | What the topic takes in, as written.                                                                    |
+| `Template` | The topic's id in its template, as for a deadline. With `Template change` for what the teacher changed. |
 
 The paragraphs after the list are the topic's notes.
 
@@ -309,6 +319,86 @@ asked about once.
 
 An event of a repeating series has the series' id with the day of the
 repeat after it: `lecture-42@moodle/2027-02-08`.
+
+## Templates
+
+A teacher can publish courses or years of a study plan as a template, and a
+student adds what they need of it to their own study plan. A template is a
+study plan folder with a `template.md` instead of `degree.md`:
+
+```text
+Cognitive neuroscience/
+├── template.md
+└── 2026–27/
+    ├── year.md
+    └── Cognitive neuroscience.md
+```
+
+```markdown
+---
+template: 1
+name: "Cognitive neuroscience"
+for: "Students who take PSY3104 in semester 2 of year 2"
+by: "@a-jansen"
+version: 5
+primer: 8c1f2a
+---
+```
+
+| Key        | Value                                                                   |
+| ---------- | ----------------------------------------------------------------------- |
+| `template` | The format version of the template: `1`.                                |
+| `name`     | What the template is called.                                            |
+| `for`      | Who it is for, in the teacher's words. Optional.                        |
+| `by`       | Who published it, by username. Optional.                                |
+| `version`  | Its version: `1`, and one more each time the teacher publishes changes. |
+| `primer`   | The Primer deck that comes with it, by id. Optional.                    |
+
+Its years keep the teacher's `year.md`, with the teacher's days and periods.
+Its courses are course files as above, with a `Template` id on every
+deadline, item and topic, which the teacher's own course keeps too. A
+course may say `elective: <group>` in its front matter: a student picks
+which courses of a group to add.
+
+A template leaves out what is the teacher's own: grades, statuses, done
+days and ticked steps, checks, `goal`, `notes`, `Document`, `Notes page`,
+`Binder`, `Calendar` and the learning platform link. Pages to read keep
+their number, not how far the teacher got. The notes under deadlines,
+items and topics are left out unless the teacher includes them.
+
+### Adding one
+
+- Each day moves to the student's calendar: the same week and weekday of
+  the period with the same name (or the one the student picks), or of the
+  year for a day outside every period. A day past the end of a shorter
+  period lands in its last week, and Outline asks to check it. A plan's
+  steps keep their days before their deadline.
+- A course of the same year with the same name, or the same `platform`
+  code, can be merged into. A deadline, item or topic of it that has the
+  same name, within a week of the same day, keeps everything the student
+  wrote: it gets the template's id, the keys it left empty, and a plan if
+  it had none. The rest of the template's course is added.
+- A year the student hasn't got is made with the template's days.
+- Nothing the student wrote is changed or removed.
+
+### Later versions
+
+With `template updates` not `off`, Outline checks the template for a newer
+version when it opens the study plan, and every three hours while it is
+open. Each entry from the template follows what the teacher changed, only
+where the student kept what the template had:
+
+- A new entry is added with `Template change: new`. One the student deleted
+  doesn't come back.
+- A day or time the student didn't change follows the teacher's, with
+  `Template change: moved from YYYY-MM-DD`. A plan the student didn't change
+  follows too, ticks kept.
+- A key such as `Weight`, `Length` or `Covers` takes the new value where the
+  student kept the old one.
+- An entry the teacher removed stays, with `Template change: removed`.
+
+**Mark as seen** takes `new` and `moved from` off, and makes `removed` into
+`removed, seen`, as for the learning platform.
 
 ## What Outline works out
 

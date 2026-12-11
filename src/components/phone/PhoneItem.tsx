@@ -6,6 +6,7 @@ import type { DatedItem } from "@/lib/tracker";
 import { BinderChip, ITEM_ICONS } from "../ItemParts";
 import { NotesButton } from "../LectureNotes";
 import { CalendarMark } from "../Platform";
+import { TemplateMark } from "../AddTemplate";
 
 /**
  * A reading, an exercise or a lecture on the phone: a box to tick it off (or the kind's icon),
@@ -64,6 +65,7 @@ export function PhoneItem({
         </Meta>
       </span>
       <CalendarMark calendar={item.calendar} />
+      <TemplateMark template={item.template} />
       <BinderChip item={item} />
       <NotesButton course={course} item={item} />
     </div>

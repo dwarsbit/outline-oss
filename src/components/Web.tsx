@@ -8,11 +8,14 @@ import {
   OutlineServer,
   browserTransport,
   feedControl,
+  templateControl,
+  templateSource,
   weekEmailControl,
   type Account,
   type ServerProject,
 } from "@/lib/server";
 import { serverStore, whenSaved } from "@/lib/store";
+import { templateAddress } from "@scholarkit/degree/template";
 import { webAddresses } from "@/lib/web-address";
 import {
   accountPage,
@@ -102,9 +105,20 @@ async function fill(id: string, files: Record<string, string>) {
   }
 }
 
-/** A new degree, made in the account, with the account's other degrees under it. */
+/** The template in the address, `?template=@user/slug`, as its page's Add link gives it. */
+const templateInAddress = () =>
+  templateAddress(new URLSearchParams(window.location.search).get("template") ?? "") ??
+  undefined;
+
+/**
+ * A new degree, made in the account, with the account's other degrees under it. With a
+ * template in the address, the student chooses the study plan it goes to, or makes one.
+ */
 function NewDegreePage({ account }: { account: Account }) {
   const [degrees, setDegrees] = useState<ServerProject[] | null>(null);
+  const [template] = useState(templateInAddress);
+  const to = (id: string) =>
+    ADDRESS.of(id) + (template ? `?${new URLSearchParams({ template })}` : "");
 
   useEffect(() => {
     document.title = t("New study plan · Outline");
@@ -119,10 +133,24 @@ function NewDegreePage({ account }: { account: Account }) {
         </HomeMark>
       }
       account={accountMenu(account)}
+      notice={
+        template && (
+          <p className="mb-4 rounded-lg border border-tint-edge bg-tint-soft px-3 py-2 text-[13px]">
+            {degrees !== null && degrees.length > 0
+              ? t(
+                  "Choose the study plan to add the template {template} to, or make a new one.",
+                  { template },
+                )
+              : t("Make a study plan first. The template {template} comes in next.", {
+                  template,
+                })}
+          </p>
+        )
+      }
       onCreate={async (name, files) => {
         const degree = await server.createProject(name, "online");
         await fill(degree.id, files);
-        go(ADDRESS.of(degree.id));
+        go(to(degree.id));
       }}
     >
       {degrees !== null && degrees.length > 0 && (
@@ -131,10 +159,10 @@ function NewDegreePage({ account }: { account: Account }) {
             {degrees.map((degree) => (
               <li key={degree.id}>
                 <a
-                  href={ADDRESS.of(degree.id)}
+                  href={to(degree.id)}
                   onClick={(event) => {
                     event.preventDefault();
-                    go(ADDRESS.of(degree.id));
+                    go(to(degree.id));
                   }}
                   className="flex items-baseline gap-3 rounded-md px-2.5 py-1.5 hover:bg-muted"
                 >
@@ -157,11 +185,12 @@ const closing = new WeakMap<object, ReturnType<typeof setTimeout>>();
 const yearInAddress = () =>
   new URLSearchParams(window.location.search).get("year") || undefined;
 
-/** Takes the year out of the address: the app keeps the year from then on. */
+/** Takes the year and the template out of the address: the app keeps them from then on. */
 function dropYearFromAddress() {
   const params = new URLSearchParams(window.location.search);
-  if (!params.has("year")) return;
+  if (!params.has("year") && !params.has("template")) return;
   params.delete("year");
+  params.delete("template");
   const rest = params.toString();
   window.history.replaceState(
     window.history.state,
@@ -173,10 +202,13 @@ function dropYearFromAddress() {
 /** One degree of the account, open. */
 function OpenDegreePage({ id, account }: { id: string; account: Account }) {
   const [year] = useState(yearInAddress);
+  const [template] = useState(templateInAddress);
   useEffect(dropYearFromAddress, []);
   const store = useMemo(() => serverStore(id, connectToServer), [id]);
   const feed = useMemo(() => feedControl(server, id), [id]);
   const week = useMemo(() => weekEmailControl(server, id), [id]);
+  const templates = useMemo(() => templateControl(server, id), [id]);
+  const following = useMemo(() => templateSource(server), []);
   const [info, setInfo] = useState<ServerProject | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -239,6 +271,10 @@ function OpenDegreePage({ id, account }: { id: string; account: Account }) {
       calendar={(url) => server.fetchCalendar(url)}
       feed={feed}
       week={week}
+      templates={templates}
+      project={id}
+      templateSource={following}
+      openTemplate={template}
       memory={memory}
       onPlans={memory.onPlans}
       year={year}

@@ -46,9 +46,16 @@ export function CalendarMark({ calendar }: { calendar?: CalendarRef | null }) {
   );
 }
 
-/** A moved deadline's day then, struck through, before its new one. */
-export function MovedFrom({ calendar }: { calendar?: CalendarRef | null }) {
-  const change = calendar?.change;
+/** A moved deadline's day then, struck through, before its new one: moved by the platform or the template. */
+export function MovedFrom({
+  calendar,
+  template,
+}: {
+  calendar?: CalendarRef | null;
+  template?: CalendarRef | null;
+}) {
+  const change =
+    calendar?.change?.kind === "moved" ? calendar.change : template?.change;
   if (change?.kind !== "moved") return null;
   return (
     <span className="mr-1.5 text-muted-foreground line-through">

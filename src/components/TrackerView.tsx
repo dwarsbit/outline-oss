@@ -20,6 +20,7 @@ import {
 import { CHIP, CHIP_ON, PILL } from "./DeadlinesView";
 import { NotesButton } from "./LectureNotes";
 import { CalendarMark } from "./Platform";
+import { TemplateMark } from "./AddTemplate";
 import {
   Bar,
   BinderChip,
@@ -322,6 +323,7 @@ function ItemRow({
         {progress}
         <span className="truncate">{progressText(item)}</span>
         <CalendarMark calendar={item.calendar} />
+        <TemplateMark template={item.template} />
         <BinderChip item={item} />
         <NotesButton course={course} item={item} />
         {link && (

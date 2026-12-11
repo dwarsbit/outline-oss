@@ -35,9 +35,11 @@
     "@scholarkit/settings": "workspace:*",
     "@scholarkit/updates": "workspace:*",
     "@tauri-apps/api": "^2.12.4",
+    "fflate": "catalog:",
     "lucide-react": "^1.71.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "uqr": "catalog:",
     "yjs": "13.6.33"
   },
   "devDependencies": {

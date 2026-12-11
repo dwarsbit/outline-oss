@@ -26,6 +26,7 @@ import { syncAll, syncedStore } from "@/lib/degree-sync";
 import { useSyncSetting } from "@scholarkit/editor/lib/sync-setting";
 import {
   OutlineServer,
+  templateSource,
   desktopTransport,
   type Account,
   type ServerProject,
@@ -44,6 +45,7 @@ import { pageAddress } from "@scholarkit/account-menu/addresses";
 const notify = (title: string, body: string) => invoke<void>("notify", { title, body });
 
 const server = new OutlineServer(desktopTransport);
+const templates = templateSource(server);
 /** Our model, for a deadline's work-back plan. */
 const ask = assistantTurn();
 
@@ -171,6 +173,7 @@ function OpenDegree({
       }
       read={(request) => server.importSyllabus(request)}
       calendar={(url) => server.fetchCalendar(url)}
+      templateSource={templates}
       notify={notify}
       memory={memory}
       onPlans={memory?.onPlans}

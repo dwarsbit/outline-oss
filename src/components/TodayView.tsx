@@ -16,6 +16,7 @@ import { useDocumentState, wordTarget } from "@/lib/documents";
 import { ConfidenceBars, TONE_TEXT } from "./AuditView";
 import { NotesButton } from "./LectureNotes";
 import { CalendarMark } from "./Platform";
+import { TemplateMark } from "./AddTemplate";
 import type { WeakSpot } from "@/lib/audit";
 import { minutesLeft, onDay, type DatedItem } from "@/lib/tracker";
 import {
@@ -331,6 +332,7 @@ function TodayRow({
         </span>
       </span>
       <CalendarMark calendar={item.calendar} />
+      <TemplateMark template={item.template} />
       <BinderChip item={item} />
       <NotesButton course={course} item={item} />
       {item.progress && item.kind !== "lecture" && !done && (

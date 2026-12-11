@@ -1,5 +1,6 @@
 import {
   CalendarSync,
+  LayoutTemplate,
   Palette,
   RefreshCw,
   SlidersHorizontal,
@@ -23,10 +24,11 @@ import type { MemoryHere } from "@scholarkit/editor/lib/memory";
 import { MemorySettings } from "@scholarkit/settings";
 import { languageCodes } from "@/lib/languages";
 import { reportsBuiltIn } from "@/lib/monitoring";
-import type { FeedControl, WeekEmailControl } from "@/lib/server";
+import type { FeedControl, TemplateControl, WeekEmailControl } from "@/lib/server";
 import { updater } from "@/lib/updates";
 import { ErrorReportSettings } from "./ErrorReportSettings";
 import { FeedSettings } from "./FeedSettings";
+import { TemplateSettings } from "./TemplateDialogs";
 import { PlatformSettings } from "./Platform";
 import { ReminderSettings, WeekEmailSettings } from "./ReminderSettings";
 import type { Reminders } from "@/lib/use-reminders";
@@ -49,6 +51,8 @@ export function SettingsDialog({
   platform,
   reminders,
   week,
+  templates,
+  project,
   memory,
   sync,
 }: {
@@ -65,6 +69,10 @@ export function SettingsDialog({
   reminders?: Reminders | null;
   /** The degree's Monday email: only for a degree in the account. */
   week?: WeekEmailControl;
+  /** Templates published from this study plan: only for one in the account. */
+  templates?: TemplateControl;
+  /** The study plan's project in the account. */
+  project?: string;
   /** The assistant's memory in Outline: with the account. */
   memory?: OutlineMemory;
   /** Whether the degrees on this computer sync with the account: the desktop app's, signed in. */
@@ -193,6 +201,31 @@ export function SettingsDialog({
             },
           ],
           content: feed ? <FeedSettings feed={feed} /> : null,
+        },
+      ],
+    },
+    {
+      id: "templates",
+      hidden: !templates,
+      label: t("Templates"),
+      icon: <LayoutTemplate />,
+      cards: [
+        {
+          title: t("Your templates"),
+          rows: [
+            {
+              id: "templates",
+              label: t("Your templates"),
+              keywords: t(
+                "template templates publish share students teacher course link qr unpublish",
+              ),
+              control: null,
+            },
+          ],
+          content: templates ? (
+            <TemplateSettings control={templates} project={project} />
+          ) : null,
+          bare: true,
         },
       ],
     },

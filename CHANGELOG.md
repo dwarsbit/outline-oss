@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.0 (unreleased)
+
+- **Publish a course as a template** for your students, in the browser: in **Edit course**, **Publish as a template** puts the course, or several courses and years, at an address of yours on scholark.it, with a QR code. A Primer deck can come along: each student who adds the template gets a copy of its cards. Grades, statuses, checks and documents stay yours. When you change the course later, **Publish changes** shows what changed and sends it to students as the next version, with a note. **Settings**, **Templates** lists what you published, with how many students added each.
+- **Add a template** from your teacher, from the sidebar or the template's **Add to my study plan** link: choose the years and courses, which of your years each goes to and which of your periods match the teacher's, then merge a course into one you have or add it as new. Days move to your own periods, on the same weekday. Your copy follows the teacher's changes, marked **New**, **Moved** or **Removed from the template** until you choose **Mark as seen**, and what you changed stays as it is. Turn that off for a course in **Edit course**. With a template's Primer deck, **Add to Primer** gives you your own copy of its cards. A template's .zip from its page works too, without the changes.
+
 ## 0.8.0 (2026-12-11)
 
 - **Quiz me moves to Primer**, our new app for practice and cards. In the **Audit**, **Practice in Primer** opens the topic there: practice that gets harder as you go, an exam rehearsal against the clock, or a quick check, from your lecture notes and readings. Each practice comes back to the Audit as a check from Primer, as Quiz me's did. It works for study plans in your account: on the desktop, turn on sync for the study plan first. A course's **Subject** now tells Primer how to ask its questions.

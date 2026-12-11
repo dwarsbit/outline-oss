@@ -178,6 +178,7 @@ export function CourseDialog({
   label,
   initial,
   periods,
+  template,
   onSave,
   onClose,
   extra,
@@ -190,6 +191,8 @@ export function CourseDialog({
     periods: CoursePeriods | null;
     subject?: QuizSubject | null;
   };
+  /** The template a course came from, by its name: it can follow the teacher's changes or not. */
+  template?: { name: string; updates: boolean };
   /** The year's periods, by name: the course runs over some of them, or all year. */
   periods: string[];
   onSave: (
@@ -197,6 +200,7 @@ export function CourseDialog({
     color: CourseColor,
     periods: CoursePeriods | null,
     subject: QuizSubject | null,
+    updates?: boolean,
   ) => void;
   onClose: () => void;
   /** At the foot, on the left: Delete for a course that exists. */
@@ -209,6 +213,7 @@ export function CourseDialog({
   const [from, setFrom] = useState(known(initial.periods?.from));
   const [to, setTo] = useState(known(initial.periods?.to));
   const [subject, setSubject] = useState(initial.subject ?? null);
+  const [updates, setUpdates] = useState(template?.updates);
   const [problem, setProblem] = useState<string | null>(null);
   const options = [
     { value: ALL_YEAR, label: t("All year") },
@@ -221,10 +226,11 @@ export function CourseDialog({
         onSubmit={(event) => {
           event.preventDefault();
           if (!name.trim()) return setProblem(t("Give the course a name."));
-          if (from === ALL_YEAR) return onSave(name.trim(), color, null, subject);
+          if (from === ALL_YEAR)
+            return onSave(name.trim(), color, null, subject, updates);
           const last =
             to === ALL_YEAR || periods.indexOf(to) < periods.indexOf(from) ? from : to;
-          onSave(name.trim(), color, { from, to: last }, subject);
+          onSave(name.trim(), color, { from, to: last }, subject, updates);
         }}
       >
         <Field label={t("Name")}>
@@ -289,6 +295,24 @@ export function CourseDialog({
             ]}
           />
         </Field>
+        {template && (
+          <label className="flex items-start gap-2.5 text-[13px]">
+            <input
+              type="checkbox"
+              checked={updates}
+              onChange={(event) => setUpdates(event.target.checked)}
+              className="mt-0.5 size-4 flex-none accent-[var(--primary)]"
+            />
+            <span>
+              <span className="block">{t("Follow the teacher's changes")}</span>
+              <span className="block text-xs text-muted-foreground">
+                {t("From the template {template}. What you changed stays as it is.", {
+                  template: template.name,
+                })}
+              </span>
+            </span>
+          </label>
+        )}
         <DialogButtons label={label} onCancel={onClose} problem={problem}>
           {extra}
         </DialogButtons>

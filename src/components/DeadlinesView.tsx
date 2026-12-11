@@ -3,6 +3,7 @@ import { cn } from "@scholarkit/editor/lib/cn";
 import { formatNumber, t } from "@scholarkit/i18n";
 import { useDocumentState, wordTarget } from "@/lib/documents";
 import { CalendarMark, MovedFrom } from "./Platform";
+import { TemplateMark } from "./AddTemplate";
 import {
   courseColor,
   fromToday,
@@ -255,6 +256,7 @@ function DeadlineRow({
               {deadline.title}
             </span>
             <CalendarMark calendar={deadline.calendar} />
+            <TemplateMark template={deadline.template} />
           </span>
           <span className="deadline-narrow flex items-center gap-1.5 truncate text-xs text-muted-foreground">
             <span
@@ -277,7 +279,7 @@ function DeadlineRow({
       </span>
       <span role="cell" className="min-w-0">
         <span className="block whitespace-nowrap">
-          <MovedFrom calendar={deadline.calendar} />
+          <MovedFrom calendar={deadline.calendar} template={deadline.template} />
           {shortDay(deadline.due)}
         </span>
         <span

@@ -61,7 +61,7 @@ async function start() {
     { sampleDegree, SAMPLE_NAME },
     { dayOf },
     { assistantTurn },
-    { OutlineServer, browserTransport, feedControl },
+    { OutlineServer, browserTransport, feedControl, templateControl, templateSource },
     { accountBinderSource, setBinderSource },
     { serverBinderWriter, setBinderWriter },
     { holdTab, openTab, serverDocumentSource, setDocumentSource },
@@ -133,6 +133,22 @@ async function start() {
       calendar={
         import.meta.env.DEV
           ? (url) => new OutlineServer(browserTransport).fetchCalendar(url)
+          : undefined
+      }
+      templates={
+        import.meta.env.DEV
+          ? templateControl(new OutlineServer(browserTransport), "demo")
+          : undefined
+      }
+      project={import.meta.env.DEV ? "demo" : undefined}
+      templateSource={
+        import.meta.env.DEV
+          ? templateSource(new OutlineServer(browserTransport))
+          : undefined
+      }
+      openTemplate={
+        import.meta.env.DEV
+          ? (new URLSearchParams(window.location.search).get("template") ?? undefined)
           : undefined
       }
     />
