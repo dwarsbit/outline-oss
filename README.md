@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>Plan your courses</strong><br>
-  Deadlines, readings and what to review, for your whole degree.
+  Deadlines, readings and what to review, for all your studies.
 </p>
 
 <p align="center">
@@ -27,7 +27,7 @@
   <img src="assets/readme/today.png" alt="Outline's Today view, with Today, Deadlines, Tracker and Audit in the sidebar" width="800">
 </p>
 
-Outline plans your degree in one place, year by year and course by course,
+Outline plans your studies in one place, year by year and course by course,
 whether a year has semesters, trimesters or blocks. **Today** shows what is due,
 what to read and which lectures are on. **Deadlines** puts the exams,
 hand-ins and presentations of every course on one strip of weeks, and
@@ -67,11 +67,11 @@ Scholarkit account. It is open source and part of the Polemic kit, with
 [Cursive](https://github.com/dwarsbit/cursive-oss) for notes, presentations
 and tutorials.
 
-On the desktop, a degree is a folder of Markdown files on your computer
+On the desktop, a study plan is a folder of Markdown files on your computer
 ([the format](docs/format.md)), free and without limits. In the browser, it
 is kept in your Scholarkit account.
 
-Outline is in early development. This build has degrees, their years and
+Outline is in early development. This build has study plans, their years and
 courses, **Today**, **Deadlines**, **Tracker**, **Audit**, syllabus
 import, the calendar feed, readings in Binder, drafted plans, grades,
 learning platform sync, Start writing, Take notes and reminders.
@@ -81,7 +81,7 @@ learning platform sync, Start writing, Take notes and reminders.
 Outline is a Tauri app: a React front end in `src/` and a Rust back end in
 `src-tauri/`. It uses the shell, dialogs and account of `@scholarkit/editor`
 in `packages/editor`, which it shares with Cursive and Binder. The same
-front end runs in a browser, with its degrees on the Scholarkit server.
+front end runs in a browser, with its study plans on the Scholarkit server.
 
 This repository mirrors Outline's folder in the Scholarkit monorepo, where
 it is developed, and is updated with every change there. Pull requests are

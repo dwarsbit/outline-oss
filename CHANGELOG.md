@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.1 (unreleased)
+
+- **Degrees are now study plans**, a name that also fits a minor, a single course or a certificate.
+- **Settings** in the browser on Free opens on **Appearance** now, instead of an empty **General** section.
+- **The status line** at the bottom says **Saved**, then fades after two seconds. What needs your attention stays, such as working offline.
+
 ## 0.7.0 (2026-12-10)
 
 - **In your browser**, Outline has its own address: [outline.scholarkit.app](https://outline.scholarkit.app), with each course at outline.scholarkit.app/projects/… instead of app.scholarkit.app/outline/projects/…. Signing in and your account page are at account.scholarkit.app, and app.scholarkit.app lists everything you have in every app. Sign in once more after the move. After that, one sign-in covers every app.

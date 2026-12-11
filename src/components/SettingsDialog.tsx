@@ -222,16 +222,16 @@ export function SettingsDialog({
           rows: [
             {
               id: "sync",
-              label: t("Sync degrees with your account"),
+              label: t("Sync study plans with your account"),
               description: t(
-                "Every degree on this computer is kept in your account too, so it shows on your phone and in the browser. Degrees made there show up here.",
+                "Every study plan on this computer is kept in your account too, so it shows on your phone and in the browser. Study plans made there show up here.",
               ),
               keywords: t("sync account phone browser cloud upload folder"),
               control: sync ? (
                 <Switch
                   checked={sync.on}
                   onChange={sync.set}
-                  label={t("Sync degrees with your account")}
+                  label={t("Sync study plans with your account")}
                 />
               ) : null,
             },

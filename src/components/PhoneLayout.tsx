@@ -70,7 +70,7 @@ export function PhoneLayout({
         <PhoneHeader
           icon={<Mark />}
           place={year ? `${name} · ${year.name}` : name}
-          pickLabel={t("Switch year or degree")}
+          pickLabel={t("Switch year or study plan")}
           onPick={() => setPicking(true)}
         >
           {add && (
@@ -133,7 +133,7 @@ export function PhoneLayout({
                 }}
               >
                 <GraduationCap className="size-5 text-muted-foreground" aria-hidden />
-                <span className="flex-1">{t("Your degrees")}</span>
+                <span className="flex-1">{t("Your study plans")}</span>
                 <ChevronRight className="size-5 text-muted-foreground" aria-hidden />
               </button>
             </li>

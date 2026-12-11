@@ -151,7 +151,7 @@ function OpenDegree({
       store={store}
       name={name}
       onHome={onHome}
-      homeLabel={t("Your degrees")}
+      homeLabel={t("Your study plans")}
       account={account}
       accountSettings={accountSettings}
       ask={ask}

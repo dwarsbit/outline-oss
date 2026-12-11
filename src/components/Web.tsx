@@ -106,7 +106,7 @@ function NewDegreePage({ account }: { account: Account }) {
   const [degrees, setDegrees] = useState<ServerProject[] | null>(null);
 
   useEffect(() => {
-    document.title = t("New degree · Outline");
+    document.title = t("New study plan · Outline");
     server.projects().then(setDegrees, () => setDegrees([]));
   }, []);
 
@@ -125,7 +125,7 @@ function NewDegreePage({ account }: { account: Account }) {
       }}
     >
       {degrees !== null && degrees.length > 0 && (
-        <StartSection title={t("Your degrees")}>
+        <StartSection title={t("Your study plans")}>
           <ul className="-mx-1 space-y-0.5">
             {degrees.map((degree) => (
               <li key={degree.id}>
@@ -209,11 +209,11 @@ function OpenDegreePage({ id, account }: { id: string; account: Account }) {
       <AppLoading
         mark={<Mark className="size-[22px]" />}
         failed={Boolean(problem)}
-        status={problem ?? t("Opening your degree…")}
+        status={problem ?? t("Opening your study plan…")}
       >
         {problem && (
           <a href={ADDRESS.list} className={BUTTON}>
-            {t("Go to your degrees")}
+            {t("Go to your study plans")}
           </a>
         )}
       </AppLoading>

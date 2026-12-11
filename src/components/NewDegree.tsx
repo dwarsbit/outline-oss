@@ -28,7 +28,7 @@ export function firstFiles(year: Omit<Year, "folder">): Record<string, string> {
 }
 
 /**
- * The page with no degree open: "New degree", with the degree's name and its
+ * The page with no degree open: "New study plan", with the degree's name and its
  * first year, the same in the browser and the desktop app. The desktop app
  * adds Open folder… and its recent degrees.
  */
@@ -71,7 +71,7 @@ export function NewDegree({
   return (
     <StartPage
       mark={<Mark className="size-11" />}
-      title={t("New degree")}
+      title={t("New study plan")}
       corner={corner}
       account={account}
       onDrag={onDrag}
@@ -117,7 +117,7 @@ export function NewDegree({
           value={name}
           onChange={(event) => setName(event.target.value)}
           placeholder={t("Name, such as Physics bachelor")}
-          aria-label={t("Degree name")}
+          aria-label={t("Study plan name")}
           maxLength={120}
           className={START_INPUT}
         />

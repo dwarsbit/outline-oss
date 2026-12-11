@@ -34,6 +34,8 @@ export interface DegreeStore {
 export interface SyncLine {
   text: string;
   warn?: boolean;
+  /** All saved and synced: the line fades after a moment. */
+  done?: boolean;
 }
 
 /**
@@ -66,7 +68,7 @@ export function serverStore(id: string, connect: Connect): DegreeStore {
       const opened = await connect(id, doc);
       if (closed) {
         opened.close();
-        throw new Error(t("The degree was closed."));
+        throw new Error(t("The study plan was closed."));
       }
       connection = opened;
       opened.onUnsynced(() => savedListeners.forEach((listener) => listener()));
@@ -148,7 +150,7 @@ export function whenSaved(store: DegreeStore, ms = 15_000): Promise<void> {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
       stop();
-      reject(new Error(t("The degree couldn't be saved. Try again.")));
+      reject(new Error(t("The study plan couldn't be saved. Try again.")));
     }, ms);
     const stop = store.onSaved(() => {
       if (!store.saved()) return;

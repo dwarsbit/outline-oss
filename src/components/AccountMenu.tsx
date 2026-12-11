@@ -58,9 +58,9 @@ export function AccountMenu({
     note: sync
       ? sync.on
         ? t(
-            "Your degrees sync with your account. They show on your phone and in the browser.",
+            "Your study plans sync with your account. They show on your phone and in the browser.",
           )
-        : t("Syncing is off. Your degrees are only on this computer.")
+        : t("Syncing is off. Your study plans are only on this computer.")
       : undefined,
     actions:
       sync && !sync.on
@@ -88,7 +88,7 @@ function SignInCard({ onSignIn }: { onSignIn?: () => void }) {
     <div className="pt-2.5 pb-3">
       <p className="text-xs text-muted-foreground">
         {t(
-          "Sign in to use what your Scholarkit plan adds. The degrees on this computer stay yours, with no limits.",
+          "Sign in to use what your Scholarkit plan adds. The study plans on this computer stay yours, with no limits.",
         )}
       </p>
       {onSignIn && (

@@ -39,11 +39,11 @@ export const tauriLinks: LinkStore = {
 
 const lines = (): Record<Exclude<SyncState["kind"], "error">, SyncLine> => ({
   syncing: { text: t("Saved. Syncing…") },
-  synced: { text: t("Saved and synced") },
+  synced: { text: t("Saved and synced"), done: true },
   offline: { text: t("Saved. Not synced: the server can't be reached"), warn: true },
   "signed-out": { text: t("Saved. Sign in to sync"), warn: true },
   gone: {
-    text: t("Saved. Not synced: this degree is no longer in your account"),
+    text: t("Saved. Not synced: this study plan is no longer in your account"),
     warn: true,
   },
 });

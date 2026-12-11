@@ -44,7 +44,7 @@ export function AccountDialog({
           ? t("Finish signing in in your browser, then come back here.")
           : (note ??
             t(
-              "Sign in to use what your Scholarkit plan adds. The degrees on this computer stay yours, with no limits.",
+              "Sign in to use what your Scholarkit plan adds. The study plans on this computer stay yours, with no limits.",
             ))}
       </p>
       <div className="mt-4 flex justify-end gap-2">

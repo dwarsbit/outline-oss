@@ -119,11 +119,11 @@ function Degrees({
     <main className="min-h-dvh bg-background px-4 pt-[max(env(safe-area-inset-top),1.5rem)] pb-8 text-foreground">
       <div className="flex items-center gap-2 px-1 pb-4">
         <Mark className="size-7" />
-        <h1 className="text-2xl font-semibold">{t("Your degrees")}</h1>
+        <h1 className="text-2xl font-semibold">{t("Your study plans")}</h1>
       </div>
       {degrees.length === 0 ? (
         <p className="px-1 text-muted-foreground">
-          {t("Make a degree in the browser or the desktop app, and it shows here.")}
+          {t("Make a study plan in the browser or the desktop app, and it shows here.")}
         </p>
       ) : (
         <StartSection title={t("In your account")}>
@@ -167,7 +167,9 @@ function OpenDegree({
   const store = useMemo(
     () =>
       offlineStore(id, connectPhone, cache, {
-        firstOpen: t("Connect to the internet to open this degree for the first time."),
+        firstOpen: t(
+          "Connect to the internet to open this study plan for the first time.",
+        ),
       }),
     [id],
   );
@@ -224,7 +226,7 @@ function DegreeView({
       store={store}
       name={name}
       onHome={onHome}
-      homeLabel={t("Your degrees")}
+      homeLabel={t("Your study plans")}
       account={menu("header")}
       accountSettings={menu("settings")}
       ask={ask}
@@ -294,7 +296,7 @@ export function Mobile() {
       <SignInScreen
         icon={<Mark />}
         name={APP_NAME}
-        tagline={t("Deadlines, readings and what to review, for your whole degree.")}
+        tagline={t("Deadlines, readings and what to review, for all your studies.")}
         accountLine={t("One Scholarkit account for Outline, Binder and Cursive.")}
         signIn={async (create) =>
           setAccount(await invoke<Account>("account_sign_in", { create }).catch(fail))
@@ -321,7 +323,7 @@ export function Mobile() {
       <AppLoading
         mark={<Mark className="size-[22px]" />}
         failed={Boolean(problem)}
-        status={problem ?? t("Opening your degrees…")}
+        status={problem ?? t("Opening your study plans…")}
       />
     );
   return (

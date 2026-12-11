@@ -33,6 +33,7 @@ import {
 import { Select } from "@scholarkit/editor/components/Select";
 import { HelpButton } from "@scholarkit/editor/components/HelpButton";
 import { cn } from "@scholarkit/editor/lib/cn";
+import { useFaded } from "@scholarkit/editor/lib/fade";
 import { dragWindow, shortcut } from "@scholarkit/editor/lib/platform";
 import { formatNumber, t, tn } from "@scholarkit/i18n";
 import { AuditView } from "@/components/AuditView";
@@ -534,6 +535,11 @@ export default function App({
   );
   const status =
     synced && degree.save === "saved" ? synced : saveLine(store.place, degree.save);
+  // "Saved" and "Saved and synced" fade after a moment; what needs attention stays.
+  const savedFaded = useFaded(
+    status.text,
+    degree.save === "saved" && !status.warn && (!synced || synced.done === true),
+  );
   const switchYear = (folder: string) => {
     setChosenYear(folder);
     setChosenScope(null);
@@ -633,7 +639,10 @@ export default function App({
   const body = (() => {
     if (degree.problem)
       return (
-        <EmptyState title={t("This degree couldn't be opened")} help={degree.problem} />
+        <EmptyState
+          title={t("This study plan couldn't be opened")}
+          help={degree.problem}
+        />
       );
     if (!degree.pages) return <EmptyState title={t("Opening…")} />;
     if (!year)
@@ -997,7 +1006,7 @@ export default function App({
                 </PhoneLayout>
               ) : (
                 <>
-                  <aside className="sidebar" aria-label={t("Degree")}>
+                  <aside className="sidebar" aria-label={t("Study plan")}>
                     <div
                       className="sidebar-head flex h-11 flex-none items-center gap-1 px-2 text-sm font-semibold"
                       onPointerDown={dragWindow}
@@ -1110,9 +1119,9 @@ export default function App({
                         role="status"
                         className={cn(
                           "flex items-center gap-1.5 truncate px-2 py-1 text-2xs",
+                          "transition-opacity duration-500",
                           status.warn ? "text-destructive" : "text-muted-foreground",
-                          // Nothing to tell while everything is saved.
-                          !synced && degree.save === "saved" && "sr-only",
+                          savedFaded && "opacity-0",
                         )}
                       >
                         <span
