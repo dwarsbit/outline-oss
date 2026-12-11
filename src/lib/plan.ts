@@ -211,7 +211,7 @@ export const canDraft = (deadline: Deadline, today: Day) =>
 export const planNeedsPlan = (error: unknown) =>
   error instanceof AssistantError && error.code === "plus_needed";
 
-/** Whether a plan failed because this month's assistant is used up: on Plus, Pro has more. */
+/** Whether a plan failed because this month's AI credits are used: extra credits, or Pro on Plus. */
 export const planUsedUp = (error: unknown) =>
   error instanceof AssistantError && error.code === "used_up";
 
@@ -227,7 +227,7 @@ export function planProblem(error: unknown): string {
       return t("Drafting a plan comes with Plus and Pro.");
     case "used_up":
       return t(
-        "You've used all of this month's assistant on your plan. It starts again on the 1st.",
+        "You've used this month's AI credits. You get new ones on the 1st, or buy extra credits to keep going.",
       );
     case "rate_limited":
       return t("Too many questions at once. Wait a moment.");

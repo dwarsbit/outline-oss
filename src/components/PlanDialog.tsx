@@ -5,6 +5,7 @@ import type { SendTurn } from "@scholarkit/assistant";
 import {
   moreAssistantOffer,
   useAccountPlan,
+  useBuyCredits,
   useUpgrade,
 } from "@scholarkit/account-menu";
 import { BUTTON, Dialog, PRIMARY_BUTTON } from "@scholarkit/editor/components/Dialog";
@@ -61,6 +62,7 @@ export function PlanDialog({
   // On Free, the upgrade dialog opens over the failed draft; See plans opens it again.
   const upgrade = useUpgrade();
   const accountPlan = useAccountPlan();
+  const buyCredits = useBuyCredits();
   const seePlans = upgrade ? () => upgrade(planOffer()) : onPlans;
   useEffect(() => {
     if (stage.kind === "failed" && stage.plans) upgrade?.(planOffer());
@@ -146,38 +148,41 @@ export function PlanDialog({
               <button type="button" className={BUTTON} onClick={onClose}>
                 {t("Close")}
               </button>
-              {stage.usedUp && accountPlan === "plus"
-                ? upgrade && (
+              {stage.usedUp && buyCredits ? (
+                <>
+                  {accountPlan === "plus" && upgrade && (
                     <button
                       type="button"
-                      className={PRIMARY_BUTTON}
+                      className={BUTTON}
                       onClick={() => upgrade(moreAssistantOffer())}
                     >
-                      {t("Get more with Pro")}
+                      {t("Upgrade to Pro")}
                     </button>
-                  )
-                : stage.plans
-                  ? seePlans && (
-                      <button
-                        type="button"
-                        className={PRIMARY_BUTTON}
-                        onClick={seePlans}
-                      >
-                        {t("See plans")}
-                      </button>
-                    )
-                  : send && (
-                      <button
-                        type="button"
-                        className={PRIMARY_BUTTON}
-                        onClick={() => {
-                          setStage({ kind: "writing" });
-                          setAttempt((n) => n + 1);
-                        }}
-                      >
-                        {t("Try again")}
-                      </button>
-                    )}
+                  )}
+                  <button type="button" className={PRIMARY_BUTTON} onClick={buyCredits}>
+                    {t("Buy credits")}
+                  </button>
+                </>
+              ) : stage.plans ? (
+                seePlans && (
+                  <button type="button" className={PRIMARY_BUTTON} onClick={seePlans}>
+                    {t("See plans")}
+                  </button>
+                )
+              ) : (
+                send && (
+                  <button
+                    type="button"
+                    className={PRIMARY_BUTTON}
+                    onClick={() => {
+                      setStage({ kind: "writing" });
+                      setAttempt((n) => n + 1);
+                    }}
+                  >
+                    {t("Try again")}
+                  </button>
+                )
+              )}
             </div>
           </>
         )}

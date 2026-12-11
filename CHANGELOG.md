@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.0 (unreleased)
+
+- **AI credits**: drafting a plan, importing a syllabus and the other AI features on our model now use one monthly budget, shown as credits: Plus has 1 a month and Pro 3. When they are used, **Buy credits** opens your account page: extra credits are €9 each and kept for 12 months.
+
 ## 0.9.0 (2026-12-11)
 
 - **Publish a course as a template** for your students, in the browser: in **Edit course**, **Publish as a template** puts the course, or several courses and years, at an address of yours on scholark.it, with a QR code. A Primer deck can come along: each student who adds the template gets a copy of its cards. Grades, statuses, checks and documents stay yours. When you change the course later, **Publish changes** shows what changed and sends it to students as the next version, with a note. **Settings**, **Templates** lists what you published, with how many students added each.
